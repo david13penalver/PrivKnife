@@ -25,10 +25,10 @@ Targeted isolated coverage was measured on the three tool directories against co
 | Functions | 64.93% | 67.55% |
 | Lines | 69.40% | 76.09% |
 
-Run the [browser regression](PrivKnife/qa/audit-115-browser.mjs) from `PrivKnife/` with the secure production preview listening on port 4533. The script uses Chromium, Poppler, ImageMagick, Fontconfig, and `woff2_decompress`.
+Run the [browser regression](PrivKnife/qa/audit-115-browser.mjs) from `PrivKnife/` with the secure production preview listening on port 4533. The script uses Chromium, Poppler, qpdf, ImageMagick, Fontconfig, and `woff2_decompress`. [Spec 136 verification](specs/136%20-%20Spec%20115%20Audit%20Remediation%20-%20Priority%20Export%20Regressions%20and%20Startup%20Budget/evidence.md)
 
 ```sh
-npm run build
+npm run build -- --stats-json
 npm run qa:secure-preview -- --port 4533
 ```
 

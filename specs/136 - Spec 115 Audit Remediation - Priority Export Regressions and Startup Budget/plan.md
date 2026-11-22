@@ -10,4 +10,4 @@
 
 ## Verification
 
-Run the applicable commands from `PrivKnife/`. `node qa/audit-115-browser.mjs`, independent decoder and PDF checks, `npm run build`, and `npm run qa:bundle-budget`.
+Run the applicable commands from `PrivKnife/`. `node qa/audit-115-browser.mjs`, independent decoder and PDF checks, `npm run build -- --stats-json`, and `npm run qa:bundle-budget`.

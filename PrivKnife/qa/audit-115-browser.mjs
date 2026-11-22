@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, StandardFonts, degrees } from 'pdf-lib';
 
 const origin = new URL(process.env.PRIVKNIFE_QA_URL ?? 'http://127.0.0.1:4533').origin;
 const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'privknife-115-'));
@@ -45,10 +45,17 @@ async function open(route, width, language = 'en', setup) {
   }, language);
   if (setup) await page.evaluateOnNewDocument(setup);
 
+  const assets = new Set();
   page.on('request', (request) => {
     const url = new URL(request.url());
     if (url.protocol.startsWith('http') && url.origin !== origin)
       unexpectedRequests.push('external ' + request.url());
+    if (url.origin === origin) {
+      if (request.method() !== 'GET' || request.hasPostData()) {
+        unexpectedRequests.push(request.method() + ' ' + url.pathname);
+      }
+      if (/\.(?:m?js|wasm|gz)$/.test(url.pathname)) assets.add(url.pathname.slice(1));
+    }
   });
   page.on('requestfailed', (request) => {
     if (request.failure()?.errorText !== 'net::ERR_ABORTED')
@@ -62,7 +69,7 @@ async function open(route, width, language = 'en', setup) {
   await page.goto(origin + '/tools/' + route);
   await page.waitForSelector('h1');
   await page.waitForFunction((language) => document.documentElement.lang === language, {}, language);
-  return { page, context };
+  return { page, context, assets };
 }
 
 async function findButton(page, text) {
@@ -81,12 +88,43 @@ async function upload(page, file) {
 }
 
 try {
+  const { outputs } = JSON.parse(await fs.readFile(new URL('../dist/PrivKnife/browser-stats.json', import.meta.url)));
+  const main = Object.keys(outputs).find((file) => outputs[file].entryPoint === 'src/main.ts');
+  assert.ok(main, 'Build with npm run build -- --stats-json before running the browser checks');
+  const startup = new Set();
+  function visit(file) {
+    if (startup.has(file)) return;
+    startup.add(file);
+    for (const dependency of outputs[file].imports) {
+      if (dependency.kind === 'import-statement' && !dependency.external) visit(dependency.path);
+    }
+  }
+  visit(main);
+  for (const file of startup) {
+    for (const input of Object.keys(outputs[file].inputs)) {
+      assert.doesNotMatch(input, /locales\/en-tools?[-/]|src\/app\/tools\/(?:[^/]+\/[^/]+\/)|node_modules\/(?:woff2-encode-wasm|pdfjs-dist|pdf-lib|three|tesseract\.js)\//);
+    }
+  }
+  const findAsset = (suffix) => {
+    const asset = Object.keys(outputs).find((name) =>
+      Object.keys(outputs[name].inputs).some((input) => input.endsWith(suffix)),
+    );
+    assert.ok(asset, suffix);
+    assert.equal(startup.has(asset), false, suffix);
+    return asset;
+  };
+  const englishOcr = findAsset('/en-tools/localOcrTextExtractor.ts');
+  const spanish = findAsset('/locales/es.ts');
+  const encoder = findAsset('/woff2-encode-wasm/dist/index.js');
+  console.log('PASS static startup graph', [...startup].sort().join(', '));
+
   const source = await PDFDocument.create();
   source.setTitle('AUDITMARK');
-  const sourcePage = source.addPage([200, 200]);
+  const sourcePage = source.addPage([200, 240]);
+  sourcePage.setRotation(degrees(90));
   const font = await source.embedFont(StandardFonts.Helvetica);
-  sourcePage.drawText('VISIBLEWORD', { x: 16, y: 164, size: 14, font });
-  sourcePage.drawText('AUDITMARK', { x: 16, y: 105, size: 14, font });
+  sourcePage.drawText('VISIBLEWORD', { x: 106, y: 164, size: 14, font });
+  sourcePage.drawText('AUDITMARK', { x: 12, y: 105, size: 14, font });
   sourcePage.node.set(
     PDFName.of('Annots'),
     source.context.obj([
@@ -103,15 +141,34 @@ try {
   const sourcePdf = path.join(folder, 'redact.pdf');
   await fs.writeFile(sourcePdf, await source.save());
   {
-    const { page, context } = await open('pdf-redaction', 390);
+    const { page, context } = await open('pdf-redaction', 390, 'en', () => {
+      const NativeWorker = window.Worker;
+      window.Worker = class extends NativeWorker {
+        postMessage(data, options) {
+          if (window.failAuditRedaction && data?.redactions) {
+            queueMicrotask(() =>
+              this.dispatchEvent(new ErrorEvent('error', { message: 'forced PDF render failure' })),
+            );
+            return;
+          }
+          return super.postMessage(data, options);
+        }
+      };
+    });
+    const downloads = [];
+    const cdp = await browser.target().createCDPSession();
+    await cdp.send('Browser.setDownloadBehavior', {
+      behavior: 'allow', browserContextId: context.id, downloadPath: folder, eventsEnabled: true,
+    });
+    cdp.on('Browser.downloadWillBegin', (event) => downloads.push(event.suggestedFilename));
     await upload(page, sourcePdf);
     const image = await page.waitForSelector('img[alt*="Page"]');
     const stage = await image.evaluateHandle((element) => element.parentElement);
     await stage.asElement().scrollIntoView();
     const box = await stage.asElement().boundingBox();
     assert.ok(box);
-    const down = { x: box.x + (8 / 200) * box.width, y: box.y + (75 / 200) * box.height };
-    const end = { x: box.x + (130 / 200) * box.width, y: box.y + (105 / 200) * box.height };
+    const down = { x: box.x + (99 / 240) * box.width, y: box.y + (6 / 200) * box.height };
+    const end = { x: box.x + (122 / 240) * box.width, y: box.y + (108 / 200) * box.height };
     await page.touchscreen.touchStart(down.x, down.y);
     await page.touchscreen.touchMove(end.x, end.y);
     await page.touchscreen.touchEnd();
@@ -132,10 +189,14 @@ try {
     assert.equal(reopened.getTitle(), '');
     assert.equal(output.bytes.includes(Buffer.from('AUDITMARK')), false);
     assert.equal(reopened.catalog.get(PDFName.of('AcroForm')), undefined);
+    assert.match(execFileSync('pdfinfo', [output.file], { encoding: 'utf8' }), /Page size:\s+240 x 200 pts/);
+    const qdf = execFileSync('qpdf', ['--qdf', '--object-streams=disable', output.file, '-']).toString('latin1');
+    assert.match(qdf, /\/Subtype \/Image/);
+    assert.ok(!/AUDITMARK|\/Type \/(?:Annot|Font)\b|\/AcroForm\b|\/EmbeddedFiles\b/.test(qdf), 'Sanitized PDF contains no source text, font, annotation, form or attachment objects');
     execFileSync('pdftoppm', ['-r', '72', '-png', '-singlefile', output.file, path.join(folder, 'raster')]);
     const pixel = execFileSync(
       'magick',
-      [path.join(folder, 'raster.png'), '-colorspace', 'Gray', '-format', '%[fx:p{65,87}]', 'info:'],
+      [path.join(folder, 'raster.png'), '-colorspace', 'Gray', '-format', '%[fx:p{109,64}]', 'info:'],
       { encoding: 'utf8' },
     );
     assert.equal(Number(pixel), 0);
@@ -144,7 +205,7 @@ try {
       [
         path.join(folder, 'raster.png'),
         '-crop',
-        '125x22+5+20',
+        '22x90+162+105',
         '-colorspace',
         'Gray',
         '-format',
@@ -154,35 +215,19 @@ try {
       { encoding: 'utf8' },
     );
     assert.ok(Number(visibleInk) < 0.1, 'The unredacted word is still visible in the rendered export.');
-    console.log('PASS redaction touch export, independent text extraction and covered pixel');
-    await context.close();
-  }
-  {
-    const { page, context } = await open('pdf-redaction', 320, 'en', () => {
-      const NativeWorker = window.Worker;
-      window.Worker = class extends NativeWorker {
-        postMessage(data, options) {
-          if (data?.redactions) {
-            queueMicrotask(() =>
-              this.dispatchEvent(new ErrorEvent('error', { message: 'forced PDF render failure' })),
-            );
-          } else {
-            return super.postMessage(data, options);
-          }
-        }
-      };
-    });
-    const failedPdf = path.join(folder, 'forced-failure.pdf');
-    await fs.copyFile(sourcePdf, failedPdf);
-    await upload(page, failedPdf);
-    await page.waitForSelector('img[alt*="Page"]');
-    const button = await findButton(page, 'Burn & Export');
-    await button.scrollIntoView();
-    await page.waitForFunction((node) => !node.disabled, {}, button);
-    await button.click();
-    await page.waitForFunction(() => document.body.innerText.includes('No redacted PDF was created.'));
-    await assert.rejects(fs.access(path.join(folder, 'forced-failure-redacted.pdf')));
-    console.log('PASS redaction worker failure blocks export');
+    assert.deepEqual(downloads, ['redact-redacted.pdf']);
+    console.log('PASS rotated edge redaction, independent PDF checks and visible content');
+
+    await page.evaluate(() => { window.failAuditRedaction = true; });
+    const retry = await findButton(page, 'Burn & Export (1)');
+    await page.waitForFunction((node) => !node.disabled, {}, retry);
+    await retry.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.body.innerText.includes('No redacted PDF was created.'), { timeout: 6000 });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.deepEqual(downloads, ['redact-redacted.pdf']);
+    console.log('PASS failed redaction after success emits no download event');
+    await cdp.detach();
     await context.close();
   }
 
@@ -190,7 +235,52 @@ try {
     [320, 'en'],
     [390, 'es'],
   ]) {
-    const { page, context } = await open('local-ocr-text-extractor', width, language);
+    const { page, context, assets } = await open('local-ocr-text-extractor', width, language);
+    assert.ok(assets.has(englishOcr), 'Direct navigation loads the English OCR detail chunk');
+    if (width === 320) {
+      assert.equal(assets.has(spanish), false);
+      const switchLocale = async (label, code) => {
+        await page.focus('app-lang-selector button[aria-haspopup=listbox]');
+        await page.keyboard.press('Enter');
+        const option = await page.waitForSelector(`aria/${label}[role="option"]`, { visible: true });
+        await option.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction((lang) => document.documentElement.lang === lang, { timeout: 6000 }, code);
+      };
+      const localeSource = await fs.readFile(new URL(`../dist/PrivKnife/browser/${spanish}`, import.meta.url), 'utf8');
+      const missingEntry = localeSource.replace(/sampleReceipt:["'`]Cargar recibo de ejemplo["'`]/, 'sampleReceipt:void 0');
+      assert.ok(missingEntry !== localeSource, 'The fallback fixture removes one Spanish key');
+      await page.setRequestInterception(true);
+      const useFallbackFixture = (request) => {
+        if (new URL(request.url()).pathname === `/${spanish}`) {
+          return request.respond({ status: 200, contentType: 'text/javascript', body: missingEntry });
+        }
+        return request.continue();
+      };
+      page.on('request', useFallbackFixture);
+      await switchLocale('Español', 'es');
+      assert.ok(assets.has(spanish));
+      assert.ok(await findButton(page, 'Extraer Texto'));
+      assert.ok(await findButton(page, 'Load sample receipt'), 'Missing Spanish control falls back to English');
+      page.off('request', useFallbackFixture);
+      await page.setRequestInterception(false);
+      await switchLocale('English', 'en');
+      assert.ok(await findButton(page, 'Extract Text'));
+      console.log('PASS lazy route detail and EN → ES → EN fallback', englishOcr, spanish);
+    }
+    if (language === 'es') {
+      const oversized = path.join(folder, 'oversized.png');
+      const file = await fs.open(oversized, 'w');
+      try {
+        await file.truncate(100 * 1024 * 1024 + 1);
+      } finally {
+        await file.close();
+      }
+      await upload(page, oversized);
+      await page.waitForFunction(() => document.querySelector('app-local-ocr-text-extractor [role=alert]')?.textContent.includes('No se pudo abrir'),
+        { timeout: 6000 });
+      assert.equal(await page.$('.c-ocr__filename'), null);
+    }
     for (const [name, text] of [
       ['blank', ''],
       ['unique', 'SAPPHIRE ORCHARD XYZ'],
@@ -228,6 +318,19 @@ try {
         path.basename(fileName),
       );
       const button = await findButton(page, language === 'es' ? 'Extraer Texto' : 'Extract Text');
+      if (name === 'unique') {
+        await page.evaluate(() => {
+          const record = () => {
+            const bar = document.querySelector('app-local-ocr-text-extractor [role=progressbar]');
+            if (bar) window.auditOcrProgress.push(Number(bar.getAttribute('aria-valuenow')));
+          };
+          window.auditOcrProgress = [];
+          const observer = new MutationObserver(record);
+          observer.observe(document.querySelector('app-local-ocr-text-extractor'), {
+            attributes: true, attributeFilter: ['aria-valuenow'], childList: true, subtree: true,
+          });
+        });
+      }
       if (width === 320) {
         await button.focus();
         await page.keyboard.press('Enter');
@@ -264,7 +367,10 @@ try {
           await page.keyboard.press('Enter');
         } else await download.tap();
         const output = await artifact(width + '-unique-ocr.txt');
-        assert.equal(output.bytes.toString().trim(), preview.trim());
+        assert.equal(output.bytes.toString().trim(), text);
+        assert.equal(preview.trim(), text);
+        assert.ok((await page.evaluate(() => window.auditOcrProgress)).some((value) => value > 5 && value < 100),
+          'Recognizing the fixture exposes genuine intermediate progress');
       }
       await checkWidth(page);
     }
@@ -273,6 +379,16 @@ try {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !document.querySelector('app-local-ocr-text-extractor [role=alert]'));
     assert.equal(await reset.evaluate((button) => button === document.activeElement), true);
+    await (await findButton(page, language === 'es' ? 'Cargar recibo de ejemplo' : 'Load sample receipt')).click();
+    await page.waitForFunction(() => document.querySelector('.c-ocr__filename')?.textContent.includes('sample-invoice.png'));
+    assert.equal(await page.$('.c-ocr__textarea'), null);
+    if (language === 'en') {
+      await (await findButton(page, 'Extract Text')).click();
+      await page.waitForFunction(() => document.querySelector('.c-ocr__textarea')?.value,
+        { timeout: 12000 });
+      const receipt = await page.$eval('.c-ocr__textarea', (element) => element.value);
+      assert.match(receipt, /ACME|INVOICE #2026-047|VPN Enterprise/i);
+    }
     console.log('PASS OCR blank, unique and broken image, accessible errors, and reset at', width, language);
     if (width === 390) {
       const scanned = await PDFDocument.create();
@@ -291,27 +407,38 @@ try {
     await context.close();
   }
   {
-    const { page, context } = await open('font-subsetter-converter', 390);
-    await upload(
-      page,
-      new URL('../node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf', import.meta.url)
-        .pathname,
-    );
-    const state = await page.waitForSelector('.c-font-subsetter__stats-banner, .c-alert--danger', {
-      timeout: 20000,
-    });
-    assert.equal(
-      await state.evaluate((element) => element.classList.contains('c-alert--danger')),
-      false,
-      await state.evaluate((element) => element.textContent),
-    );
+    const { page, context, assets } = await open('font-subsetter-converter', 390);
+    assert.equal(assets.has(encoder), false, 'The encoder is deferred until input');
+    const damaged = path.join(folder, 'damaged.ttf');
+    await fs.writeFile(damaged, Buffer.from('unreadable font'));
+    await upload(page, damaged);
+    await page.waitForSelector('.c-alert--danger');
+    assert.equal(await (await findButton(page, 'Download font.woff2')).evaluate((button) => button.disabled), true);
+
+    const fixture = new URL('../node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf', import.meta.url);
+    await page.click('#stripOpenTypeLayout');
+    await page.click('#stripKerning');
+    await upload(page, fixture.pathname);
+    await page.waitForSelector('.c-font-subsetter__stats-banner', { timeout: 15000 });
     const button = await findButton(page, 'Download liberationsans-regular.woff2');
     await button.click();
     const output = await artifact('liberationsans-regular.woff2');
     execFileSync('woff2_decompress', [output.file]);
     const reopened = output.file.replace(/\.woff2$/, '.ttf');
     const glyphs = execFileSync('fc-query', ['--format', '%{charset}', reopened], { encoding: 'utf8' });
-    assert.match(glyphs, /20-7e/);
+    assert.equal(glyphs, '20-7e');
+    assert.equal(output.bytes.toString('ascii', 0, 4), 'wOF2');
+    assert.equal(execFileSync('fc-query', ['--format', '%{family}|%{fontformat}', reopened], { encoding: 'utf8' }),
+      'Liberation Sans|TrueType');
+    const tableTags = (bytes) => Array.from({ length: bytes.readUInt16BE(4) },
+      (_, index) => bytes.toString('ascii', 12 + index * 16, 16 + index * 16));
+    const originalTags = tableTags(await fs.readFile(fixture));
+    const decodedTags = tableTags(await fs.readFile(reopened));
+    for (const tag of ['kern', 'GSUB', 'GPOS', 'GDEF']) {
+      assert.ok(originalTags.includes(tag) && decodedTags.includes(tag), `Retained ${tag}`);
+    }
+    assert.ok(assets.has(encoder), 'Encoding fetched the local encoder chunk');
+    console.log('Font encoder', encoder);
     await checkWidth(page);
     console.log('PASS real-font WOFF2 export, reference decoder and font character coverage');
     await context.close();

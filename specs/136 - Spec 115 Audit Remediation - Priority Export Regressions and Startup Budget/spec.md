@@ -36,3 +36,4 @@ Reuse qa/audit-115-browser.mjs and the current WOFF2 decoder verification where 
 - [Verification of the implemented priority fixes](../../SPEC_115_RECOMMENDED_SKILLS.md#verification-of-the-priority-fixes)
 - [Existing browser regression](../../PrivKnife/qa/audit-115-browser.mjs)
 - [Implementation plan](plan.md) and [task checklist](tasks.md)
+- [Verification evidence](evidence.md)
