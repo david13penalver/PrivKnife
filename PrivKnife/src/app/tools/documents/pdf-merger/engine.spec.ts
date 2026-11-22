@@ -4,7 +4,7 @@ import {
   assemblePdf,
   createSplitZip,
   loadPdfDocument,
-  renderPageThumbnail,
+  renderPageThumbnails,
   rotateAllPages,
   rotatePage,
   splitPdfIntoSinglePages,
@@ -111,10 +111,12 @@ describe('PdfEngine (Seam 1: Pure PDF Assembly, Reordering & Merging)', () => {
     expect(zipBlob.size).toBeGreaterThan(0);
   });
 
-  it('should handle renderPageThumbnail safely', async () => {
-    const buffer = await createTestPdfBuffer(1, 'Thumb');
-    const thumb = await renderPageThumbnail(buffer, 0);
-    // In headless test environments without canvas 2D, returns undefined safely
-    expect(thumb === undefined || typeof thumb === 'string').toBe(true);
+  it('keeps the source readable when thumbnail rendering is unavailable', async () => {
+    const buffer = await createTestPdfBuffer(2, 'Thumb');
+    for await (const { pageIndex } of renderPageThumbnails(buffer, [0, 1])) {
+      expect(pageIndex).toBeLessThan(2);
+    }
+    const loaded = await loadPdfDocument(buffer, 'thumb.pdf');
+    expect(loaded.pageCount).toBe(2);
   });
 });

@@ -33,4 +33,4 @@ For each case record the audit route number, canonical URL, workflow and fixture
 - [Spec 115 tool audit](../../SPEC_115_TOOL_AUDIT.md)
 - [Remediation roadmap](../SPEC_115_REMEDIATION_ROADMAP.md)
 - Earlier remediation specs [92](../92%20-%20Audit%20Remediation%20-%20Reliable%20Test%20and%20Browser%20Infrastructure/spec.md)
-- [Implementation plan](plan.md) and [task checklist](tasks.md)
+- [Implementation plan](plan.md), [task checklist](tasks.md) and [verification evidence](evidence.md)

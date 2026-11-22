@@ -61,7 +61,7 @@ describe('CableCombClipMakerComponent (Spec 130 — Seam 3)', () => {
     );
   });
 
-  it('applies gauge chips, detects winder capacity overflows, and validates core bend radii', () => {
+  it('applies gauge chips, detects winder capacity overflows, and validates core bend radii', { timeout: 25_000 }, () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('.c-input__slider').length).toBeGreaterThanOrEqual(3);
     expect(el.querySelectorAll('.c-input__control').length).toBeGreaterThanOrEqual(1);

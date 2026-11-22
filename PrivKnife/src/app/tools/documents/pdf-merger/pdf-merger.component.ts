@@ -14,7 +14,7 @@ import {
   assemblePdf,
   createSplitZip,
   loadPdfDocument,
-  renderPageThumbnail,
+  renderPageThumbnails,
   rotateAllPages,
   rotatePage,
   splitPdfIntoSinglePages,
@@ -314,17 +314,7 @@ export class PdfMergerComponent implements OnDestroy {
 
       // Generate thumbnails asynchronously with PDF.js in the background
       for (const doc of newDocs) {
-        for (const page of doc.pages) {
-          renderPageThumbnail(doc.buffer, page.pageIndex)
-            .then((thumbUrl) => {
-              if (thumbUrl) {
-                this.pages.update((pgs) =>
-                  pgs.map((p) => (p.id === page.id ? { ...p, thumbnailUrl: thumbUrl } : p))
-                );
-              }
-            })
-            .catch(() => {});
-        }
+        void this.loadThumbnails(doc).catch(() => {});
       }
     } catch (err: any) {
       this.errorMessage.set(
@@ -332,6 +322,17 @@ export class PdfMergerComponent implements OnDestroy {
       );
     } finally {
       this.isProcessing.set(false);
+    }
+  }
+
+  private async loadThumbnails(doc: LoadedPdfDocument): Promise<void> {
+    const pageIndices = doc.pages.map((page) => page.pageIndex);
+    for await (const { pageIndex, url } of renderPageThumbnails(doc.buffer, pageIndices)) {
+      if (!this.loadedDocuments().includes(doc)) return;
+      const pageId = doc.pages[pageIndex].id;
+      this.pages.update((pages) =>
+        pages.map((page) => (page.id === pageId ? { ...page, thumbnailUrl: url } : page))
+      );
     }
   }
 
@@ -535,7 +536,7 @@ export class PdfMergerComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.cleanBlobUrls();
+    this.clearAll();
   }
 
   private cleanBlobUrls(): void {

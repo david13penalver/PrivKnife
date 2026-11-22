@@ -3,8 +3,11 @@ import { degrees, PDFDocument } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import { DocumentPage, LoadedPdfDocument, RotationAngle, SplitPdfResult } from './types';
 
-// Configure PDF.js worker in browser environments
-if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
+// A DOM can also exist under Node when tests run in jsdom.
+const runtime = globalThis as typeof globalThis & {
+  process?: { versions?: { node?: string } };
+};
+if (typeof window !== 'undefined' && !runtime.process?.versions?.node) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 }
 
@@ -49,51 +52,45 @@ export async function loadPdfDocument(
 }
 
 /**
- * Render a single PDF page into a visual canvas thumbnail (data URL).
- * Returns undefined if canvas 2D rendering is unsupported in the current environment.
+ * Render thumbnails in page order using one PDF.js loading task per document.
  */
-export async function renderPageThumbnail(
+export async function* renderPageThumbnails(
   buffer: ArrayBuffer,
-  pageIndex: number,
+  pageIndices: readonly number[],
   targetWidth = 160
-): Promise<string | undefined> {
+): AsyncGenerator<{ pageIndex: number; url: string }> {
   if (typeof document === 'undefined') {
-    return undefined;
+    return;
   }
 
+  // PDF.js transfers its input to the renderer. Merge and split still need the original bytes.
+  const loadingTask = pdfjsLib.getDocument({
+    data: new Uint8Array(buffer.slice(0)),
+    useWorkerFetch: false,
+    useSystemFonts: true,
+  });
   try {
-    const loadingTask = pdfjsLib.getDocument({
-      data: new Uint8Array(buffer),
-      useWorkerFetch: false,
-      useSystemFonts: true,
-    });
     const pdfDoc = await loadingTask.promise;
-    if (pageIndex < 0 || pageIndex >= pdfDoc.numPages) {
-      return undefined;
-    }
-
-    const page = await pdfDoc.getPage(pageIndex + 1);
-    const unscaledViewport = page.getViewport({ scale: 1 });
-    const scale = targetWidth / (unscaledViewport.width || targetWidth);
-    const viewport = page.getViewport({ scale });
-
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      return undefined;
+      return;
     }
 
-    await page.render({
-      canvas,
-      canvasContext: ctx,
-      viewport,
-    }).promise;
-
-    return canvas.toDataURL('image/webp', 0.8) || canvas.toDataURL('image/jpeg', 0.8);
-  } catch {
-    return undefined;
+    for (const pageIndex of pageIndices) {
+      if (pageIndex < 0 || pageIndex >= pdfDoc.numPages) continue;
+      const page = await pdfDoc.getPage(pageIndex + 1);
+      const unscaledViewport = page.getViewport({ scale: 1 });
+      const scale = targetWidth / (unscaledViewport.width || targetWidth);
+      const viewport = page.getViewport({ scale });
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+      page.cleanup();
+      yield { pageIndex, url: canvas.toDataURL('image/webp', 0.8) };
+    }
+  } finally {
+    await loadingTask.destroy();
   }
 }
 

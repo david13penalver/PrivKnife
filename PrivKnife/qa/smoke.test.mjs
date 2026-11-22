@@ -1,9 +1,10 @@
-import { describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { assertBrowserHealthy, assertManifest, validateArtifact } from './smoke.mjs';
+import puppeteer from 'puppeteer-core';
+import { assertBrowserHealthy, assertManifest, runJourney, validateArtifact } from './smoke.mjs';
 import { assertCoverageFiles } from './coverage-manifest.mjs';
 
 describe('QA harness catches seeded failures', () => {
@@ -49,5 +50,74 @@ describe('coverage manifest protects tool executable files', () => {
       const report = { total: {}, [path.join(tool, 'engine.ts')]: {}, [path.join(tool, 'worker.ts')]: {} };
       assert.equal(assertCoverageFiles(dir, report), 2);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+
+describe('ordered browser journeys', () => {
+  let browser;
+  let page;
+  before(async () => {
+    browser = await puppeteer.launch({
+      executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    });
+  });
+  beforeEach(async () => { page = await browser.newPage(); });
+  afterEach(async () => { await page?.close(); });
+  after(async () => { await browser?.close(); });
+
+  it('uses the visible enabled control with the requested accessible name', async () => {
+    await page.setContent(`
+      <button hidden aria-label="Page Preview">Open</button>
+      <button disabled aria-label="Page Preview">Open</button>
+      <button aria-label="Page Preview" onclick="setTimeout(() => document.querySelector('output').hidden = false, 50)">Open</button>
+      <output hidden>Ready</output>
+    `);
+    await runJourney(page, [
+      { click: 'Page Preview' },
+      { waitFor: 'output' },
+    ], { timeout: 2000 });
+    assert.equal(await page.$eval('output', (element) => element.innerText), 'Ready');
+  });
+
+  it('reports an unavailable button', async () => {
+    await page.setContent('<button hidden>Download</button>');
+    await assert.rejects(runJourney(page, [{ click: 'Download' }], { timeout: 300 }),
+      /Journey step 1 \(Download\): Visible enabled button not found/);
+  });
+
+  it('reports a failed intermediate wait without clicking later steps', async () => {
+    await page.setContent(`
+      <button>Preview</button>
+      <button onclick="document.querySelector('output').textContent = 'Clicked'">Download</button>
+      <output></output>
+    `);
+    await assert.rejects(runJourney(page, [
+      { click: 'Preview' },
+      { waitFor: '#result' },
+      { click: 'Download' },
+    ], { timeout: 300 }), /Journey step 2 \(#result\)/);
+    assert.equal(await page.$eval('output', (element) => element.textContent), '');
+  });
+
+  it('requires a fresh completed download when an artifact is expected', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'privknife-journey-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'old.pdf'), '%PDF-1.7');
+      await page.setContent(`
+        <button>Do nothing</button>
+        <button onclick="document.querySelector('a').click()">Export</button>
+        <a hidden download="output.pdf" href="data:application/pdf,%25PDF-1.7">PDF</a>
+      `);
+      const options = { timeout: 2000, downloadDir: dir, artifactExtension: 'pdf', downloadTimeout: 300 };
+      await assert.rejects(runJourney(page, [{ click: 'Do nothing' }], options),
+        /did not produce a completed download/);
+      const artifact = await runJourney(page, [{ click: 'Export' }], { ...options, downloadTimeout: 3000 });
+      assert.equal(path.basename(artifact.file), 'output.pdf');
+      assert.equal(artifact.extension, 'pdf');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

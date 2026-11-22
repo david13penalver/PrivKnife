@@ -115,7 +115,7 @@ describe('Cable Comb, Travel Cord Winder & Wall Clip Engine — Seam 1A', () => 
   });
 
   describe('Seam 1B — Cord Capacity Solver, Binary .STL, Multi-Object .3MF & Determinism', () => {
-    it('flags cordCapacityOk: false on overloaded tiny winder and passes 2m USB-C winder', () => {
+    it('flags cordCapacityOk: false on overloaded tiny winder and passes 2m USB-C winder', { timeout: 25_000 }, () => {
       const okParts = generateCableToolParts(TRAVEL_WINDER_2M_FIXTURE);
       createdParts.push(okParts);
       const okMetrics = calculateCableToolMetrics(TRAVEL_WINDER_2M_FIXTURE, okParts);

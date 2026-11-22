@@ -96,6 +96,7 @@ describe('PdfMergerComponent (Seam 2: UI, Actions & Privacy Boundary)', () => {
     await component.onFilesDropped([mockFile]);
 
     await component.mergeAndDownload();
+    expect(component.errorMessage()).toBeNull();
     expect(createObjectURLSpy).toHaveBeenCalled();
     expect(revokeObjectURLSpy).toHaveBeenCalled();
   });
@@ -140,6 +141,7 @@ describe('PdfMergerComponent (Seam 2: UI, Actions & Privacy Boundary)', () => {
 
     await component.splitAndDownloadZip();
 
+    expect(component.errorMessage()).toBeNull();
     expect(createObjectURLSpy).toHaveBeenCalled();
     expect(revokeObjectURLSpy).toHaveBeenCalled();
   });

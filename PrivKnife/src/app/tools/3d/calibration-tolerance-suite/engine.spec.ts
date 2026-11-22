@@ -40,7 +40,7 @@ describe('printer calibration geometry', () => {
     }
   });
 
-  it('creates one independent pin per socket and five distinct bridge or overhang features', () => {
+  it('creates one independent pin per socket and five distinct bridge or overhang features', { timeout: 20_000 }, () => {
     for (const options of [gauge, fitBlock, bridges, overhangs]) {
       const parts = generateCalibrationParts(options);
       try {

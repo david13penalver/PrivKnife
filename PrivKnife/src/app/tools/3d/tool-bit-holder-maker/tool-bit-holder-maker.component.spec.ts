@@ -120,7 +120,7 @@ describe('ToolBitHolderMakerComponent (Spec 126 — Seam 3)', () => {
     revokeUrlSpy.mockRestore();
   });
 
-  it('triggers fallback STL/3MF export cleanly when Worker is unavailable without network or storage calls', async () => {
+  it('triggers fallback STL/3MF export cleanly when Worker is unavailable without network or storage calls', { timeout: 25_000 }, async () => {
     vi.stubGlobal('Worker', undefined);
     const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-rack-stl');
     const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);

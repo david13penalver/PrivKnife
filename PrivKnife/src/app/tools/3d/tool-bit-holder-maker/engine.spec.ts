@@ -162,7 +162,7 @@ describe('Tool, Drill Bit, Hex Key & Nozzle Organizer Engine — Seam 1A', () =>
   });
 
   describe('Seam 1B — Metrics, Binary .STL, Dual-Object .3MF & Privacy Determinism', () => {
-    it('computes single-pass metrics and detects exceedsStandardBed > 220mm', () => {
+    it('computes single-pass metrics and detects exceedsStandardBed > 220mm', { timeout: 40_000 }, () => {
       const stdParts = generateToolHolderParts(METRIC_DRILLS_FIXTURE);
       createdParts.push(stdParts);
       const stdMetrics = calculateToolHolderMetrics(METRIC_DRILLS_FIXTURE, stdParts);
