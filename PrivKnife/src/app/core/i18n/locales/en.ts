@@ -3,6 +3,7 @@ import type { enToolLoaders } from './en-tool-loaders';
 
 export const en = {
   common: {
+    pdfWorkerUnavailable: "PDF processing could not start or complete. Try processing again.",
     brandName: 'PrivKnife',
     tagline: 'Private In-Browser Toolkit',
     privacyBadge: '🛡️ 100% In-Browser • Never Leaves Your Device',

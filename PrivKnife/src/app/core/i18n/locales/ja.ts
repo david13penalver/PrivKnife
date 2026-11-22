@@ -2,6 +2,7 @@ import { TranslationSchema } from './en';
 
 export const ja: TranslationSchema = {
   common: {
+    pdfWorkerUnavailable: "PDF を処理できませんでした。もう一度お試しください。",
     brandName: 'PrivKnife',
     tagline: 'ブラウザ完結型プライベートツールキット',
     privacyBadge: '🛡️ 100% ブラウザ内処理 • デバイス外への送信なし',

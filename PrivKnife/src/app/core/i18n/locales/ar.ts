@@ -2,6 +2,7 @@ import { TranslationSchema } from './en';
 
 export const ar: TranslationSchema = {
   common: {
+    pdfWorkerUnavailable: "تعذّرت معالجة ملف PDF. حاول مجددًا.",
     brandName: 'PrivKnife',
     tagline: 'مجموعة أدوات خاصة تعمل بالكامل في المتصفح',
     privacyBadge: '🛡️ ١٠٠٪ في المتصفح • لا تغادر جهازك أبداً',

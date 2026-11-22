@@ -123,12 +123,24 @@ it('keeps worker, object URL, and Three.js teardown paired in tool source', () =
     ([, text]) => text.includes('URL.createObjectURL') && !text.includes('URL.revokeObjectURL'),
   );
   const workshop = fs.readFileSync(path.join(toolRoot, '3d/shared/workshop.ts'), 'utf8');
-  const workerLifecycleSource = (text) =>
-    text.includes("import { MeshWorkshop } from '../shared/workshop'") &&
-    /worker:\s*\(\)\s*=>\s*new Worker\(/.test(text) &&
-    text.includes('imports: [MeshWorkshop]')
-      ? workshop
-      : text;
+  const pdfExportJob = fs.readFileSync(path.join(root, 'src/app/core/pdf/pdf-export-job.ts'), 'utf8');
+  const workerLifecycleSource = (text) => {
+    if (
+      text.includes("import { MeshWorkshop } from '../shared/workshop'") &&
+      /worker:\s*\(\)\s*=>\s*new Worker\(/.test(text) &&
+      text.includes('imports: [MeshWorkshop]')
+    ) {
+      return workshop;
+    }
+    if (
+      /readonly job = new PdfExportJob<[^>]+>\(\)/.test(text) &&
+      /this\.job\.run<[^>]+>\(\s*\(\)\s*=>\s*new Worker\(/.test(text) &&
+      text.includes('this.job.clear()')
+    ) {
+      return pdfExportJob;
+    }
+    return text;
+  };
   const workerLeaks = source.filter(
     ([, text]) => text.includes('new Worker') && !workerLifecycleSource(text).includes('terminate('),
   );

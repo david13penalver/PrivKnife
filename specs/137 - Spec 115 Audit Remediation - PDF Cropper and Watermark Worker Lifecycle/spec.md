@@ -30,3 +30,4 @@ Run a production browser cropper job, reset it, complete a second document and i
 - [Remediation roadmap](../SPEC_115_REMEDIATION_ROADMAP.md)
 - Earlier remediation specs [94](../94%20-%20Audit%20Remediation%20-%20Privacy%20Containment%20and%20Resource%20Safety/spec.md), [97](../97%20-%20Audit%20Remediation%20-%20Documents%20and%20Privacy%20Functional%20Validation/spec.md)
 - [Implementation plan](plan.md) and [task checklist](tasks.md)
+- [Verification evidence](evidence.md)

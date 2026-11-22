@@ -2,6 +2,7 @@ import { TranslationSchema } from './en';
 
 export const zh: TranslationSchema = {
   common: {
+    pdfWorkerUnavailable: "无法处理 PDF。请重试。",
     brandName: 'PrivKnife',
     tagline: '纯浏览器端隐私工具箱',
     privacyBadge: '🛡️ 100% 浏览器内运行 • 绝不上传您的设备',

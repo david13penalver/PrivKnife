@@ -475,9 +475,9 @@ function visualToRawCoords(
   const angle = ((pageRotationDeg % 360) + 360) % 360;
   if (angle === 90) {
     return {
-      rawCx: cropBox.x + vy,
-      rawCy: cropBox.y + cropBox.height - vx,
-      rawRotDeg: visualRotDeg - 90,
+      rawCx: cropBox.x + cropBox.width - vy,
+      rawCy: cropBox.y + vx,
+      rawRotDeg: visualRotDeg + 90,
     };
   }
   if (angle === 180) {
@@ -489,9 +489,9 @@ function visualToRawCoords(
   }
   if (angle === 270) {
     return {
-      rawCx: cropBox.x + cropBox.width - vy,
-      rawCy: cropBox.y + vx,
-      rawRotDeg: visualRotDeg + 90,
+      rawCx: cropBox.x + vy,
+      rawCy: cropBox.y + cropBox.height - vx,
+      rawRotDeg: visualRotDeg - 90,
     };
   }
   return {

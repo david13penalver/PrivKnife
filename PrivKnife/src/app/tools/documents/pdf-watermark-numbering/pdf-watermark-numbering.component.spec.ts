@@ -8,6 +8,18 @@ import {
   MINIMAL_VALID_PNG,
 } from './test-fixtures';
 
+import { handlePdfWatermarkWorkerMessage } from './worker';
+import type { PdfWatermarkWorkerRequest, PdfWatermarkWorkerResponse } from './types';
+
+class ExportWorker {
+  onmessage: ((event: MessageEvent<PdfWatermarkWorkerResponse>) => void) | null = null;
+  terminate = vi.fn();
+
+  postMessage(request: PdfWatermarkWorkerRequest): void {
+    void handlePdfWatermarkWorkerMessage(request, (data) => this.onmessage?.(new MessageEvent('message', { data })));
+  }
+}
+
 describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource Safety)', () => {
   let component: PdfWatermarkNumberingComponent;
   let fixture: ComponentFixture<PdfWatermarkNumberingComponent>;
@@ -16,6 +28,7 @@ describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource
   let xhrSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
+    vi.stubGlobal('Worker', ExportWorker);
     fetchSpy = vi.spyOn(window, 'fetch');
     xhrSpy = vi.spyOn(XMLHttpRequest.prototype, 'open');
 
@@ -42,72 +55,72 @@ describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource
 
   it('initializes with standard defaults for watermark and page numbering', () => {
     expect(component).toBeTruthy();
-    expect(component.watermarkEnabled()).toBe(true);
-    expect(component.watermarkText()).toBe('CONFIDENTIAL');
-    expect(component.watermarkKind()).toBe('text');
-    expect(component.watermarkLayout()).toBe('single');
-    expect(component.watermarkLayer()).toBe('over');
-    expect(component.numberingEnabled()).toBe(true);
-    expect(component.numberingTemplate()).toBe('Page {n} of {total}');
-    expect(component.pageRange()).toBe('all');
-    expect(component.isProcessing()).toBe(false);
+    expect(component.vm.watermarkEnabled()).toBe(true);
+    expect(component.vm.watermarkText()).toBe('CONFIDENTIAL');
+    expect(component.vm.watermarkKind()).toBe('text');
+    expect(component.vm.watermarkLayout()).toBe('single');
+    expect(component.vm.watermarkLayer()).toBe('over');
+    expect(component.vm.numberingEnabled()).toBe(true);
+    expect(component.vm.numberingTemplate()).toBe('Page {n} of {total}');
+    expect(component.vm.pageRange()).toBe('all');
+    expect(component.vm.isProcessing()).toBe(false);
   });
 
   it('updates watermark, Bates numbering, anchors, and clamps numeric boundaries', () => {
-    component.setWatermarkKind('image');
-    expect(component.watermarkKind()).toBe('image');
-    component.setWatermarkKind('text');
-    component.setWatermarkLayout('tiled');
-    component.setWatermarkLayer('under');
-    component.setWatermarkAnchor('top-right');
-    expect(component.watermarkLayout()).toBe('tiled');
-    expect(component.watermarkLayer()).toBe('under');
-    expect(component.watermarkAnchor()).toBe('top-right');
+    component.vm.setWatermarkKind('image');
+    expect(component.vm.watermarkKind()).toBe('image');
+    component.vm.setWatermarkKind('text');
+    component.vm.setWatermarkLayout('tiled');
+    component.vm.setWatermarkLayer('under');
+    component.vm.setWatermarkAnchor('top-right');
+    expect(component.vm.watermarkLayout()).toBe('tiled');
+    expect(component.vm.watermarkLayer()).toBe('under');
+    expect(component.vm.watermarkAnchor()).toBe('top-right');
 
-    component.setWatermarkOpacity(0.01);
-    expect(component.watermarkOpacity()).toBe(0.05);
-    component.setWatermarkOpacity(2);
-    expect(component.watermarkOpacity()).toBe(1);
+    component.vm.setWatermarkOpacity(0.01);
+    expect(component.vm.watermarkOpacity()).toBe(0.05);
+    component.vm.setWatermarkOpacity(2);
+    expect(component.vm.watermarkOpacity()).toBe(1);
 
-    component.setWatermarkRotation(-300);
-    expect(component.watermarkRotationDeg()).toBe(-180);
-    component.setWatermarkRotation(300);
-    expect(component.watermarkRotationDeg()).toBe(180);
+    component.vm.setWatermarkRotation(-300);
+    expect(component.vm.watermarkRotationDeg()).toBe(-180);
+    component.vm.setWatermarkRotation(300);
+    expect(component.vm.watermarkRotationDeg()).toBe(180);
 
-    component.setWatermarkFontSize(2);
-    expect(component.watermarkFontSizePt()).toBe(6);
-    component.setWatermarkFontSize(500);
-    expect(component.watermarkFontSizePt()).toBe(200);
+    component.vm.setWatermarkFontSize(2);
+    expect(component.vm.watermarkFontSizePt()).toBe(6);
+    component.vm.setWatermarkFontSize(500);
+    expect(component.vm.watermarkFontSizePt()).toBe(200);
 
-    component.applyBatesPreset();
-    expect(component.numberingMode()).toBe('bates');
-    expect(component.numberingTemplate()).toContain('{bates:');
-    component.setMirrorFacingPages(true);
-    expect(component.mirrorFacingPages()).toBe(true);
+    component.vm.applyBatesPreset();
+    expect(component.vm.numberingMode()).toBe('bates');
+    expect(component.vm.numberingTemplate()).toContain('{bates:');
+    component.vm.setMirrorFacingPages(true);
+    expect(component.vm.mirrorFacingPages()).toBe(true);
   });
 
   it('loads sample PDF, navigates pages, previews live numbering labels, and exports stamped PDF', async () => {
     await component.loadSamplePdf();
-    expect(component.documentLoaded()).toBe(true);
-    expect(component.totalPages()).toBe(3);
-    expect(component.currentPreviewPage()).toBe(1);
-    expect(component.previewNumberingLabel()).toBe('Page 1 of 3');
+    expect(component.vm.documentLoaded()).toBe(true);
+    expect(component.vm.totalPages()).toBe(3);
+    expect(component.vm.currentPreviewPage()).toBe(1);
+    expect(component.vm.previewNumberingLabel()).toBe('Page 1 of 3');
 
-    component.setSkipFirstPages(1);
-    expect(component.previewNumberingLabel()).toBe('');
+    component.vm.setSkipFirstPages(1);
+    expect(component.vm.previewNumberingLabel()).toBe('');
 
     component.nextPage();
-    expect(component.currentPreviewPage()).toBe(2);
-    expect(component.previewNumberingLabel()).toBe('Page 1 of 3');
+    expect(component.vm.currentPreviewPage()).toBe(2);
+    expect(component.vm.previewNumberingLabel()).toBe('Page 1 of 3');
 
     component.prevPage();
-    expect(component.currentPreviewPage()).toBe(1);
+    expect(component.vm.currentPreviewPage()).toBe(1);
 
-    await component.applyAndExport();
-    expect(component.errorMessage()).toBeNull();
-    expect(component.lastResult()).not.toBeNull();
-    expect(component.lastResult()?.success).toBe(true);
-    expect(component.lastResult()?.blob).toBeInstanceOf(Blob);
+    await component.vm.applyAndExport();
+    expect(component.vm.errorMessage()).toBeNull();
+    expect(component.vm.lastResult()).not.toBeNull();
+    expect(component.vm.lastResult()?.success).toBe(true);
+    expect(component.vm.lastResult()?.blob).toBeInstanceOf(Blob);
   });
 
   it('surfaces inline error for invalid page ranges or corrupt PDFs and resets cleanly', async () => {
@@ -116,20 +129,20 @@ describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource
       type: 'application/pdf',
     });
     await component.onPdfDropped([validFile]);
-    component.setPageRange('5-8');
-    await component.applyAndExport();
-    expect(component.errorMessage()).toBeTruthy();
+    component.vm.setPageRange('5-8');
+    await component.vm.applyAndExport();
+    expect(component.vm.errorMessage()).toBeTruthy();
 
     const badFile = new File([createCorruptPdfBytes().buffer as ArrayBuffer], 'bad.pdf', {
       type: 'application/pdf',
     });
     await component.onPdfDropped([badFile]);
-    expect(component.errorMessage()).toBeTruthy();
+    expect(component.vm.errorMessage()).toBeTruthy();
 
     component.reset();
-    expect(component.errorMessage()).toBeNull();
-    expect(component.documentLoaded()).toBe(false);
-    expect(component.lastResult()).toBeNull();
+    expect(component.vm.errorMessage()).toBeNull();
+    expect(component.vm.documentLoaded()).toBe(false);
+    expect(component.vm.lastResult()).toBeNull();
   });
 
   it('accepts valid PNG watermark logo uploads and rejects unsupported image files', async () => {
@@ -137,15 +150,15 @@ describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource
       type: 'image/bmp',
     });
     await component.onLogoImageDropped([badImg]);
-    expect(component.errorMessage()).toBeTruthy();
+    expect(component.vm.errorMessage()).toBeTruthy();
 
     const goodPng = new File([MINIMAL_VALID_PNG.buffer as ArrayBuffer], 'logo.png', {
       type: 'image/png',
     });
     await component.onLogoImageDropped([goodPng]);
-    expect(component.errorMessage()).toBeNull();
-    expect(component.logoFileName()).toBe('logo.png');
-    expect(component.logoImageBytes()?.byteLength).toBe(MINIMAL_VALID_PNG.byteLength);
+    expect(component.vm.errorMessage()).toBeNull();
+    expect(component.vm.logoFileName()).toBe('logo.png');
+    expect(component.vm.logoImageBytes()?.byteLength).toBe(MINIMAL_VALID_PNG.byteLength);
   });
 
   it('updates UI copy reactively between English and Spanish', async () => {
@@ -163,19 +176,14 @@ describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource
     const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
     const terminateSpy = vi.fn();
 
-    class MockWorker {
-      onmessage: ((e: MessageEvent) => void) | null = null;
-      onerror: ((e: ErrorEvent) => void) | null = null;
-      postMessage(): void {
-        this.onerror?.(new ErrorEvent('error'));
-      }
-      terminate = terminateSpy;
+    class MockWorker extends ExportWorker {
+      override terminate = terminateSpy;
     }
     vi.stubGlobal('Worker', MockWorker);
 
     try {
       await component.loadSamplePdf();
-      await component.applyAndExport();
+      await component.vm.applyAndExport();
       component.downloadResult();
 
       expect(fetchSpy).not.toHaveBeenCalled();
@@ -190,4 +198,38 @@ describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource
       revokeUrlSpy.mockRestore();
     }
   });
+
+  it('cancels on document replacement and settles the current job on navigation', async () => {
+    const workers: HeldWorker[] = [];
+    class HeldWorker extends ExportWorker {
+      constructor() {
+        super();
+        workers.push(this);
+      }
+      override postMessage(): void {}
+    }
+    vi.stubGlobal('Worker', HeldWorker);
+    await component.loadSamplePdf();
+
+    const first = component.vm.applyAndExport();
+    const firstCallback = workers[0].onmessage!;
+    const replacement = await createSyntheticPdf(2);
+    await component.onPdfDropped([
+      new File([replacement.buffer as ArrayBuffer], 'replacement.pdf', { type: 'application/pdf' }),
+    ]);
+    await first;
+    expect(workers[0].terminate).toHaveBeenCalledOnce();
+
+    const second = component.vm.applyAndExport();
+    firstCallback(new MessageEvent('message', { data: { type: 'progress', percent: 90, stage: 'Stale' } }));
+    expect(component.vm.progressPercent()).toBe(5);
+    expect(component.vm.lastResult()).toBeNull();
+
+    fixture.destroy();
+    await second;
+    expect(workers[1].terminate).toHaveBeenCalledOnce();
+    expect(component.vm.pdfBytes()).toBeNull();
+    expect(component.vm.isProcessing()).toBe(false);
+  });
+
 });

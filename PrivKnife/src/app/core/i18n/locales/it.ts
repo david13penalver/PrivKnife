@@ -2,6 +2,7 @@ import { TranslationSchema } from './en';
 
 export const it: TranslationSchema = {
   common: {
+    pdfWorkerUnavailable: "Non è stato possibile elaborare il PDF. Riprova.",
     brandName: 'PrivKnife',
     tagline: 'Cassetta degli Attrezzi Privata nel Browser',
     privacyBadge: '🛡️ 100% nel Browser • Non Lascia Mai il Tuo Dispositivo',
