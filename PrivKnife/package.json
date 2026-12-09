@@ -15,6 +15,7 @@
     "qa:secure-preview": "node qa/secure-preview.mjs",
     "qa:resource-lifecycle": "node qa/resource-lifecycle.mjs",
     "qa:security:browser": "node qa/security-browser.mjs",
+    "qa:ux:5viewport": "node qa/ux-5viewport-gate.mjs",
     "qa:bundle-budget": "node qa/bundle-budget.mjs"
   },
   "private": true,

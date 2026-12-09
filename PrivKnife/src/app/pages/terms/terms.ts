@@ -8,7 +8,7 @@ import { Card } from '../../components/card/card';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, Badge, Card],
   template: `
-    <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 840px;">
+    <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 74ch;">
       <div class="l-columns__area g--margin-bottom-6">
         <div class="g--flex-center g--margin-bottom-3">
           <app-badge variant="neutral">

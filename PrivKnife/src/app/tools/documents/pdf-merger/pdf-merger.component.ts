@@ -27,7 +27,7 @@ import { DocumentPage, LoadedPdfDocument } from './types';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Badge, Button, Card, Dropzone, TranslatePipe],
   template: `
-    <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1100px;">
+    <div class="l-columns l-columns--1 g--margin-x-auto">
       <!-- Tool Header -->
       <div class="l-columns__area g--margin-bottom-6 g--text-center">
         <div class="g--flex-center g--margin-bottom-3">

@@ -198,3 +198,16 @@ See [`specs/UX_AUDIT_REMEDIATION_ROADMAP.md`](specs/UX_AUDIT_REMEDIATION_ROADMAP
 | **P1 / P2** | **[Spec 152](specs/152%20-%20UX%20Audit%20Remediation%20-%20Semantic%20Headings,%20Form%20Accessibility%20and%20Home%20Catalog%20UX/spec.md)** | `/ui-kit` missing `<h1>`, `markdown-cheatsheet` 2 `<h1>`s, `h1 < h2` inversion, **63** skipped-heading routes, **156** unlabeled inputs across **31** routes, Home missing `Audio & Video` pill, stale `59+`/`29+` copy, `0px` footer gap | Add `<h1>` to `/ui-kit`, demote preview `<h1>` in `markdown-cheatsheet`, normalize `h1 → h2 → h3` hierarchy, label all 156 inputs, add `Audio & Video` pill + dynamic tool count + footer `gap` + compact mobile hero/search on Home. |
 | **P2** | **[Spec 151](specs/151%20-%20UX%20Audit%20Remediation%20-%20Touch%20Target%20Sizing%20and%20Readable%20Typography%20Floor/spec.md)** | `95 / 95` routes with `<44×44px` touch targets (including `<app-header>`), `76 / 95` routes with `<24×24px` controls, `95 / 95` routes with `<12px` text | Raise header controls and coarse-pointer `.c-button--small`/`--chip`/`--icon-only` to `>= 44×44px`; enlarge `<24px` swatches/icon buttons to `>= 32–44px`; raise readable typography floor to `>= 12px` (`0.75rem`). |
 | **P3** | **[Spec 154](specs/154%20-%20UX%20Audit%20Remediation%20-%20Ultrawide%20Responsive%20Scaling%20and%205-Viewport%20Verification%20Gate/spec.md)** | Rigid `1280px` cap (`50%` / `37.2%` utilization on `2560px` / `3440px`), Home stuck at 3 columns, final 95-route × 5-viewport release gate | Expand page/header/footer containers to `1600–1800px` at `2xl` (`1536px+`), add 4-column Home grid & wider studio viewports, and run the complete 95-route × 5-viewport EN/ES Light/Dark release gate. |
+
+---
+
+## 7. Post-Remediation Verification Summary (Specs 147–154)
+
+Verified on production build (`qa/secure-preview.mjs --port 4201`) after completing Specs 147–154:
+
+- **5-Viewport × 95-Route Gate (`npm run qa:ux:5viewport`)**: `failureCount: 0` across all **95 routes** at `390×844`, `768×1024`, `1024×768`, `1440×900`, and `2560×1080` (`en`), plus `390×844` and `768×1024` (`es`):
+  - `0 / 95` HTTP errors, uncaught page errors, external network requests, horizontal overflow (fresh load or `1440→390` resize), raw i18n keys, skipped headings, or unlabeled form controls; `95 / 95` single `<h1>`.
+  - Ultrawide (`2560×1080` and `3440×1440`): `.l-page__body` expands to `1680px` (`>= 1600px`), Home renders a 4-column tool card grid, 3D studios expand proportionally (`>= 700px` canvas width), and `/privacy` & `/terms` prose remains capped at `74ch`.
+  - Dark Mode persists across reload (`privknife_theme=dark`, `data-theme="dark"`) with WCAG AA (`>= 4.5:1`) input contrast.
+- **Mobile Smoke (`qa:smoke` & `qa:smoke:es`)**: `90 / 90` tool routes pass in both English and Spanish at `390px` with zero translation-key waivers.
+- **Security, QA & Bundle Budget**: `npm run qa:security:browser` (`en` & `es` pass), `npm run qa:test` (`17 / 17` pass), and `npm run qa:bundle-budget` (`286,471` bytes `< 300,000`, `pass: true`).

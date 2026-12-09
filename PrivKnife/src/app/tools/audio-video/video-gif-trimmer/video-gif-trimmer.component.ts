@@ -34,7 +34,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, Badge, Dropzone, Card, TranslatePipe],
   template: `
-    <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1140px;">
+    <div class="l-columns l-columns--1 g--margin-x-auto">
       <!-- Tool Header & Privacy Badge -->
       <div class="l-columns__area g--text-center g--margin-bottom-6">
         <div class="g--flex-center g--margin-bottom-3">

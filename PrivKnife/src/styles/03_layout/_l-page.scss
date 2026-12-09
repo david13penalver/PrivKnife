@@ -4,6 +4,8 @@
    Rule: Positioning only; no decorative colors, typography, or borders.
    ========================================================================== */
 
+@use "../01_utilities/mixins" as mx;
+
 .l-page {
   display: flex;
   flex-direction: column;
@@ -21,6 +23,10 @@
     max-width: 1280px;
     margin-left: auto;
     margin-right: auto;
+
+    @include mx.responsive("2xl") {
+      max-width: 1680px;
+    }
   }
 
   &__footer {

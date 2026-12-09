@@ -76,5 +76,12 @@
       }
     }
   }
+
+  /* Ultrawide Expansion (>= 1536px) */
+  @include mx.responsive("2xl") {
+    &--home-cards {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
 }
 

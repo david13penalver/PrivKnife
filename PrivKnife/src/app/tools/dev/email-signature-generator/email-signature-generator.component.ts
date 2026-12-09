@@ -46,7 +46,7 @@ import {
   template: `
     <div
       class="l-columns l-columns--1 g--margin-x-auto"
-      style="max-width: 1300px; padding: 0 16px;">
+      style="padding: 0 16px;">
       <!-- Tool Header -->
       <div class="l-columns__area g--margin-bottom-4 g--text-center">
         <div class="g--flex-center g--margin-bottom-2">

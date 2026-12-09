@@ -1220,7 +1220,7 @@ const CATALOG_TOOLS: CatalogTool[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, FormsModule, Badge, Card, TranslatePipe],
   template: `
-    <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1200px;">
+    <div class="l-columns l-columns--1 g--margin-x-auto">
       <!-- Hero Presentation Section -->
       <div class="l-columns__area g--text-center g--margin-bottom-4">
         <div class="g--flex-center g--margin-bottom-2">
@@ -1328,7 +1328,7 @@ const CATALOG_TOOLS: CatalogTool[] = [
 
       <!-- Tools Grid -->
       <div class="l-columns__area g--margin-bottom-8">
-        <div class="l-columns l-columns--3 l-columns--cards" style="gap: 20px;">
+        <div class="l-columns l-columns--3 l-columns--cards l-columns--home-cards" style="gap: 20px;">
           @for (tool of filteredTools(); track tool.id) {
             <div class="l-columns__area">
               <app-card [interactive]="tool.status === 'ready'" [hasHeader]="true" [hasFooter]="true">
@@ -1394,7 +1394,7 @@ const CATALOG_TOOLS: CatalogTool[] = [
         }
       </div>
 
-      <!-- Core Philosophy: "Privacy by Architecture" (3 Pillars) -->
+        <!-- Core Philosophy: "Privacy by Architecture" (3 Pillars) -->
       <div class="l-columns__area g--margin-bottom-8">
         <div class="g--text-center g--margin-bottom-6">
           <app-badge variant="privacy">{{ 'common.guaranteedClientSide' | translate }}</app-badge>

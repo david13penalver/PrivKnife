@@ -4,6 +4,7 @@
    ========================================================================== */
 
 @use "../01_utilities/functions" as fn;
+@use "../01_utilities/mixins" as mx;
 
 .c-footer {
   width: 100%;
@@ -24,6 +25,10 @@
 
     @media (min-width: 768px) {
       flex-direction: row;
+    }
+
+    @include mx.responsive("2xl") {
+      max-width: 1680px;
     }
   }
 
