@@ -72,7 +72,7 @@ export const de: TranslationSchema = {
     heroHeadingHighlight: 'Taschenmesser im Browser',
     heroDescription:
       'Eine konsolidierte Suite schneller alltäglicher Web-Tools, die vollständig in Ihrem Browser laufen. Keine Cloud-Uploads. Keine Telemetrie. Keine Cookies.',
-    ribbonTools: '🇨🇭 90+ Werkzeuge für Jeden Tag',
+    ribbonTools: '✓ 90+ Werkzeuge für Jeden Tag',
     ribbonZeroBytes: '🔒 0 Bytes Verlassen das Gerät',
     ribbonWasm: '⚡ Client-Seitiges WebAssembly',
     ribbonOpenSource: '📜 Open Source unter MIT-Lizenz',

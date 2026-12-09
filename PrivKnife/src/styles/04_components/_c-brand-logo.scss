@@ -1,0 +1,17 @@
+/* ==========================================================================
+   04_COMPONENTS: Brand Logo Component
+   Nomenclature: .c-brand-logo & elements (BEM)
+   ========================================================================== */
+
+.c-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+
+  &__svg {
+    display: block;
+    flex-shrink: 0;
+  }
+}

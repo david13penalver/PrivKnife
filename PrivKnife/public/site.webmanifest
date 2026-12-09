@@ -1,22 +1,35 @@
 {
-  "name": "PrivKnife — Private In-Browser Swiss Army Knife",
+  "name": "PrivKnife — Private In-Browser Toolkit",
   "short_name": "PrivKnife",
-  "description": "Zero servers. Zero telemetry. 100% in-browser private utilities.",
+  "description": "90+ private, client-side tools (PDF, images, audio, dev & 3D generators) running 100% in your browser with zero servers and zero telemetry.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#0f172a",
   "theme_color": "#e11d48",
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
       "src": "/apple-touch-icon.png",
       "sizes": "180x180",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

@@ -1,26 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="swissRed" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="pkBrandRed" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#f43f5e" />
       <stop offset="100%" stop-color="#be123c" />
     </linearGradient>
-    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.25" />
-    </filter>
   </defs>
-
-  <!-- Shield Base -->
-  <rect x="6" y="6" width="52" height="52" rx="14" fill="url(#swissRed)" filter="url(#shadow)" />
-
-  <!-- Shield Inner Border -->
-  <rect x="8" y="8" width="48" height="48" rx="12" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.3" />
-
-  <!-- Swiss Cross / Security Emblem -->
-  <!-- Vertical Bar -->
-  <rect x="27" y="18" width="10" height="28" rx="3" fill="#ffffff" />
-  <!-- Horizontal Bar -->
-  <rect x="18" y="27" width="28" height="10" rx="3" fill="#ffffff" />
-
-  <!-- Knife Fold Accent Keyhole -->
-  <circle cx="32" cy="32" r="2.5" fill="#e11d48" />
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#pkBrandRed)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.25" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5" />
+  <path
+    d="M18.5 33.5 L28 43 L46.5 22"
+    stroke="#ffffff"
+    stroke-width="7.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>

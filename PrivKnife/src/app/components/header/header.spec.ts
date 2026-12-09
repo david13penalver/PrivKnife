@@ -124,4 +124,11 @@ describe('Header Component', () => {
       });
     }
   });
+
+  it('should render the red-square white-tick SVG brand logo without Swiss flag emoji', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const svg = compiled.querySelector('.c-header__logo svg');
+    expect(svg).not.toBeNull();
+    expect(compiled.textContent || '').not.toContain('🇨🇭');
+  });
 });

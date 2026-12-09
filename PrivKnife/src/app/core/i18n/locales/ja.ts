@@ -72,7 +72,7 @@ export const ja: TranslationSchema = {
     heroHeadingHighlight: '十徳ナイフ',
     heroDescription:
       'ブラウザ内だけで完全に動作する高速な日常ツールスイート。クラウドアップロードなし、テレメトリなし、クッキーなし。',
-    ribbonTools: '🇨🇭 90+ の日常便利ツール',
+    ribbonTools: '✓ 90+ の日常便利ツール',
     ribbonZeroBytes: '🔒 端末外への送信 0 バイト',
     ribbonWasm: '⚡ クライアント側 WebAssembly',
     ribbonOpenSource: '📜 MIT オープンソース',

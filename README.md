@@ -1,4 +1,4 @@
-# PrivKnife 🇨🇭 🛡️
+# PrivKnife 🛡️
 
 > **The Private, In-Browser Swiss Army Knife of Web Utilities.**  
 > Zero servers. Zero telemetry. Zero data collection. 100% client-side execution.

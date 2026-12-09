@@ -72,7 +72,7 @@ export const fr: TranslationSchema = {
     heroHeadingHighlight: 'Privé dans le Navigateur',
     heroDescription:
       'Une suite consolidée d\'outils web rapides du quotidien s\'exécutant entièrement dans votre navigateur. Aucun envoi dans le cloud. Aucune télémétrie. Aucun cookie.',
-    ribbonTools: '🇨🇭 90+ Outils Quotidiens',
+    ribbonTools: '✓ 90+ Outils Quotidiens',
     ribbonZeroBytes: '🔒 0 Octet Ne Quitte l\'Appareil',
     ribbonWasm: '⚡ WebAssembly Côté Client',
     ribbonOpenSource: '📜 Open Source sous Licence MIT',

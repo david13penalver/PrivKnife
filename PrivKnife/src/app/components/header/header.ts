@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Badge } from '../badge/badge';
+import { BrandLogo } from '../brand-logo/brand-logo';
 import { Button } from '../button/button';
 import { LangSelector } from '../lang-selector/lang-selector';
 import { TranslatePipe } from '../../core/i18n';
@@ -11,12 +12,12 @@ const THEME_STORAGE_KEY = 'privknife_theme';
   selector: 'app-header',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Badge, Button, LangSelector, TranslatePipe],
+  imports: [RouterLink, Badge, BrandLogo, Button, LangSelector, TranslatePipe],
   template: `
     <header class="c-header">
       <div class="c-header__inner">
         <a class="c-header__brand" routerLink="/">
-          <div class="c-header__logo" aria-hidden="true">🇨🇭</div>
+          <app-brand-logo class="c-header__logo" size="md" [decorative]="true" />
           <div>
             <div class="c-header__title">{{ 'header.title' | translate }}</div>
             <div class="c-header__tagline">{{ 'header.tagline' | translate }}</div>

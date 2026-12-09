@@ -73,7 +73,7 @@ export const en = {
     heroHeadingHighlight: 'Swiss Army Knife',
     heroDescription:
       'A consolidated suite of fast, everyday web tools running entirely inside your browser. No cloud uploads. No telemetry. No cookies.',
-    ribbonTools: '🇨🇭 90+ Everyday Tools',
+    ribbonTools: '✓ 90+ Everyday Tools',
     ribbonZeroBytes: '🔒 0 Bytes Leaves Device',
     ribbonWasm: '⚡ Client-Side WebAssembly',
     ribbonOpenSource: '📜 MIT Open Source',

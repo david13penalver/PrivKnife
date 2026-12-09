@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { Badge } from '../../components/badge/badge';
+import { BrandLogo } from '../../components/brand-logo/brand-logo';
 import { Button } from '../../components/button/button';
 import { Card } from '../../components/card/card';
 import { Dropzone } from '../../components/dropzone/dropzone';
@@ -9,7 +10,7 @@ import { SplitPreview } from '../../components/split-preview/split-preview';
 @Component({
   selector: 'app-showcase',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Badge, Card, Dropzone, ProgressBar, SplitPreview],
+  imports: [Button, Badge, BrandLogo, Card, Dropzone, ProgressBar, SplitPreview],
   template: `
     <section class="g--margin-bottom-8">
       <div class="g--text-center g--margin-bottom-8">
@@ -17,6 +18,16 @@ import { SplitPreview } from '../../components/split-preview/split-preview';
         <p class="g--margin-top-1">
           Live interactive showcase of the SASS BEM architecture and Angular standalone components.
         </p>
+      </div>
+
+      <!-- 0. Brand Mark -->
+      <div class="g--margin-bottom-8">
+        <h2 class="g--margin-bottom-3">Brand Mark (&lt;app-brand-logo&gt;)</h2>
+        <div class="g--flex g--flex-wrap g--items-center" style="gap: 16px;">
+          <app-brand-logo size="sm" [decorative]="false" label="PrivKnife small logo" />
+          <app-brand-logo size="md" [decorative]="false" label="PrivKnife medium logo" />
+          <app-brand-logo size="lg" [decorative]="false" label="PrivKnife large logo" />
+        </div>
       </div>
 
       <!-- 1. Badges & Indicators -->

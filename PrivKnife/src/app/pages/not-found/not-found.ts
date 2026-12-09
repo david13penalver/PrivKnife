@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Badge } from '../../components/badge/badge';
+import { BrandLogo } from '../../components/brand-logo/brand-logo';
 import { Card } from '../../components/card/card';
 
 @Component({
   selector: 'app-not-found',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Badge, Card],
+  imports: [RouterLink, Badge, BrandLogo, Card],
   template: `
     <div class="l-columns l-columns--1 g--margin-x-auto g--text-center" style="max-width: 640px;">
       <div class="l-columns__area g--margin-bottom-4">
@@ -17,28 +18,15 @@ import { Card } from '../../components/card/card';
         </div>
 
         <div class="g--margin-bottom-4">
-          <svg
-            width="120"
-            height="120"
-            viewBox="0 0 120 120"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-            class="g--margin-x-auto">
-            <rect width="120" height="120" rx="24" fill="#e11d48" fill-opacity="0.1" />
-            <rect x="20" y="20" width="80" height="80" rx="16" fill="#e11d48" />
-            <!-- Broken/Missing cross illustration -->
-            <path
-              d="M50 36H70V50H84V70H70V84H50V70H36V50H50V36Z"
-              fill="white"
-              fill-opacity="0.9" />
-            <circle cx="82" cy="38" r="14" fill="#0f172a" />
-            <path
-              d="M78 34L86 42M86 34L78 42"
-              stroke="#e11d48"
-              stroke-width="2.5"
-              stroke-linecap="round" />
-          </svg>
+          <div
+            style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 120px; border-radius: 24px; background: rgba(225, 29, 72, 0.1);">
+            <app-brand-logo [size]="80" [decorative]="true" />
+            <span
+              aria-hidden="true"
+              style="position: absolute; top: 8px; right: 8px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 9999px; background: #0f172a; color: #f87171; border: 2px solid #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; letter-spacing: -0.02em;">
+              404
+            </span>
+          </div>
         </div>
 
         <h1>Page Not Found</h1>
