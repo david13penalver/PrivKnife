@@ -41,9 +41,14 @@
     gap: fn.spacing(2);
     text-decoration: none;
     cursor: pointer;
+    min-width: 0;
 
     @include mx.responsive("sm") {
       gap: fn.spacing(3);
+    }
+
+    .c-header__title {
+      white-space: nowrap;
     }
   }
 
@@ -61,12 +66,19 @@
     flex-shrink: 0;
   }
 
+  &__title-group {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   &__title {
     font-size: fn.rem(18px);
     font-weight: 700;
     color: var(--color-text-primary);
     letter-spacing: -0.02em;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
   }
 
   &__tagline {

@@ -11,6 +11,9 @@
   grid-template-columns: repeat(1, 1fr);
   gap: var(--spacing-4, 16px);
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 
   /* Dynamic column count: Mobile fallback (1 column) */
   @for $i from 1 through 12 {
@@ -35,7 +38,7 @@
 
   /* Responsive auto-fit grid modifier */
   &--auto-fit {
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   }
 
   /* Child Area Elements (Mobile: 1 column full width) */

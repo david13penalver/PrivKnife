@@ -61,6 +61,10 @@
   &__editor,
   &__plain {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
     font-family: ui-monospace, monospace;
     font-size: 0.875rem;
     line-height: 1.5;

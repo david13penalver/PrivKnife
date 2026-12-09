@@ -67,6 +67,7 @@ export class KnobDialHandwheelMakerComponent implements OnInit, OnDestroy {
   private previewGroup: THREE.Group | null = null;
   private animationFrameId: number | null = null;
   private activeWorker: Worker | null = null;
+  private resizeObserver: ResizeObserver | null = null;
 
   ngOnInit(): void {
     this.initThree();
@@ -83,6 +84,8 @@ export class KnobDialHandwheelMakerComponent implements OnInit, OnDestroy {
     this.revokeAllObjectUrls();
     this.disposePreviewGroup();
 
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.controls?.dispose();
     this.controls = null;
 
@@ -453,7 +456,7 @@ export class KnobDialHandwheelMakerComponent implements OnInit, OnDestroy {
         preserveDrawingBuffer: true,
       });
       renderer.localClippingEnabled = true;
-      renderer.setSize(width, height);
+      renderer.setSize(width, height, false);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       container.appendChild(renderer.domElement);
 
@@ -474,6 +477,19 @@ export class KnobDialHandwheelMakerComponent implements OnInit, OnDestroy {
       this.camera = camera;
       this.renderer = renderer;
       this.controls = controls;
+
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          const nextWidth = container.clientWidth;
+          const nextHeight = container.clientHeight;
+          if (nextWidth > 0 && nextHeight > 0) {
+            camera.aspect = nextWidth / nextHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nextWidth, nextHeight, false);
+          }
+        });
+        this.resizeObserver.observe(container);
+      }
 
       const animate = () => {
         this.animationFrameId = requestAnimationFrame(animate);

@@ -18,7 +18,10 @@
   }
 
   &__input-shell {
-    flex: 1 1 280px;
+    flex: 1 1 220px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -36,6 +39,8 @@
 
   &__pattern-input {
     flex: 1;
+    min-width: 0;
+    width: 100%;
     border: none;
     outline: none;
     background: transparent;
@@ -46,6 +51,9 @@
   &__textarea,
   &__mono {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     font-family: ui-monospace, monospace;
     font-size: 0.875rem;
   }
