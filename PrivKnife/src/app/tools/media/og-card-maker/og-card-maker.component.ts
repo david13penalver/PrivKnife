@@ -243,7 +243,7 @@ export type MockupTab = 'studio' | 'twitter' | 'linkedin' | 'meta';
                       style="width: 110px; padding: 2px 6px; font-size: 0.75rem;"
                       [ngModel]="config().codeLanguage"
                       (ngModelChange)="updateConfig('codeLanguage', $event)"
-                      placeholder="Language" />
+                      placeholder="Language"  aria-label="Code Snippet"/>
                   </div>
                   <textarea
                     id="codeInput"
@@ -328,7 +328,7 @@ export type MockupTab = 'studio' | 'twitter' | 'linkedin' | 'meta';
                       type="color"
                       style="width: 34px; height: 34px; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer;"
                       [ngModel]="config().primaryColor"
-                      (ngModelChange)="updateConfig('primaryColor', $event)" />
+                      (ngModelChange)="updateConfig('primaryColor', $event)"  aria-label="Primary"/>
                     <span style="font-size: 0.75rem; color: var(--color-text-muted);">{{ config().primaryColor }}</span>
                   </div>
                 </div>
@@ -342,7 +342,7 @@ export type MockupTab = 'studio' | 'twitter' | 'linkedin' | 'meta';
                       type="color"
                       style="width: 34px; height: 34px; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer;"
                       [ngModel]="config().accentColor"
-                      (ngModelChange)="updateConfig('accentColor', $event)" />
+                      (ngModelChange)="updateConfig('accentColor', $event)"  aria-label="Accent"/>
                     <span style="font-size: 0.75rem; color: var(--color-text-muted);">{{ config().accentColor }}</span>
                   </div>
                 </div>
@@ -356,7 +356,7 @@ export type MockupTab = 'studio' | 'twitter' | 'linkedin' | 'meta';
                       type="color"
                       style="width: 34px; height: 34px; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer;"
                       [ngModel]="config().backgroundColor"
-                      (ngModelChange)="updateConfig('backgroundColor', $event)" />
+                      (ngModelChange)="updateConfig('backgroundColor', $event)"  aria-label="Background"/>
                     <span style="font-size: 0.75rem; color: var(--color-text-muted);">{{ config().backgroundColor }}</span>
                   </div>
                 </div>
@@ -412,7 +412,7 @@ export type MockupTab = 'studio' | 'twitter' | 'linkedin' | 'meta';
                   step="2"
                   style="width: 100%; cursor: pointer;"
                   [ngModel]="config().fontSize"
-                  (ngModelChange)="updateConfig('fontSize', +$event)" />
+                  (ngModelChange)="updateConfig('fontSize', +$event)"  aria-label="Headline Font Size"/>
               </div>
             </div>
           </app-card>

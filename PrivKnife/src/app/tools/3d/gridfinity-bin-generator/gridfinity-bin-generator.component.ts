@@ -144,7 +144,7 @@ import {
                   step="1"
                   [value]="heightUnits()"
                   (input)="onHeightChange($event)"
-                />
+                 aria-label="U ( mm / in)"/>
               </div>
 
               <!-- Stacking Lip Style -->
@@ -201,7 +201,7 @@ import {
                     step="1"
                     [value]="subdivisionsX()"
                     (input)="onSubdivisionsXChange($event)"
-                  />
+                   aria-label="Subdivisions along X axis"/>
                 </div>
 
                 <div class="control-group">
@@ -214,7 +214,7 @@ import {
                     step="1"
                     [value]="subdivisionsY()"
                     (input)="onSubdivisionsYChange($event)"
-                  />
+                   aria-label="Subdivisions along Y axis"/>
                 </div>
               </div>
 
@@ -243,7 +243,7 @@ import {
                     step="1"
                     [value]="fingerScoopRadiusMm()"
                     (input)="onFingerScoopRadiusChange($event)"
-                  />
+                   aria-label="Scoop Radius: mm"/>
                 </div>
               }
 
@@ -273,7 +273,7 @@ import {
                       step="1"
                       [value]="labelTabWidthMm()"
                       (input)="onLabelTabWidthChange($event)"
-                    />
+                     aria-label="Tab Width: mm"/>
                   </div>
                   <div class="control-group">
                     <label class="c-input__label">Tab Angle: <strong>{{ labelAngleDeg() }}°</strong></label>
@@ -286,7 +286,7 @@ import {
                       step="5"
                       [value]="labelAngleDeg()"
                       (input)="onLabelAngleChange($event)"
-                    />
+                     aria-label="Tab Angle: °"/>
                   </div>
                 </div>
               }
@@ -388,7 +388,7 @@ import {
 
                 <!-- Slicer Tips -->
                 <div class="slicer-box g--margin-top-3">
-                  <h4 class="slicer-title">🛠️ Optimal Gridfinity Slicer Settings</h4>
+                  <h3 class="slicer-title">🛠️ Optimal Gridfinity Slicer Settings</h3>
                   <ul class="slicer-list">
                     @for (tip of metrics.slicerTips; track tip) {
                       <li>{{ tip }}</li>

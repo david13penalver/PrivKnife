@@ -131,7 +131,7 @@ import {
                   step="0.05"
                   [value]="contrastFactor()"
                   (input)="onContrastChange($event)"
-                />
+                 aria-label="Contrast factor"/>
               </div>
 
               <div class="control-row g--margin-top-3">
@@ -210,7 +210,7 @@ import {
                     step="5"
                     [value]="arcDegrees()"
                     (input)="onArcDegreesChange($event)"
-                  />
+                   aria-label="Arc degrees"/>
                 </div>
               }
 
@@ -226,7 +226,7 @@ import {
                     step="5"
                     [value]="widthMm()"
                     (input)="onWidthChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
 
                 <div class="control-group">
@@ -239,7 +239,7 @@ import {
                     step="5"
                     [value]="heightMm()"
                     (input)="onHeightChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
               </div>
 
@@ -257,7 +257,7 @@ import {
                     step="0.1"
                     [value]="minThicknessMm()"
                     (input)="onMinThicknessChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
 
                 <div class="control-group">
@@ -272,7 +272,7 @@ import {
                     step="0.1"
                     [value]="maxThicknessMm()"
                     (input)="onMaxThicknessChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
               </div>
 
@@ -288,7 +288,7 @@ import {
                     step="1"
                     [value]="frameBorderWidthMm()"
                     (input)="onBorderWidthChange($event)"
-                  />
+                   aria-label="Border mm"/>
                 </div>
 
                 <div class="control-group">
@@ -301,7 +301,7 @@ import {
                     step="0.2"
                     [value]="frameBorderDepthMm()"
                     (input)="onBorderDepthChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
               </div>
 
@@ -403,7 +403,7 @@ import {
 
                 <!-- Slicer Tips -->
                 <div class="slicer-box g--margin-top-3">
-                  <h4 class="slicer-title">🛠️ Optimal 3D Slicer Recommendations</h4>
+                  <h3 class="slicer-title">🛠️ Optimal 3D Slicer Recommendations</h3>
                   <ul class="slicer-list">
                     @for (tip of metrics.slicerTips; track tip) {
                       <li>{{ tip }}</li>

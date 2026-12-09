@@ -45,7 +45,7 @@
             class="c-dropzone__input"
             accept=".csv,.txt,.ofx,.qfx"
             (change)="onFileInputChange($event)"
-          />
+           aria-label="Upload bank statement file"/>
           <div class="c-dropzone__content">
             <span class="c-dropzone__icon">💳</span>
             <p class="c-dropzone__text">
@@ -67,7 +67,7 @@
             placeholder="Paste CSV lines or OFX XML here..."
             [ngModel]="inputContent()"
             (ngModelChange)="inputContent.set($event)"
-          ></textarea>
+           aria-label="Raw Statement Data"></textarea>
         </div>
 
         <!-- Date Format Output -->

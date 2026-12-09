@@ -194,7 +194,7 @@ import {
                   step="5"
                   [value]="hookLengthMm()"
                   (input)="onHookLengthChange($event)"
-                />
+                 aria-label="Length / Reach: mm @if (holderStyle() === 'cylinder_cup') { (Cup Height) }"/>
               </div>
 
               <!-- Angle & Lip Height -->
@@ -212,7 +212,7 @@ import {
                       step="1"
                       [value]="hookAngleDeg()"
                       (input)="onAngleChange($event)"
-                    />
+                     aria-label="Upward Tilt: °"/>
                   </div>
                   <div class="control-group">
                     <label class="c-input__label">
@@ -226,7 +226,7 @@ import {
                       step="1"
                       [value]="lipHeightMm()"
                       (input)="onLipChange($event)"
-                    />
+                     aria-label="Front Lip: mm"/>
                   </div>
                 </div>
               }
@@ -245,7 +245,7 @@ import {
                   step="4"
                   [value]="bracketWidthMm()"
                   (input)="onWidthChange($event)"
-                />
+                 aria-label="Faceplate Width: mm (≥60mm creates dual-column prongs)"/>
               </div>
 
               <!-- Tool Diameter for Holster or Cup -->
@@ -262,7 +262,7 @@ import {
                     step="2"
                     [value]="toolDiameterMm()"
                     (input)="onDiameterChange($event)"
-                  />
+                   aria-label="Inner Opening Diameter: mm"/>
                 </div>
               }
 
@@ -358,7 +358,7 @@ import {
 
               <!-- Slicer Optimization Tips -->
               <div class="slicer-tips-card g--margin-top-4">
-                <h4 class="tips-title">💡 Slicer & 3D Print Recommendations</h4>
+                <h3 class="tips-title">💡 Slicer & 3D Print Recommendations</h3>
                 <ul class="tips-list">
                   @for (tip of metrics().slicerTips; track tip) {
                     <li>{{ tip }}</li>

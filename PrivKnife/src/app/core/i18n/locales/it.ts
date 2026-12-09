@@ -71,11 +71,11 @@ export const it: TranslationSchema = {
     heroHeadingHighlight: 'Privato nel Browser',
     heroDescription:
       'Una suite consolidata di strumenti web quotidiani e veloci in esecuzione interamente nel tuo browser. Nessun caricamento su cloud. Nessuna telemetria. Nessun cookie.',
-    ribbonTools: '🇨🇭 59+ Strumenti per Tutti i Giorni',
+    ribbonTools: '🇨🇭 90+ Strumenti per Tutti i Giorni',
     ribbonZeroBytes: '🔒 0 Byte Lasciano il Dispositivo',
     ribbonWasm: '⚡ WebAssembly Lato Client',
     ribbonOpenSource: '📜 Open Source con Licenza MIT',
-    searchPlaceholder: 'Cerca tra 59+ strumenti privati (PDF, immagini, 3D, crypto, dev)...',
+    searchPlaceholder: 'Cerca tra 90+ strumenti privati (PDF, immagini, 3D, crypto, dev)...',
     allTools: 'Tutti gli Strumenti',
     toolsCount: '{count} strumenti disponibili',
     noResultsTitle: 'Nessuno strumento corrispondente trovato',

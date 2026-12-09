@@ -71,11 +71,11 @@ export const zh: TranslationSchema = {
     heroHeadingHighlight: '瑞士军刀',
     heroDescription:
       '完全在您的浏览器内部运行的高速日常网络工具套件。无需云端上传，无遥测，无 Cookie。',
-    ribbonTools: '🇨🇭 59+ 款日常实用工具',
+    ribbonTools: '🇨🇭 90+ 款日常实用工具',
     ribbonZeroBytes: '🔒 0 字节离开设备',
     ribbonWasm: '⚡ 客户端 WebAssembly',
     ribbonOpenSource: '📜 MIT 开源协议',
-    searchPlaceholder: '搜索 59+ 款本地隐私工具 (PDF, 图片, 3D打印, 加密, 开发者)...',
+    searchPlaceholder: '搜索 90+ 款本地隐私工具 (PDF, 图片, 3D打印, 加密, 开发者)...',
     allTools: '全部工具',
     toolsCount: '共 {count} 款可用工具',
     noResultsTitle: '未找到匹配的工具',

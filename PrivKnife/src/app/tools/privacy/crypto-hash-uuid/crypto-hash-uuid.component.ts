@@ -103,7 +103,7 @@ import {
                     min="1"
                     max="1000"
                     [value]="uuidQuantity() <= 1000 ? uuidQuantity() : 1000"
-                    (input)="onQuantitySliderChange($event)" />
+                    (input)="onQuantitySliderChange($event)"  aria-label="UUIDs"/>
                   <div class="l-extremo" style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
                     <span class="l-extremo__area-izquierda">1</span>
                     <span class="l-extremo__area-derecha">1,000</span>
@@ -116,7 +116,7 @@ import {
                   <select
                     class="c-input__control"
                     [value]="uuidCasing()"
-                    (change)="onCasingChange($event)">
+                    (change)="onCasingChange($event)" aria-label="Letter Case">
                     <option value="lowercase">lowercase (e.g. f47ac10b...)</option>
                     <option value="uppercase">UPPERCASE (e.g. F47AC10B...)</option>
                   </select>
@@ -140,7 +140,7 @@ import {
                   <select
                     class="c-input__control"
                     [value]="uuidQuotes()"
-                    (change)="onQuotesChange($event)">
+                    (change)="onQuotesChange($event)" aria-label="Quote Wrapping">
                     <option value="none">None (raw)</option>
                     <option value="single">Single Quotes ('...')</option>
                     <option value="double">Double Quotes ("...")</option>
@@ -177,7 +177,7 @@ import {
                   <select
                     class="c-input__control"
                     [value]="uuidDelimiter()"
-                    (change)="onDelimiterChange($event)">
+                    (change)="onDelimiterChange($event)" aria-label="Output Delimiter">
                     <option value="&#10;">New Line</option>
                     <option value=", ">Comma separated (, )</option>
                     <option value="; ">Semicolon separated (; )</option>
@@ -202,7 +202,7 @@ import {
                   <select
                     class="c-input__control"
                     [value]="hasherAlgorithm()"
-                    (change)="onAlgorithmChange($event)">
+                    (change)="onAlgorithmChange($event)" aria-label="Digest Algorithm">
                     <option value="SHA-256">SHA-256 (Secure &bull; 256 bits)</option>
                     <option value="SHA-512">SHA-512 (High Security &bull; 512 bits)</option>
                     <option value="SHA-1">SHA-1 (Legacy &bull; 160 bits)</option>
@@ -225,7 +225,7 @@ import {
                   <select
                     class="c-input__control"
                     [value]="hasherCasing()"
-                    (change)="onHasherCasingChange($event)">
+                    (change)="onHasherCasingChange($event)" aria-label="Hash Letter Case">
                     <option value="lowercase">lowercase (recommended)</option>
                     <option value="uppercase">UPPERCASE</option>
                   </select>

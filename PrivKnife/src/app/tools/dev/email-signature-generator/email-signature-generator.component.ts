@@ -68,7 +68,7 @@ import {
             <!-- Preset & Template Bar -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Template Presets</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Template Presets</h2>
                 <div class="g--flex-center" style="gap: 8px;">
                   <app-button variant="outline" size="small" (clicked)="resetToDefaults()">
                     🔄 Reset
@@ -188,7 +188,7 @@ import {
                       class="c-input--text"
                       [value]="config().personal.fullName"
                       (input)="updatePersonalInfo({ fullName: $any($event.target).value })"
-                      placeholder="e.g. Alex Morgan" />
+                      placeholder="e.g. Alex Morgan"  aria-label="Full Name"/>
                   </div>
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
@@ -198,7 +198,7 @@ import {
                         class="c-input--text"
                         [value]="config().personal.jobTitle"
                         (input)="updatePersonalInfo({ jobTitle: $any($event.target).value })"
-                        placeholder="e.g. Senior Software Engineer" />
+                        placeholder="e.g. Senior Software Engineer"  aria-label="Job Title"/>
                     </div>
                     <div class="form-group">
                       <label class="form-label">Department</label>
@@ -207,7 +207,7 @@ import {
                         class="c-input--text"
                         [value]="config().personal.department"
                         (input)="updatePersonalInfo({ department: $any($event.target).value })"
-                        placeholder="e.g. Platform Engineering" />
+                        placeholder="e.g. Platform Engineering"  aria-label="Department"/>
                     </div>
                   </div>
                   <div class="form-group">
@@ -217,7 +217,7 @@ import {
                       class="c-input--text"
                       [value]="config().personal.company"
                       (input)="updatePersonalInfo({ company: $any($event.target).value })"
-                      placeholder="e.g. Apex Cloud Solutions" />
+                      placeholder="e.g. Apex Cloud Solutions"  aria-label="Company Name"/>
                   </div>
                 </div>
               }
@@ -233,7 +233,7 @@ import {
                         class="c-input--text"
                         [value]="config().contact.email"
                         (input)="updateContactInfo({ email: $any($event.target).value })"
-                        placeholder="e.g. alex@apexcloud.io" />
+                        placeholder="e.g. alex@apexcloud.io"  aria-label="Email Address"/>
                     </div>
                     <div class="form-group">
                       <label class="form-label">Website</label>
@@ -242,7 +242,7 @@ import {
                         class="c-input--text"
                         [value]="config().contact.website"
                         (input)="updateContactInfo({ website: $any($event.target).value })"
-                        placeholder="e.g. https://apexcloud.io" />
+                        placeholder="e.g. https://apexcloud.io"  aria-label="Website"/>
                     </div>
                   </div>
                   <div class="form-row g--margin-bottom-3">
@@ -253,7 +253,7 @@ import {
                         class="c-input--text"
                         [value]="config().contact.phone"
                         (input)="updateContactInfo({ phone: $any($event.target).value })"
-                        placeholder="e.g. +1 (555) 019-2834" />
+                        placeholder="e.g. +1 (555) 019-2834"  aria-label="Office Phone"/>
                     </div>
                     <div class="form-group">
                       <label class="form-label">Mobile Number</label>
@@ -262,7 +262,7 @@ import {
                         class="c-input--text"
                         [value]="config().contact.mobile"
                         (input)="updateContactInfo({ mobile: $any($event.target).value })"
-                        placeholder="e.g. +1 (555) 019-9944" />
+                        placeholder="e.g. +1 (555) 019-9944"  aria-label="Mobile Number"/>
                     </div>
                   </div>
                   <div class="form-group">
@@ -272,7 +272,7 @@ import {
                       class="c-input--text"
                       [value]="config().contact.address"
                       (input)="updateContactInfo({ address: $any($event.target).value })"
-                      placeholder="e.g. 100 Innovation Way, Suite 400, San Francisco, CA" />
+                      placeholder="e.g. 100 Innovation Way, Suite 400, San Francisco, CA"  aria-label="Address / Office Location"/>
                   </div>
                 </div>
               }
@@ -288,7 +288,7 @@ import {
                         class="c-input--text"
                         [value]="config().social.linkedin"
                         (input)="updateSocialLinks({ linkedin: $any($event.target).value })"
-                        placeholder="https://linkedin.com/in/username" />
+                        placeholder="https://linkedin.com/in/username"  aria-label="LinkedIn URL"/>
                     </div>
                     <div class="form-group">
                       <label class="form-label">X / Twitter URL</label>
@@ -297,7 +297,7 @@ import {
                         class="c-input--text"
                         [value]="config().social.twitter"
                         (input)="updateSocialLinks({ twitter: $any($event.target).value })"
-                        placeholder="https://x.com/username" />
+                        placeholder="https://x.com/username"  aria-label="X / Twitter URL"/>
                     </div>
                   </div>
                   <div class="form-row g--margin-bottom-3">
@@ -308,7 +308,7 @@ import {
                         class="c-input--text"
                         [value]="config().social.github"
                         (input)="updateSocialLinks({ github: $any($event.target).value })"
-                        placeholder="https://github.com/username" />
+                        placeholder="https://github.com/username"  aria-label="GitHub URL"/>
                     </div>
                     <div class="form-group">
                       <label class="form-label">Instagram URL</label>
@@ -317,7 +317,7 @@ import {
                         class="c-input--text"
                         [value]="config().social.instagram"
                         (input)="updateSocialLinks({ instagram: $any($event.target).value })"
-                        placeholder="https://instagram.com/username" />
+                        placeholder="https://instagram.com/username"  aria-label="Instagram URL"/>
                     </div>
                   </div>
                   <div class="form-row">
@@ -328,7 +328,7 @@ import {
                         class="c-input--text"
                         [value]="config().social.facebook"
                         (input)="updateSocialLinks({ facebook: $any($event.target).value })"
-                        placeholder="https://facebook.com/username" />
+                        placeholder="https://facebook.com/username"  aria-label="Facebook URL"/>
                     </div>
                     <div class="form-group">
                       <label class="form-label">YouTube URL</label>
@@ -337,7 +337,7 @@ import {
                         class="c-input--text"
                         [value]="config().social.youtube"
                         (input)="updateSocialLinks({ youtube: $any($event.target).value })"
-                        placeholder="https://youtube.com/@channel" />
+                        placeholder="https://youtube.com/@channel"  aria-label="YouTube URL"/>
                     </div>
                   </div>
                 </div>
@@ -354,7 +354,7 @@ import {
 
                   <!-- Profile Avatar -->
                   <div class="g--margin-bottom-4" style="border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 16px;">
-                    <h4 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">Avatar / Profile Picture</h4>
+                    <h3 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">Avatar / Profile Picture</h3>
                     <div class="form-row g--margin-bottom-2">
                       <div class="form-group" style="flex: 2;">
                         <label class="form-label">Avatar URL</label>
@@ -363,7 +363,7 @@ import {
                           class="c-input--text"
                           [value]="config().images.avatarUrl"
                           (input)="updateImages({ avatarUrl: $any($event.target).value })"
-                          placeholder="https://example.com/avatar.jpg" />
+                          placeholder="https://example.com/avatar.jpg"  aria-label="Avatar URL"/>
                       </div>
                       <div class="form-group" style="flex: 1;">
                         <label class="form-label">Or Upload File</label>
@@ -371,7 +371,7 @@ import {
                           type="file"
                           accept="image/*"
                           class="file-input-btn"
-                          (change)="onAvatarFileSelected($event)" />
+                          (change)="onAvatarFileSelected($event)"  aria-label="Or Upload File"/>
                       </div>
                     </div>
                     <div class="form-row g--margin-top-2">
@@ -380,7 +380,7 @@ import {
                         <select
                           class="c-input--select"
                           [value]="config().images.avatarShape"
-                          (change)="updateAvatarShape($any($event.target).value)">
+                          (change)="updateAvatarShape($any($event.target).value)" aria-label="Avatar Shape">
                           <option value="round">Round (50%)</option>
                           <option value="rounded">Rounded Corners (8px)</option>
                           <option value="square">Square</option>
@@ -395,14 +395,14 @@ import {
                           step="4"
                           class="c-input--range"
                           [value]="config().images.avatarSize"
-                          (input)="updateImages({ avatarSize: +$any($event.target).value })" />
+                          (input)="updateImages({ avatarSize: +$any($event.target).value })"  aria-label="Avatar Size ( px)"/>
                       </div>
                     </div>
                   </div>
 
                   <!-- Company Logo -->
                   <div>
-                    <h4 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">Company Logo</h4>
+                    <h3 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">Company Logo</h3>
                     <div class="form-row g--margin-bottom-2">
                       <div class="form-group" style="flex: 2;">
                         <label class="form-label">Logo URL</label>
@@ -411,7 +411,7 @@ import {
                           class="c-input--text"
                           [value]="config().images.logoUrl"
                           (input)="updateImages({ logoUrl: $any($event.target).value })"
-                          placeholder="https://example.com/logo.png" />
+                          placeholder="https://example.com/logo.png"  aria-label="Logo URL"/>
                       </div>
                       <div class="form-group" style="flex: 1;">
                         <label class="form-label">Or Upload File</label>
@@ -419,7 +419,7 @@ import {
                           type="file"
                           accept="image/*"
                           class="file-input-btn"
-                          (change)="onLogoFileSelected($event)" />
+                          (change)="onLogoFileSelected($event)"  aria-label="Or Upload File"/>
                       </div>
                     </div>
                     <div class="form-group g--margin-top-2">
@@ -431,7 +431,7 @@ import {
                         step="4"
                         class="c-input--range"
                         [value]="config().images.logoSize"
-                        (input)="updateImages({ logoSize: +$any($event.target).value })" />
+                        (input)="updateImages({ logoSize: +$any($event.target).value })"  aria-label="Logo Height ( px)"/>
                     </div>
                   </div>
                 </div>
@@ -448,12 +448,12 @@ import {
                           type="color"
                           [value]="config().style.primaryColor"
                           (input)="updateStyle({ primaryColor: $any($event.target).value })"
-                          class="color-swatch" />
+                          class="color-swatch"  aria-label="Accent / Primary Color"/>
                         <input
                           type="text"
                           class="c-input--text"
                           [value]="config().style.primaryColor"
-                          (input)="updateStyle({ primaryColor: $any($event.target).value })" />
+                          (input)="updateStyle({ primaryColor: $any($event.target).value })"  aria-label="Accent / Primary Color"/>
                       </div>
                     </div>
                     <div class="form-group">
@@ -463,12 +463,12 @@ import {
                           type="color"
                           [value]="config().style.secondaryColor"
                           (input)="updateStyle({ secondaryColor: $any($event.target).value })"
-                          class="color-swatch" />
+                          class="color-swatch"  aria-label="Secondary / Muted Color"/>
                         <input
                           type="text"
                           class="c-input--text"
                           [value]="config().style.secondaryColor"
-                          (input)="updateStyle({ secondaryColor: $any($event.target).value })" />
+                          (input)="updateStyle({ secondaryColor: $any($event.target).value })"  aria-label="Secondary / Muted Color"/>
                       </div>
                     </div>
                   </div>
@@ -478,7 +478,7 @@ import {
                       <select
                         class="c-input--select"
                         [value]="config().style.fontFamily"
-                        (change)="updateFontFamily($any($event.target).value)">
+                        (change)="updateFontFamily($any($event.target).value)" aria-label="Font Family (Email-Safe)">
                         <option value="Arial, sans-serif">Arial (Modern Sans)</option>
                         <option value="Helvetica, sans-serif">Helvetica (Clean Sans)</option>
                         <option value="Georgia, serif">Georgia (Classic Serif)</option>
@@ -492,7 +492,7 @@ import {
                       <select
                         class="c-input--select"
                         [value]="config().style.fontSize"
-                        (change)="updateFontSize($any($event.target).value)">
+                        (change)="updateFontSize($any($event.target).value)" aria-label="Font Size Scale">
                         <option value="sm">Small (Compact, 12px base)</option>
                         <option value="md">Medium (Standard, 14px base)</option>
                         <option value="lg">Large (Spacious, 16px base)</option>
@@ -506,7 +506,7 @@ import {
                       rows="3"
                       [value]="config().style.disclaimerText"
                       (input)="updateStyle({ disclaimerText: $any($event.target).value })"
-                      placeholder="Optional confidentiality or legal notice for corporate email compliance..."></textarea>
+                      placeholder="Optional confidentiality or legal notice for corporate email compliance..." aria-label="Legal Confidentiality Disclaimer"></textarea>
                   </div>
                   <div class="form-group">
                     <label class="c-checkbox-label">
@@ -623,9 +623,9 @@ import {
 
             <!-- Instructions Guide Card -->
             <app-card>
-              <h4 style="margin: 0 0 10px 0; font-size: 1rem; font-weight: 700;">
+              <h2 style="margin: 0 0 10px 0; font-size: 1rem; font-weight: 700;">
                 How to Install in Your Email Client
-              </h4>
+              </h2>
               <ul class="install-guide-list">
                 <li>
                   <strong>Gmail</strong>: Go to Settings (gear) &rarr; See all settings &rarr; General &rarr; Signature &rarr; Click "+ Create new" &rarr; Paste (Ctrl+V / Cmd+V) &rarr; Save Changes.

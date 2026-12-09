@@ -85,6 +85,12 @@
     max-width: 100%;
   }
 
+  h1#{&}__title,
+  h1.c-header__title {
+    font-size: clamp(1.4rem, 2.8vw, 1.85rem);
+    line-height: 1.2;
+  }
+
   &__tagline {
     font-size: fn.rem(12px);
     color: var(--color-text-muted);

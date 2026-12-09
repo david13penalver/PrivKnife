@@ -182,7 +182,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                       step="2"
                       [ngModel]="config().barCount"
                       (ngModelChange)="setBarCount($event)"
-                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;" />
+                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;"  aria-label="Bar Count"/>
                   </div>
 
                   <div>
@@ -197,7 +197,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                       step="1"
                       [ngModel]="config().barWidth"
                       (ngModelChange)="updateParam('barWidth', $event)"
-                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;" />
+                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;"  aria-label="Bar Width"/>
                   </div>
 
                   <div>
@@ -212,7 +212,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                       step="1"
                       [ngModel]="config().barSpacing"
                       (ngModelChange)="updateParam('barSpacing', $event)"
-                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;" />
+                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;"  aria-label="Bar Spacing"/>
                   </div>
 
                   <div>
@@ -227,7 +227,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                       step="1"
                       [ngModel]="config().cornerRadius"
                       (ngModelChange)="updateParam('cornerRadius', $event)"
-                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;" />
+                      style="width: 100%; accent-color: var(--color-primary); margin-top: 4px;"  aria-label="Corner Radius"/>
                   </div>
                 </div>
               </div>
@@ -246,7 +246,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                     placeholder="e.g. Can’t Help Falling in Love"
                     [ngModel]="config().title"
                     (ngModelChange)="setTitle($event)"
-                    style="width: 100%; padding: 8px 12px;" />
+                    style="width: 100%; padding: 8px 12px;"  aria-label="Title (e.g. Song Name or Custom Message)"/>
                 </div>
 
                 <div>
@@ -259,7 +259,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                     placeholder="e.g. Elvis Presley • June 15, 2024"
                     [ngModel]="config().subtitle"
                     (ngModelChange)="updateParam('subtitle', $event)"
-                    style="width: 100%; padding: 8px 12px;" />
+                    style="width: 100%; padding: 8px 12px;"  aria-label="Subtitle (e.g. Artist, Date, or Dedication)"/>
                 </div>
 
                 <div>
@@ -282,7 +282,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                     placeholder="e.g. https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"
                     [ngModel]="config().spotifyLinkOrUri"
                     (ngModelChange)="updateParam('spotifyLinkOrUri', $event)"
-                    style="width: 100%; padding: 8px 12px;" />
+                    style="width: 100%; padding: 8px 12px;"  aria-label="Show Scannable Code"/>
                 </div>
               </div>
             </app-card>
@@ -297,7 +297,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                     class="c-input"
                     [ngModel]="threeDConfig().baseWidthMm"
                     (ngModelChange)="update3DParam('baseWidthMm', $event)"
-                    style="width: 100%; padding: 6px 10px; margin-top: 4px;" />
+                    style="width: 100%; padding: 6px 10px; margin-top: 4px;"  aria-label="Base Width"/>
                 </div>
 
                 <div>
@@ -307,7 +307,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
                     class="c-input"
                     [ngModel]="threeDConfig().baseHeightMm"
                     (ngModelChange)="update3DParam('baseHeightMm', $event)"
-                    style="width: 100%; padding: 6px 10px; margin-top: 4px;" />
+                    style="width: 100%; padding: 6px 10px; margin-top: 4px;"  aria-label="Base Height"/>
                 </div>
 
                 <div>

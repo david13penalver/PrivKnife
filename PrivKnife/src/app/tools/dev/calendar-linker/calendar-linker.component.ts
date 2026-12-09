@@ -49,7 +49,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
           <div class="cal-form-col">
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Event Details</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Event Details</h2>
                 <app-button
                   variant="outline"
                   size="small"
@@ -66,7 +66,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
                   class="c-input--text"
                   [value]="event().title"
                   (input)="updateField('title', $any($event.target).value)"
-                  placeholder="e.g. Q4 Strategy Launch" />
+                  placeholder="e.g. Q4 Strategy Launch"  aria-label="Event Title"/>
               </div>
 
               <!-- Start / End Datetime -->
@@ -77,7 +77,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
                     [type]="event().isAllDay ? 'date' : 'datetime-local'"
                     class="c-input--text"
                     [value]="event().startDate"
-                    (input)="updateField('startDate', $any($event.target).value)" />
+                    (input)="updateField('startDate', $any($event.target).value)"  aria-label="Starts"/>
                 </div>
                 <div class="form-group">
                   <label class="form-label">Ends *</label>
@@ -85,7 +85,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
                     [type]="event().isAllDay ? 'date' : 'datetime-local'"
                     class="c-input--text"
                     [value]="event().endDate"
-                    (input)="updateField('endDate', $any($event.target).value)" />
+                    (input)="updateField('endDate', $any($event.target).value)"  aria-label="Ends"/>
                 </div>
               </div>
 
@@ -108,7 +108,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
                   class="c-input--text"
                   [value]="event().location || ''"
                   (input)="updateField('location', $any($event.target).value)"
-                  placeholder="e.g. https://zoom.us/j/... or Room 302" />
+                  placeholder="e.g. https://zoom.us/j/... or Room 302"  aria-label="Location or Meeting URL"/>
               </div>
 
               <!-- Recurrence -->
@@ -118,7 +118,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
                   class="c-select"
                   style="width: 100%;"
                   [value]="event().recurrence || 'none'"
-                  (change)="updateField('recurrence', $any($event.target).value)">
+                  (change)="updateField('recurrence', $any($event.target).value)" aria-label="Recurrence Rule">
                   <option value="none">One-time event (No repeat)</option>
                   <option value="DAILY">Daily</option>
                   <option value="WEEKLY">Weekly</option>
@@ -135,7 +135,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
                   class="c-textarea"
                   [value]="event().description || ''"
                   (input)="updateField('description', $any($event.target).value)"
-                  placeholder="Add details, call links, or agenda topics..."></textarea>
+                  placeholder="Add details, call links, or agenda topics..." aria-label="Description / Agenda Notes"></textarea>
               </div>
             </app-card>
 
@@ -146,7 +146,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
             <!-- Event Live Card & Provider Links -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Live Calendar Links</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Live Calendar Links</h2>
                 <app-button
                   variant="primary"
                   size="small"
@@ -159,7 +159,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
               <div class="event-summary-card g--margin-top-3 g--margin-bottom-4">
                 <div class="event-icon-badge">📅</div>
                 <div class="event-summary-details">
-                  <h4 class="event-summary-title">{{ event().title || 'Untitled Event' }}</h4>
+                  <h3 class="event-summary-title">{{ event().title || 'Untitled Event' }}</h3>
                   <div class="event-meta-line">
                     <span>🕒 {{ event().startDate }} &rarr; {{ event().endDate }}</span>
                     @if (event().location) {
@@ -323,9 +323,9 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
           <div class="c-modal__backdrop"></div>
           <div class="c-modal__dialog" (click)="$event.stopPropagation()">
             <div class="c-modal__header">
-              <h3 class="c-modal__title">
+              <h2 class="c-modal__title">
                 .ics Calendar File Downloaded! 🎉
-              </h3>
+              </h2>
               <button
                 type="button"
                 style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);"

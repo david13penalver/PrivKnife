@@ -524,7 +524,7 @@ import {
                 </div>
 
                 <div class="safety-box g--margin-top-4">
-                  <h4 class="safety-title">🐕 Pet Safety & Slicing Notes</h4>
+                  <h3 class="safety-title">🐕 Pet Safety & Slicing Notes</h3>
                   <ul class="safety-list">
                     @for (tip of metrics.petSafetyTips; track tip) {
                       <li>{{ tip }}</li>

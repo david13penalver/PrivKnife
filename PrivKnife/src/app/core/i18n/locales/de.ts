@@ -71,11 +71,11 @@ export const de: TranslationSchema = {
     heroHeadingHighlight: 'Taschenmesser im Browser',
     heroDescription:
       'Eine konsolidierte Suite schneller alltäglicher Web-Tools, die vollständig in Ihrem Browser laufen. Keine Cloud-Uploads. Keine Telemetrie. Keine Cookies.',
-    ribbonTools: '🇨🇭 59+ Werkzeuge für Jeden Tag',
+    ribbonTools: '🇨🇭 90+ Werkzeuge für Jeden Tag',
     ribbonZeroBytes: '🔒 0 Bytes Verlassen das Gerät',
     ribbonWasm: '⚡ Client-Seitiges WebAssembly',
     ribbonOpenSource: '📜 Open Source unter MIT-Lizenz',
-    searchPlaceholder: 'Suche in 59+ privaten Werkzeugen (PDF, Bilder, 3D, Krypto, Dev)...',
+    searchPlaceholder: 'Suche in 90+ privaten Werkzeugen (PDF, Bilder, 3D, Krypto, Dev)...',
     allTools: 'Alle Werkzeuge',
     toolsCount: '{count} Werkzeuge verfügbar',
     noResultsTitle: 'Keine passenden Werkzeuge gefunden',

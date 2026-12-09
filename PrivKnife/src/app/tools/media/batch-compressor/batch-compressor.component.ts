@@ -121,7 +121,7 @@ import {
                 max="100"
                 [value]="options().quality"
                 (input)="setQuality(+$any($event.target).value)"
-                style="width: 100%; accent-color: var(--color-primary);" />
+                style="width: 100%; accent-color: var(--color-primary);"  aria-label="Compression Quality"/>
               <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--color-text-muted);">
                 <span>Smaller Size (High Compression)</span>
                 <span>Best Visual Quality</span>
@@ -137,7 +137,7 @@ import {
                 class="c-input"
                 [value]="options().resizePreset"
                 (change)="setResizePreset($any($event.target).value)"
-                style="width: 100%; font-size: 0.875rem;">
+                style="width: 100%; font-size: 0.875rem;" aria-label="Resize Maximum Dimension">
                 <option value="none">Original Resolution (No downscaling)</option>
                 <option value="3840">4K Ultra HD (Max 3840px)</option>
                 <option value="1920">Full HD (Max 1920px - Web standard)</option>

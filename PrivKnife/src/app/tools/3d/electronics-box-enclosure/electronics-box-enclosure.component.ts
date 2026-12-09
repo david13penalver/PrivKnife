@@ -103,7 +103,7 @@ import {
                     step="1"
                     [value]="innerLengthMm()"
                     (input)="onLengthChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
 
                 <div class="control-group">
@@ -116,7 +116,7 @@ import {
                     step="1"
                     [value]="innerWidthMm()"
                     (input)="onWidthChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
               </div>
 
@@ -131,7 +131,7 @@ import {
                     step="1"
                     [value]="innerHeightMm()"
                     (input)="onHeightChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
 
                 <div class="control-group">
@@ -144,7 +144,7 @@ import {
                     step="0.2"
                     [value]="wallThicknessMm()"
                     (input)="onWallChange($event)"
-                  />
+                   aria-label="mm"/>
                 </div>
               </div>
 
@@ -159,7 +159,7 @@ import {
                   step="0.5"
                   [value]="cornerRadiusMm()"
                   (input)="onCornerRadiusChange($event)"
-                />
+                 aria-label="Corner Radius / Bevel: mm"/>
               </div>
 
               <!-- Closure Mechanism -->
@@ -217,7 +217,7 @@ import {
                   step="0.5"
                   [value]="standoffHeightMm()"
                   (input)="onStandoffChange($event)"
-                />
+                 aria-label="PCB Standoff Height: mm"/>
               </div>
 
               <!-- Cable Slot -->
@@ -243,7 +243,7 @@ import {
                     step="1"
                     [value]="cableSlotDiameterMm()"
                     (input)="onSlotDiameterChange($event)"
-                  />
+                   aria-label="Port Cutout Width: mm"/>
                 </div>
               }
 
@@ -343,7 +343,7 @@ import {
 
                 <!-- Slicer Tips -->
                 <div class="slicer-box g--margin-top-3">
-                  <h4 class="slicer-title">🛠️ Slicer Configuration Guidelines</h4>
+                  <h3 class="slicer-title">🛠️ Slicer Configuration Guidelines</h3>
                   <ul class="slicer-list">
                     @for (tip of metrics.slicerTips; track tip) {
                       <li>{{ tip }}</li>

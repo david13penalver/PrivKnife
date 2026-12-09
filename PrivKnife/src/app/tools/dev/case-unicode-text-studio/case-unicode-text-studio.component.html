@@ -84,7 +84,7 @@
             class="c-input c-text-studio__textarea"
             [placeholder]="'tools.caseUnicodeTextStudio.inputPlaceholder' | translate"
             [ngModel]="inputText()"
-            (ngModelChange)="inputText.set($event)"></textarea>
+            (ngModelChange)="inputText.set($event)" aria-label="Input text to transform"></textarea>
 
           <div class="c-text-studio__stats g--margin-top-3">
             <span>{{ 'tools.caseUnicodeTextStudio.statChars' | translate }}: <strong>{{ stats().characters }}</strong></span>
@@ -277,7 +277,7 @@
             class="c-input c-text-studio__search"
             [placeholder]="'tools.caseUnicodeTextStudio.kaomojiSearchPlaceholder' | translate"
             [ngModel]="kaomojiQuery()"
-            (ngModelChange)="kaomojiQuery.set($event)" />
+            (ngModelChange)="kaomojiQuery.set($event)" aria-label="Search kaomoji"/>
 
           <div class="c-text-studio__chips">
             <button

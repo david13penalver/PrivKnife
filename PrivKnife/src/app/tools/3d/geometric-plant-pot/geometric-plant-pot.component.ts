@@ -182,7 +182,7 @@ import {
                     step="5"
                     [value]="topDiameterMm()"
                     (input)="onTopDiameterChange($event)"
-                  />
+                   aria-label="Top Diameter: mm"/>
                 </div>
                 <div class="control-group">
                   <label class="c-input__label">
@@ -196,7 +196,7 @@ import {
                     step="5"
                     [value]="bottomDiameterMm()"
                     (input)="onBottomDiameterChange($event)"
-                  />
+                   aria-label="Base Diameter: mm"/>
                 </div>
               </div>
 
@@ -214,7 +214,7 @@ import {
                     step="5"
                     [value]="heightMm()"
                     (input)="onHeightChange($event)"
-                  />
+                   aria-label="Total Height: mm"/>
                 </div>
                 <div class="control-group">
                   <label class="c-input__label">
@@ -228,7 +228,7 @@ import {
                     step="1"
                     [value]="polygonSides()"
                     (input)="onSidesChange($event)"
-                  />
+                   aria-label="Polygon Sides"/>
                 </div>
               </div>
 
@@ -246,7 +246,7 @@ import {
                     step="5"
                     [value]="twistAngleDeg()"
                     (input)="onTwistChange($event)"
-                  />
+                   aria-label="Spiral Twist Angle: °"/>
                 </div>
               }
 
@@ -264,7 +264,7 @@ import {
                   step="0.2"
                   [value]="wallThicknessMm()"
                   (input)="onWallChange($event)"
-                />
+                 aria-label="Shell Wall Thickness: mm (≥2.4mm recommended for leakproofing)"/>
               </div>
 
               <!-- Self-Watering Specific Controls -->
@@ -282,7 +282,7 @@ import {
                       step="1"
                       [value]="wickHoleDiameterMm()"
                       (input)="onWickDiameterChange($event)"
-                    />
+                     aria-label="Wick Cord Hole: mm"/>
                   </div>
                   <div class="control-group">
                     <label class="c-input__checkbox-label g--margin-top-4">
@@ -381,7 +381,7 @@ import {
 
               <!-- Slicer Optimization Tips -->
               <div class="slicer-tips-card g--margin-top-4">
-                <h4 class="tips-title">💡 Watertight Slicing Recommendations</h4>
+                <h3 class="tips-title">💡 Watertight Slicing Recommendations</h3>
                 <ul class="tips-list">
                   @for (tip of metrics().slicerTips; track tip) {
                     <li>{{ tip }}</li>

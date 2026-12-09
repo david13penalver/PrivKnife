@@ -282,7 +282,7 @@ import {
                     type="color"
                     [value]="config().customBgColor"
                     (input)="onCustomColorChange($event)"
-                    style="width: 48px; height: 38px; border: 1px solid var(--color-border-default); border-radius: 6px; cursor: pointer; padding: 0; background: none;">
+                    style="width: 48px; height: 38px; border: 1px solid var(--color-border-default); border-radius: 6px; cursor: pointer; padding: 0; background: none;" aria-label="Custom background color">
                   <span style="font-family: monospace; font-size: 0.9rem;">{{ config().customBgColor }}</span>
                 </div>
               }
@@ -327,7 +327,7 @@ import {
                   step="5"
                   [value]="config().shadowIntensity"
                   (input)="onShadowIntensityChange($event)"
-                  style="width: 100%;">
+                  style="width: 100%;" aria-label="Drop Shadow Intensity">
               </div>
 
               <!-- Glass Reflection Glare Slider -->
@@ -345,7 +345,7 @@ import {
                   step="5"
                   [value]="config().glareOpacity"
                   (input)="onGlareOpacityChange($event)"
-                  style="width: 100%;">
+                  style="width: 100%;" aria-label="Glass Reflection Glare">
               </div>
 
               <!-- Device Zoom / Scale -->
@@ -363,7 +363,7 @@ import {
                   step="0.05"
                   [value]="config().deviceScale"
                   (input)="onDeviceScaleChange($event)"
-                  style="width: 100%;">
+                  style="width: 100%;" aria-label="Device Viewport Scale">
               </div>
 
               <div style="border-top: 1px solid var(--color-border-default); padding-top: 14px;">

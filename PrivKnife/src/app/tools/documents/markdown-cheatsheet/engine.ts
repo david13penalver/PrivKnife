@@ -93,9 +93,9 @@ export function generateCheatsheetPreviewHtml(config: CheatsheetConfig): string 
   return `
 <div class="cs-sheet-wrapper" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; background: #ffffff; padding: 24px; box-sizing: border-box;">
   <header class="cs-header" style="margin-bottom: 14px; border-bottom: 2px solid ${config.accentColor}; padding-bottom: 6px;">
-    <h1 style="margin: 0; font-size: 16pt; font-weight: 800; color: ${config.accentColor}; line-height: 1.2;">
+    <h2 style="margin: 0; font-size: 16pt; font-weight: 800; color: ${config.accentColor}; line-height: 1.2;">
       ${titleHtml}
-    </h1>
+    </h2>
     ${
       subtitleHtml
         ? `<div style="font-size: 9pt; color: #64748b; margin-top: 3px;">${subtitleHtml}</div>`

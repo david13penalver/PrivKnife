@@ -84,7 +84,7 @@ import {
               <!-- Presets Card -->
               <app-card class="g--margin-bottom-4">
                 <div card-header class="c-card__header-flex">
-                  <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Robots.txt Presets</h3>
+                  <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Robots.txt Presets</h2>
                 </div>
                 <div class="preset-buttons-row g--margin-top-3">
                   <button type="button" class="c-button--chip" (click)="applyRobotsPreset('default')">
@@ -105,7 +105,7 @@ import {
               <!-- Rules Configuration List -->
               <app-card class="g--margin-bottom-4">
                 <div card-header class="c-card__header-flex">
-                  <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">User-Agent Rules</h3>
+                  <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">User-Agent Rules</h2>
                   <app-button variant="outline" size="small" (clicked)="addRobotsRule()">
                     + Add User-Agent Block
                   </app-button>
@@ -134,7 +134,7 @@ import {
                           class="c-input--text"
                           [value]="rule.userAgent"
                           (input)="updateRuleUserAgent($index, $any($event.target).value)"
-                          placeholder="* or Googlebot, GPTBot, etc." />
+                          placeholder="* or Googlebot, GPTBot, etc."  aria-label="User-Agent Identifier"/>
                       </div>
 
                       <div class="form-row g--margin-bottom-2">
@@ -145,7 +145,7 @@ import {
                             rows="2"
                             [value]="rule.allow.join('\n')"
                             (input)="updateRuleAllow($index, $any($event.target).value)"
-                            placeholder="/&#10;/public/"></textarea>
+                            placeholder="/&#10;/public/" aria-label="Allow Paths (one per line)"></textarea>
                         </div>
                         <div class="form-group">
                           <label class="form-label">Disallow Paths (one per line)</label>
@@ -154,7 +154,7 @@ import {
                             rows="2"
                             [value]="rule.disallow.join('\n')"
                             (input)="updateRuleDisallow($index, $any($event.target).value)"
-                            placeholder="/admin/&#10;/private/"></textarea>
+                            placeholder="/admin/&#10;/private/" aria-label="Disallow Paths (one per line)"></textarea>
                         </div>
                       </div>
 
@@ -167,7 +167,7 @@ import {
                           class="c-input--text"
                           [value]="rule.crawlDelay ?? ''"
                           (input)="updateRuleCrawlDelay($index, $any($event.target).value)"
-                          placeholder="e.g. 5" />
+                          placeholder="e.g. 5"  aria-label="Crawl Delay (Seconds, optional)"/>
                       </div>
                     </div>
                   }
@@ -177,7 +177,7 @@ import {
               <!-- Global Sitemaps & Host Card -->
               <app-card class="g--margin-bottom-4">
                 <div card-header class="c-card__header-flex">
-                  <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Sitemaps &amp; Host Declaration</h3>
+                  <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Sitemaps &amp; Host Declaration</h2>
                   <app-button variant="outline" size="small" (clicked)="addSitemapDeclaration()">
                     + Add Sitemap Link
                   </app-button>
@@ -191,7 +191,7 @@ import {
                         class="c-input--text"
                         [value]="sitemap"
                         (input)="updateSitemapDeclaration($index, $any($event.target).value)"
-                        placeholder="https://example.com/sitemap.xml" />
+                        placeholder="https://example.com/sitemap.xml"  aria-label="https://example.com/sitemap.xml"/>
                       <button
                         type="button"
                         class="delete-btn"
@@ -209,7 +209,7 @@ import {
                       class="c-input--text"
                       [value]="robotsConfig().host ?? ''"
                       (input)="updateRobotsHost($any($event.target).value)"
-                      placeholder="https://example.com" />
+                      placeholder="https://example.com"  aria-label="Host Declaration (optional)"/>
                   </div>
                 </div>
               </app-card>
@@ -220,7 +220,7 @@ import {
               <!-- Bulk Import Accordion/Card -->
               <app-card class="g--margin-bottom-4">
                 <div card-header class="c-card__header-flex">
-                  <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Bulk URL Import</h3>
+                  <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Bulk URL Import</h2>
                 </div>
                 <div class="g--margin-top-3">
                   <div class="form-group g--margin-bottom-2">
@@ -230,7 +230,7 @@ import {
                       class="c-input--text"
                       [value]="defaultDomain()"
                       (input)="defaultDomain.set($any($event.target).value)"
-                      placeholder="https://example.com" />
+                      placeholder="https://example.com"  aria-label="Default Domain Prefix (for relative paths)"/>
                   </div>
                   <div class="form-group g--margin-bottom-2">
                     <label class="form-label">Paste URLs (one per line or CSV: url,lastmod,freq,priority)</label>
@@ -239,7 +239,7 @@ import {
                       rows="4"
                       [value]="bulkInputText()"
                       (input)="bulkInputText.set($any($event.target).value)"
-                      placeholder="https://example.com/&#10;https://example.com/about&#10;/blog,2026-10-10,weekly,0.8"></textarea>
+                      placeholder="https://example.com/&#10;https://example.com/about&#10;/blog,2026-10-10,weekly,0.8" aria-label="Paste URLs (one per line or CSV: url,lastmod,freq,priority)"></textarea>
                   </div>
                   <div class="g--flex-center" style="gap: 8px;">
                     <app-button
@@ -261,9 +261,9 @@ import {
               <!-- Dynamic URLs List Card -->
               <app-card class="g--margin-bottom-4">
                 <div card-header class="c-card__header-flex">
-                  <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">
+                  <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">
                     Sitemap URLs ({{ sitemapEntries().length }})
-                  </h3>
+                  </h2>
                   <app-button variant="outline" size="small" (clicked)="addSitemapUrl()">
                     + Add Single URL
                   </app-button>
@@ -278,20 +278,20 @@ import {
                           class="c-input--text"
                           [value]="entry.loc"
                           (input)="updateSitemapUrl($index, { loc: $any($event.target).value })"
-                          placeholder="https://example.com/page" />
+                          placeholder="https://example.com/page"  aria-label="https://example.com/page"/>
                       </div>
                       <div class="entry-field-lastmod">
                         <input
                           type="date"
                           class="c-input--text"
                           [value]="entry.lastmod ?? ''"
-                          (input)="updateSitemapUrl($index, { lastmod: $any($event.target).value })" />
+                          (input)="updateSitemapUrl($index, { lastmod: $any($event.target).value })" aria-label="Last modified date"/>
                       </div>
                       <div class="entry-field-freq">
                         <select
                           class="c-input--select"
                           [value]="entry.changefreq ?? 'weekly'"
-                          (change)="updateSitemapUrl($index, { changefreq: $any($event.target).value })">
+                          (change)="updateSitemapUrl($index, { changefreq: $any($event.target).value })" aria-label="Change frequency">
                           <option value="always">always</option>
                           <option value="hourly">hourly</option>
                           <option value="daily">daily</option>
@@ -309,7 +309,7 @@ import {
                           max="1.0"
                           class="c-input--text"
                           [value]="entry.priority ?? 0.8"
-                          (input)="updateSitemapUrl($index, { priority: +$any($event.target).value })" />
+                          (input)="updateSitemapUrl($index, { priority: +$any($event.target).value })" aria-label="Crawl priority"/>
                       </div>
                       <button
                         type="button"
@@ -330,9 +330,9 @@ import {
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
                 <div class="g--flex-center" style="gap: 8px;">
-                  <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">
+                  <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">
                     Live {{ activeMode() === 'robots' ? 'robots.txt' : 'sitemap.xml' }}
-                  </h3>
+                  </h2>
                   @if (activeMode() === 'sitemap') {
                     @if (sitemapValidation().isValid) {
                       <span class="valid-xml-badge">✓ Valid XML</span>
@@ -374,9 +374,9 @@ import {
 
             <!-- SEO Deployment Guide Card -->
             <app-card>
-              <h4 style="margin: 0 0 10px 0; font-size: 1rem; font-weight: 700;">
+              <h2 style="margin: 0 0 10px 0; font-size: 1rem; font-weight: 700;">
                 Deployment &amp; Search Engine Verification
-              </h4>
+              </h2>
               <ul class="deploy-guide-list">
                 <li>
                   <strong>Placement</strong>: Upload both files directly to the root of your web server (e.g. <code>https://yourdomain.com/robots.txt</code> and <code>https://yourdomain.com/sitemap.xml</code>).

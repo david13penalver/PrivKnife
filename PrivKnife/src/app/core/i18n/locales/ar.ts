@@ -71,11 +71,11 @@ export const ar: TranslationSchema = {
     heroHeadingHighlight: 'الخاصة داخل المتصفح',
     heroDescription:
       'مجموعة متكاملة من الأدوات اليومية السريعة التي تعمل بالكامل داخل متصفحك. لا رفع سحابي، لا تتبع، ولا ملفات تعريف ارتباط (كوكيز).',
-    ribbonTools: '🇨🇭 أكثر من 59+ أداة يومية',
+    ribbonTools: '🇨🇭 أكثر من 90+ أداة يومية',
     ribbonZeroBytes: '🔒 ٠ بايت تغادر جهازك',
     ribbonWasm: '⚡ تقنية WebAssembly المحلية',
     ribbonOpenSource: '📜 مفتوح المصدر برخصة MIT',
-    searchPlaceholder: 'ابحث في أكثر من 59+ أداة محلية آمنة (PDF، صور، 3D، تشفير، تطوير)...',
+    searchPlaceholder: 'ابحث في أكثر من 90+ أداة محلية آمنة (PDF، صور، 3D، تشفير، تطوير)...',
     allTools: 'جميع الأدوات',
     toolsCount: '{count} أداة متاحة',
     noResultsTitle: 'لم يتم العثور على أدوات مطابقة',

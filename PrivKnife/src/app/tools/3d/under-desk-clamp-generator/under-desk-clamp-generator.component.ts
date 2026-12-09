@@ -102,7 +102,7 @@ import {
                   step="1"
                   [value]="deskThicknessMm()"
                   (input)="onDeskThicknessChange($event)"
-                />
+                 aria-label="Desk Thickness: mm (Actual desktop thickness)"/>
               </div>
 
               <!-- Max Clamp Gap -->
@@ -119,7 +119,7 @@ import {
                   step="1"
                   [value]="maxClampGapMm()"
                   (input)="onClampGapChange($event)"
-                />
+                 aria-label="Clamp Opening Jaw Gap: mm (Must exceed desk thickness by ≥5mm)"/>
               </div>
 
               <!-- Throat Depth & Frame Width in 2-cols -->
@@ -136,7 +136,7 @@ import {
                     step="5"
                     [value]="throatDepthMm()"
                     (input)="onThroatDepthChange($event)"
-                  />
+                   aria-label="Throat Depth: mm"/>
                 </div>
 
                 <div class="control-group">
@@ -151,7 +151,7 @@ import {
                     step="2"
                     [value]="frameWidthMm()"
                     (input)="onFrameWidthChange($event)"
-                  />
+                   aria-label="Clamp Width: mm"/>
                 </div>
               </div>
 
@@ -169,7 +169,7 @@ import {
                   step="1"
                   [value]="frameThicknessMm()"
                   (input)="onFrameThicknessChange($event)"
-                />
+                 aria-label="Spine Wall Thickness: mm (Thicker wall = less flex under torque)"/>
               </div>
             </div>
           </app-card>
@@ -231,7 +231,7 @@ import {
                       step="1"
                       [value]="racewaySlots()"
                       (input)="onRacewaySlotsChange($event)"
-                    />
+                     aria-label="Cable Slots"/>
                   </div>
                   <div class="control-group">
                     <label class="c-input__label">Slot Dia: <strong>{{ racewaySlotDiameterMm() }} mm</strong></label>
@@ -243,7 +243,7 @@ import {
                       step="1"
                       [value]="racewaySlotDiameterMm()"
                       (input)="onRacewayDiameterChange($event)"
-                    />
+                     aria-label="Slot Dia: mm"/>
                   </div>
                 </div>
               }
@@ -269,7 +269,7 @@ import {
                     step="2"
                     [value]="screwDiameterMm()"
                     (input)="onScrewDiameterChange($event)"
-                  />
+                   aria-label="Thread Diameter: mm"/>
                 </div>
 
                 <div class="control-group">
@@ -284,7 +284,7 @@ import {
                     step="0.5"
                     [value]="screwPitchMm()"
                     (input)="onScrewPitchChange($event)"
-                  />
+                   aria-label="Thread Pitch: mm"/>
                 </div>
               </div>
 
@@ -380,7 +380,7 @@ import {
 
               <!-- Slicer Optimization Tips -->
               <div class="slicer-tips-card g--margin-top-4">
-                <h4 class="tips-title">💡 3D Printing & Strength Tips</h4>
+                <h3 class="tips-title">💡 3D Printing & Strength Tips</h3>
                 <ul class="tips-list">
                   @for (tip of metrics().slicerTips; track tip) {
                     <li>{{ tip }}</li>

@@ -60,7 +60,7 @@ import {
             <!-- Presets & Toolbar Card -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Cheatsheet Presets</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Cheatsheet Presets</h2>
                 <app-button variant="outline" size="small" (clicked)="resetToDefaults()">
                   🔄 Reset
                 </app-button>
@@ -94,7 +94,7 @@ import {
             <!-- Layout Options Card -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Layout &amp; Typography</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Layout &amp; Typography</h2>
               </div>
 
               <div class="g--margin-top-3">
@@ -131,7 +131,7 @@ import {
                     <select
                       class="c-input--select"
                       [value]="config().paperSize"
-                      (change)="updatePaperSize($any($event.target).value)">
+                      (change)="updatePaperSize($any($event.target).value)" aria-label="Paper Format">
                       <option value="a4">A4 (210 &times; 297 mm)</option>
                       <option value="letter">Letter (8.5 &times; 11 in)</option>
                     </select>
@@ -144,7 +144,7 @@ import {
                     <select
                       class="c-input--select"
                       [value]="config().orientation"
-                      (change)="updateOrientation($any($event.target).value)">
+                      (change)="updateOrientation($any($event.target).value)" aria-label="Orientation">
                       <option value="portrait">Portrait</option>
                       <option value="landscape">Landscape</option>
                     </select>
@@ -159,7 +159,7 @@ import {
                       step="1"
                       class="c-input--range"
                       [value]="config().fontSizePt"
-                      (input)="updateFontSize(+$any($event.target).value)" />
+                      (input)="updateFontSize(+$any($event.target).value)"  aria-label="Base Font Size ( pt)"/>
                   </div>
                 </div>
 
@@ -171,12 +171,12 @@ import {
                         type="color"
                         [value]="config().accentColor"
                         (input)="updateAccentColor($any($event.target).value)"
-                        class="color-swatch" />
+                        class="color-swatch"  aria-label="Accent Color"/>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().accentColor"
-                        (input)="updateAccentColor($any($event.target).value)" />
+                        (input)="updateAccentColor($any($event.target).value)"  aria-label="Accent Color"/>
                     </div>
                   </div>
 
@@ -196,7 +196,7 @@ import {
             <!-- Markdown Document Editor Card -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Markdown Editor</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Markdown Editor</h2>
                 <!-- Quick Snippets -->
                 <div class="snippets-bar">
                   <button type="button" class="snippet-btn" (click)="insertSnippet('table')">+ Table</button>
@@ -214,7 +214,7 @@ import {
                       class="c-input--text"
                       [value]="config().title"
                       (input)="updateTitle($any($event.target).value)"
-                      placeholder="e.g. Algorithms Quick Reference" />
+                      placeholder="e.g. Algorithms Quick Reference"  aria-label="Document Title"/>
                   </div>
                   <div class="form-group" style="flex: 2;">
                     <label class="form-label">Subtitle / Description</label>
@@ -223,7 +223,7 @@ import {
                       class="c-input--text"
                       [value]="config().subtitle"
                       (input)="updateSubtitle($any($event.target).value)"
-                      placeholder="e.g. Asymptotic complexity & syntax" />
+                      placeholder="e.g. Asymptotic complexity & syntax"  aria-label="Subtitle / Description"/>
                   </div>
                 </div>
 
@@ -234,7 +234,7 @@ import {
                     rows="18"
                     [value]="config().markdownContent"
                     (input)="updateMarkdownContent($any($event.target).value)"
-                    placeholder="Type or paste markdown content..."></textarea>
+                    placeholder="Type or paste markdown content..." aria-label="Markdown Source Code"></textarea>
                 </div>
               </div>
             </app-card>
@@ -245,7 +245,7 @@ import {
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
                 <div class="g--flex-center" style="gap: 8px;">
-                  <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Live Print Preview</h3>
+                  <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Live Print Preview</h2>
                   <span class="preview-badge">
                     {{ config().paperSize.toUpperCase() }} {{ config().orientation }} &bull; {{ config().columns }} Cols
                   </span>
@@ -293,9 +293,9 @@ import {
 
             <!-- Guide Card -->
             <app-card>
-              <h4 style="margin: 0 0 10px 0; font-size: 1rem; font-weight: 700;">
+              <h3 style="margin: 0 0 10px 0; font-size: 1rem; font-weight: 700;">
                 High-Density Cheatsheet Tips
-              </h4>
+              </h3>
               <ul class="cs-tips-list">
                 <li>
                   <strong>Break Avoidance</strong>: Section headers and code snippets automatically preserve their internal blocks across columns.

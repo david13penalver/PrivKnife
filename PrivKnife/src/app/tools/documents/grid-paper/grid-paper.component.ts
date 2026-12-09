@@ -162,7 +162,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                     class="c-input"
                     [ngModel]="options().paperSize"
                     (ngModelChange)="updateOption('paperSize', $event)"
-                    style="width: 100%; font-size: 0.875rem;">
+                    style="width: 100%; font-size: 0.875rem;" aria-label="Paper Size">
                     <option value="a4">A4 (210 × 297 mm)</option>
                     <option value="letter">US Letter (8.5 × 11 in)</option>
                     <option value="legal">US Legal (8.5 × 14 in)</option>
@@ -211,7 +211,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                       class="c-input"
                       [ngModel]="options().customWidth"
                       (ngModelChange)="updateOption('customWidth', +$event)"
-                      style="width: 100%; font-size: 0.875rem;" />
+                      style="width: 100%; font-size: 0.875rem;"  aria-label="Width (mm)"/>
                   </div>
                   <div>
                     <label class="c-input__label" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px;">
@@ -224,7 +224,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                       class="c-input"
                       [ngModel]="options().customHeight"
                       (ngModelChange)="updateOption('customHeight', +$event)"
-                      style="width: 100%; font-size: 0.875rem;" />
+                      style="width: 100%; font-size: 0.875rem;"  aria-label="Height (mm)"/>
                   </div>
                 </div>
               }
@@ -247,7 +247,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                   class="c-input"
                   [ngModel]="options().spacing"
                   (ngModelChange)="updateOption('spacing', +$event)"
-                  style="width: 100%;" />
+                  style="width: 100%;"  aria-label="Grid Spacing / Pitch: mm"/>
               </div>
             </app-card>
           </div>
@@ -297,7 +297,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                     class="c-input"
                     [ngModel]="options().strokeOpacity"
                     (ngModelChange)="updateOption('strokeOpacity', +$event)"
-                    style="width: 100%;" />
+                    style="width: 100%;"  aria-label="Opacity: %"/>
                 </div>
 
                 <div>
@@ -315,7 +315,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                       class="c-input"
                       [ngModel]="options().dotRadius"
                       (ngModelChange)="updateOption('dotRadius', +$event)"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Dot Radius: mm"/>
                   } @else {
                     <div class="l-extremo" style="margin-bottom: 4px;">
                       <label class="c-input__label" style="font-size: 0.8125rem; font-weight: 600;">
@@ -330,7 +330,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                       class="c-input"
                       [ngModel]="options().strokeWidth"
                       (ngModelChange)="updateOption('strokeWidth', +$event)"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Line Width: pt"/>
                   }
                 </div>
               </div>
@@ -359,7 +359,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                           class="c-input"
                           [ngModel]="options().majorInterval"
                           (ngModelChange)="updateOption('majorInterval', +$event)"
-                          style="width: 100%; font-size: 0.8125rem;" />
+                          style="width: 100%; font-size: 0.8125rem;"  aria-label="Every N lines"/>
                       </div>
                       <div>
                         <label class="c-input__label" style="font-size: 0.75rem; display: block; margin-bottom: 2px;">
@@ -373,7 +373,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                           class="c-input"
                           [ngModel]="options().majorStrokeWidth"
                           (ngModelChange)="updateOption('majorStrokeWidth', +$event)"
-                          style="width: 100%; font-size: 0.8125rem;" />
+                          style="width: 100%; font-size: 0.8125rem;"  aria-label="Major Stroke (pt)"/>
                       </div>
                     </div>
                   }
@@ -408,7 +408,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                     class="c-input"
                     [ngModel]="options().marginTop"
                     (ngModelChange)="updateOption('marginTop', +$event)"
-                    style="width: 100%; font-size: 0.8125rem;" />
+                    style="width: 100%; font-size: 0.8125rem;"  aria-label="Top"/>
                 </div>
                 <div>
                   <label class="c-input__label" style="font-size: 0.75rem; display: block; margin-bottom: 2px;">Bottom</label>
@@ -419,7 +419,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                     class="c-input"
                     [ngModel]="options().marginBottom"
                     (ngModelChange)="updateOption('marginBottom', +$event)"
-                    style="width: 100%; font-size: 0.8125rem;" />
+                    style="width: 100%; font-size: 0.8125rem;"  aria-label="Bottom"/>
                 </div>
                 <div>
                   <label class="c-input__label" style="font-size: 0.75rem; display: block; margin-bottom: 2px;">Left</label>
@@ -430,7 +430,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                     class="c-input"
                     [ngModel]="options().marginLeft"
                     (ngModelChange)="updateOption('marginLeft', +$event)"
-                    style="width: 100%; font-size: 0.8125rem;" />
+                    style="width: 100%; font-size: 0.8125rem;"  aria-label="Left"/>
                 </div>
                 <div>
                   <label class="c-input__label" style="font-size: 0.75rem; display: block; margin-bottom: 2px;">Right</label>
@@ -441,7 +441,7 @@ const STORAGE_KEY = 'privknife_grid_paper_settings';
                     class="c-input"
                     [ngModel]="options().marginRight"
                     (ngModelChange)="updateOption('marginRight', +$event)"
-                    style="width: 100%; font-size: 0.8125rem;" />
+                    style="width: 100%; font-size: 0.8125rem;"  aria-label="Right"/>
                 </div>
               </div>
             </app-card>

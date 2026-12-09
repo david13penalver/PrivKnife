@@ -112,7 +112,7 @@ import {
                     class="c-input__control"
                     style="width: 100%;"
                     [ngModel]="config().curveType"
-                    (ngModelChange)="updateConfig({ curveType: $event })">
+                    (ngModelChange)="updateConfig({ curveType: $event })" aria-label="Lamp profile curve type">
                     <option value="spline">{{ 'tools.parametricLampDesigner.profiles.spline' | translate }}</option>
                     <option value="conical">{{ 'tools.parametricLampDesigner.profiles.conical' | translate }}</option>
                     <option value="hourglass">{{ 'tools.parametricLampDesigner.profiles.hourglass' | translate }}</option>
@@ -135,7 +135,7 @@ import {
                     class="c-input__slider"
                     style="width: 100%;"
                     [ngModel]="config().height"
-                    (ngModelChange)="updateConfig({ height: +$event })" />
+                    (ngModelChange)="updateConfig({ height: +$event })" aria-label="Lamp shade height"/>
                 </div>
 
                 <!-- Top & Bottom Radii -->
@@ -153,7 +153,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().topRadius"
-                      (ngModelChange)="updateConfig({ topRadius: +$event })" />
+                      (ngModelChange)="updateConfig({ topRadius: +$event })" aria-label="Top radius"/>
                   </div>
                   <div>
                     <div class="g--flex-center" style="justify-content: space-between; font-size: 0.82rem;">
@@ -168,7 +168,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().bottomRadius"
-                      (ngModelChange)="updateConfig({ bottomRadius: +$event })" />
+                      (ngModelChange)="updateConfig({ bottomRadius: +$event })" aria-label="Bottom radius"/>
                   </div>
                 </div>
 
@@ -187,7 +187,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().midRadius"
-                      (ngModelChange)="updateConfig({ midRadius: +$event })" />
+                      (ngModelChange)="updateConfig({ midRadius: +$event })" aria-label="Middle radius"/>
                   </div>
                   <div>
                     <div class="g--flex-center" style="justify-content: space-between; font-size: 0.82rem;">
@@ -202,7 +202,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().waistRatio"
-                      (ngModelChange)="updateConfig({ waistRatio: +$event })" />
+                      (ngModelChange)="updateConfig({ waistRatio: +$event })" aria-label="Waist vertical position ratio"/>
                   </div>
                 </div>
 
@@ -220,7 +220,7 @@ import {
                     class="c-input__slider"
                     style="width: 100%;"
                     [ngModel]="config().radialSegs"
-                    (ngModelChange)="updateConfig({ radialSegs: +$event })" />
+                    (ngModelChange)="updateConfig({ radialSegs: +$event })" aria-label="Radial segments"/>
                 </div>
               </div>
             </app-card>
@@ -236,7 +236,7 @@ import {
                     class="c-input__control"
                     style="width: 100%;"
                     [ngModel]="config().ribProfile"
-                    (ngModelChange)="updateConfig({ ribProfile: $event })">
+                    (ngModelChange)="updateConfig({ ribProfile: $event })" aria-label="Rib profile shape">
                     <option value="sine">{{ 'tools.parametricLampDesigner.ribProfiles.sine' | translate }}</option>
                     <option value="pleat">{{ 'tools.parametricLampDesigner.ribProfiles.pleat' | translate }}</option>
                     <option value="scallop">{{ 'tools.parametricLampDesigner.ribProfiles.scallop' | translate }}</option>
@@ -260,7 +260,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().ribCount"
-                      (ngModelChange)="updateConfig({ ribCount: +$event })" />
+                      (ngModelChange)="updateConfig({ ribCount: +$event })" aria-label="Rib count"/>
                   </div>
                   <div>
                     <div class="g--flex-center" style="justify-content: space-between; font-size: 0.82rem;">
@@ -275,7 +275,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().ribDepth"
-                      (ngModelChange)="updateConfig({ ribDepth: +$event })" />
+                      (ngModelChange)="updateConfig({ ribDepth: +$event })" aria-label="Rib depth"/>
                   </div>
                 </div>
 
@@ -293,7 +293,7 @@ import {
                     class="c-input__slider"
                     style="width: 100%;"
                     [ngModel]="config().twistAngle"
-                    (ngModelChange)="updateConfig({ twistAngle: +$event })" />
+                    (ngModelChange)="updateConfig({ twistAngle: +$event })" aria-label="Twist angle"/>
                 </div>
 
                 <!-- Vertical Waves -->
@@ -311,7 +311,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().vWaveFreq"
-                      (ngModelChange)="updateConfig({ vWaveFreq: +$event })" />
+                      (ngModelChange)="updateConfig({ vWaveFreq: +$event })" aria-label="Vertical wave frequency"/>
                   </div>
                   <div>
                     <div class="g--flex-center" style="justify-content: space-between; font-size: 0.82rem;">
@@ -326,7 +326,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().vWaveAmp"
-                      (ngModelChange)="updateConfig({ vWaveAmp: +$event })" />
+                      (ngModelChange)="updateConfig({ vWaveAmp: +$event })" aria-label="Vertical wave amplitude"/>
                   </div>
                 </div>
               </div>
@@ -376,7 +376,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().wallThickness"
-                      (ngModelChange)="updateConfig({ wallThickness: +$event })" />
+                      (ngModelChange)="updateConfig({ wallThickness: +$event })" aria-label="Wall thickness"/>
                   </div>
                 }
 
@@ -390,7 +390,7 @@ import {
                       class="c-input__control"
                       style="width: 100%;"
                       [ngModel]="config().socketPreset"
-                      (ngModelChange)="onSocketPresetChange($event)">
+                      (ngModelChange)="onSocketPresetChange($event)" aria-label="Bulb socket preset">
                       <option value="e27">{{ 'tools.parametricLampDesigner.socketPresets.e27' | translate }}</option>
                       <option value="e14">{{ 'tools.parametricLampDesigner.socketPresets.e14' | translate }}</option>
                       <option value="ikea">{{ 'tools.parametricLampDesigner.socketPresets.ikea' | translate }}</option>
@@ -406,7 +406,7 @@ import {
                       class="c-input__control"
                       style="width: 100%;"
                       [ngModel]="config().mountPos"
-                      (ngModelChange)="updateConfig({ mountPos: $event })">
+                      (ngModelChange)="updateConfig({ mountPos: $event })" aria-label="Socket mount position">
                       <option value="bottom">{{ 'tools.parametricLampDesigner.mountPositions.bottom' | translate }}</option>
                       <option value="top">{{ 'tools.parametricLampDesigner.mountPositions.top' | translate }}</option>
                     </select>
@@ -427,7 +427,7 @@ import {
                       class="c-input__slider"
                       style="width: 100%;"
                       [ngModel]="config().socketDia"
-                      (ngModelChange)="updateConfig({ socketDia: +$event })" />
+                      (ngModelChange)="updateConfig({ socketDia: +$event })" aria-label="Socket inner diameter"/>
                   </div>
                 }
 
@@ -446,7 +446,7 @@ import {
                         class="c-input__slider"
                         style="width: 100%;"
                         [ngModel]="config().spokeCount"
-                        (ngModelChange)="updateConfig({ spokeCount: +$event })" />
+                        (ngModelChange)="updateConfig({ spokeCount: +$event })" aria-label="Mounting spoke count"/>
                     </div>
                     <div>
                       <div class="g--flex-center" style="justify-content: space-between; font-size: 0.82rem;">
@@ -461,7 +461,7 @@ import {
                         class="c-input__slider"
                         style="width: 100%;"
                         [ngModel]="config().spokeWidth"
-                        (ngModelChange)="updateConfig({ spokeWidth: +$event })" />
+                        (ngModelChange)="updateConfig({ spokeWidth: +$event })" aria-label="Mounting spoke width"/>
                     </div>
                   </div>
                 }

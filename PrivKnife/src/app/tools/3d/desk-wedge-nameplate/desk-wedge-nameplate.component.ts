@@ -103,7 +103,7 @@ import {
                     style="width: 100%; text-transform: uppercase;"
                     [ngModel]="config().primaryText"
                     (ngModelChange)="updatePrimaryText($event)"
-                    placeholder="e.g. ALEXANDER HAMILTON" />
+                    placeholder="e.g. ALEXANDER HAMILTON"  aria-label="Primary Inscription (Name)"/>
                 </div>
 
                 <!-- Primary Font Size -->
@@ -119,7 +119,7 @@ import {
                     step="0.5"
                     [ngModel]="config().primaryFontSizeMm"
                     (ngModelChange)="updatePrimaryFontSize($event)"
-                    style="width: 100%; margin-top: 4px;" />
+                    style="width: 100%; margin-top: 4px;"  aria-label="Primary Font Size"/>
                 </div>
 
                 <!-- Secondary Subtitle Checkbox -->
@@ -144,7 +144,7 @@ import {
                       style="width: 100%; text-transform: uppercase;"
                       [ngModel]="config().secondaryText"
                       (ngModelChange)="updateSecondaryText($event)"
-                      placeholder="e.g. MANAGING DIRECTOR" />
+                      placeholder="e.g. MANAGING DIRECTOR"  aria-label="Secondary Line (Title / Department)"/>
                   </div>
 
                   <div>
@@ -159,7 +159,7 @@ import {
                       step="0.5"
                       [ngModel]="config().secondaryFontSizeMm"
                       (ngModelChange)="updateSecondaryFontSize($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Secondary Font Size"/>
                   </div>
                 }
 
@@ -200,7 +200,7 @@ import {
                       class="c-input"
                       style="width: 100%;"
                       [ngModel]="config().textAlignment"
-                      (ngModelChange)="setTextAlignment($event)">
+                      (ngModelChange)="setTextAlignment($event)" aria-label="Alignment">
                       <option value="left">Left</option>
                       <option value="center">Center</option>
                       <option value="right">Right</option>
@@ -218,7 +218,7 @@ import {
                       step="0.2"
                       [ngModel]="config().reliefDepthMm"
                       (ngModelChange)="updateReliefDepth($event)"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Relief Depth"/>
                   </div>
                 </div>
               </div>
@@ -239,7 +239,7 @@ import {
                     step="5"
                     [ngModel]="config().wedgeWidthMm"
                     (ngModelChange)="updateWedgeWidth($event)"
-                    style="width: 100%; margin-top: 4px;" />
+                    style="width: 100%; margin-top: 4px;"  aria-label="Wedge Width"/>
                 </div>
 
                 <div class="l-columns l-columns--2" style="gap: 12px;">
@@ -255,7 +255,7 @@ import {
                       step="2"
                       [ngModel]="config().wedgeHeightMm"
                       (ngModelChange)="updateWedgeHeight($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Height"/>
                   </div>
 
                   <div>
@@ -270,7 +270,7 @@ import {
                       step="2"
                       [ngModel]="config().baseDepthMm"
                       (ngModelChange)="updateBaseDepth($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Base Depth"/>
                   </div>
                 </div>
 
@@ -287,7 +287,7 @@ import {
                       step="1"
                       [ngModel]="config().lipHeightMm"
                       (ngModelChange)="updateLipHeight($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Bottom Lip"/>
                   </div>
 
                   <div>
@@ -302,7 +302,7 @@ import {
                       step="1"
                       [ngModel]="config().topFlatMm"
                       (ngModelChange)="updateTopFlat($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Top Flat"/>
                   </div>
                 </div>
               </div>
@@ -335,7 +335,7 @@ import {
                         type="color"
                         [ngModel]="config().baseColor"
                         (ngModelChange)="updateBaseColor($event)"
-                        style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;" />
+                        style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;"  aria-label="Wedge Base"/>
                       <span style="font-family: monospace; font-size: 0.85rem;">{{ config().baseColor }}</span>
                     </div>
                   </div>
@@ -349,7 +349,7 @@ import {
                         type="color"
                         [ngModel]="config().textColor"
                         (ngModelChange)="updateTextColor($event)"
-                        style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;" />
+                        style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;"  aria-label="Inscription Text"/>
                       <span style="font-family: monospace; font-size: 0.85rem;">{{ config().textColor }}</span>
                     </div>
                   </div>

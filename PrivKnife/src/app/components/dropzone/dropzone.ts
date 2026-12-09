@@ -33,6 +33,8 @@ import {
         [multiple]="multiple()"
         [disabled]="disabled()"
         (change)="onFileInputChange($event)"
+        [attr.aria-label]="title()"
+        tabindex="-1"
         aria-hidden="true" />
       <div class="c-dropzone__icon" aria-hidden="true">
         <ng-content select="[dropzone-icon]">

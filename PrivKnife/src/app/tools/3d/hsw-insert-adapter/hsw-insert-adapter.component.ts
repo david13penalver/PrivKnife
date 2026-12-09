@@ -435,7 +435,7 @@ import {
                 </div>
 
                 <div class="safety-box g--margin-top-4">
-                  <h4 class="safety-title">🛠️ Workshop Slicing Advice</h4>
+                  <h3 class="safety-title">🛠️ Workshop Slicing Advice</h3>
                   <ul class="safety-list">
                     @for (tip of metrics.hswPrintingTips; track tip) {
                       <li>{{ tip }}</li>

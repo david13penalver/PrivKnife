@@ -109,7 +109,7 @@ import {
                 <select
                   class="c-input__control"
                   [value]="parsedTable()?.activeSheet"
-                  (change)="onSheetChange($any($event.target).value)">
+                  (change)="onSheetChange($any($event.target).value)" aria-label="Excel Worksheet">
                   @for (sheet of parsedTable()!.sheetNames; track sheet) {
                     <option [value]="sheet">{{ sheet }}</option>
                   }
@@ -119,9 +119,9 @@ import {
 
             <!-- Format-Specific Options -->
             <div class="g--margin-top-5 g--padding-top-4" style="border-top: 1px solid var(--color-border-default);">
-              <h4 style="font-size: 0.9375rem; font-weight: 600; margin-bottom: 12px;">
+              <h3 style="font-size: 0.9375rem; font-weight: 600; margin-bottom: 12px;">
                 Configuration Options
-              </h4>
+              </h3>
 
               @if (activeFormat() === 'json') {
                 <div class="l-columns l-columns--2" style="gap: 12px;">
@@ -130,7 +130,7 @@ import {
                     <select
                       class="c-input__control"
                       [value]="jsonStructure()"
-                      (change)="jsonStructure.set($any($event.target).value)">
+                      (change)="jsonStructure.set($any($event.target).value)" aria-label="Structure">
                       <option value="arrayOfObjects">Array of Objects</option>
                       <option value="twoDimensionalArray">2D Array</option>
                       <option value="keyedByFirstColumn">Key-Value (by 1st col)</option>
@@ -141,7 +141,7 @@ import {
                     <select
                       class="c-input__control"
                       [value]="jsonIndent()"
-                      (change)="onJsonIndentChange($any($event.target).value)">
+                      (change)="onJsonIndentChange($any($event.target).value)" aria-label="Indentation">
                       <option value="2">2 Spaces</option>
                       <option value="4">4 Spaces</option>
                       <option value="0">Minified</option>
@@ -164,7 +164,7 @@ import {
                     <select
                       class="c-input__control"
                       [value]="sqlDialect()"
-                      (change)="sqlDialect.set($any($event.target).value)">
+                      (change)="sqlDialect.set($any($event.target).value)" aria-label="SQL Dialect">
                       <option value="mysql">MySQL (Backticks \` \`)</option>
                       <option value="postgres">PostgreSQL (Quotes " ")</option>
                       <option value="sqlite">SQLite</option>
@@ -176,7 +176,8 @@ import {
                   <select
                     class="c-input__control"
                     [value]="sqlBatchSize()"
-                    (change)="onSqlBatchSizeChange($any($event.target).value)">
+                    (change)="onSqlBatchSizeChange($any($event.target).value)"
+                    aria-label="Batch Size (INSERT Chunking)">
                     <option value="0">All rows in 1 query</option>
                     <option value="50">50 rows / query</option>
                     <option value="100">100 rows / query</option>
@@ -189,7 +190,8 @@ import {
                   <select
                     class="c-input__control"
                     [value]="markdownAlignment()"
-                    (change)="markdownAlignment.set($any($event.target).value)">
+                    (change)="markdownAlignment.set($any($event.target).value)"
+                    aria-label="Column Alignment">
                     <option value="left">Left Aligned (:---)</option>
                     <option value="center">Centered (:---:)</option>
                     <option value="right">Right Aligned (---:)</option>
@@ -297,7 +299,8 @@ import {
                     class="c-input__control"
                     style="padding: 2px 8px; font-size: 0.75rem; width: auto;"
                     [value]="gridPageSize()"
-                    (change)="setGridPageSize(+$any($event.target).value)">
+                    (change)="setGridPageSize(+$any($event.target).value)"
+                    aria-label="Rows per page">
                     <option [value]="5">5</option>
                     <option [value]="10">10</option>
                     <option [value]="25">25</option>

@@ -54,7 +54,7 @@ import { Card } from '../../components/card/card';
           </div>
           <div>
             <p>
-              PrivKnife features 29+ client-side tools designed for privacy, performance, and offline capability.
+              PrivKnife features 90+ client-side tools designed for privacy, performance, and offline capability.
             </p>
             <div class="g--flex-center g--margin-top-4" style="gap: 12px; flex-wrap: wrap;">
               <a routerLink="/" class="c-button c-button--primary">

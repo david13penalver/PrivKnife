@@ -52,7 +52,7 @@
             class="c-dropzone__input"
             accept=".txt,.log,.csv,.json"
             (change)="onFileInputChange($event)"
-          />
+           aria-label="Upload text, log, CSV, or JSON file"/>
           <div class="c-dropzone__content">
             <span class="c-dropzone__icon">📋</span>
             <p class="c-dropzone__text">
@@ -74,7 +74,7 @@
             placeholder="Paste server logs, error dumps, or CSV lines here..."
             [ngModel]="inputText()"
             (ngModelChange)="inputText.set($event)"
-          ></textarea>
+           aria-label="Raw Content to Anonymize"></textarea>
         </div>
 
         <!-- Redaction Mode Selector -->
@@ -301,7 +301,7 @@
               readonly
               class="c-scrubber-textarea c-scrubber-textarea--output"
               [value]="lastResult()?.sanitizedText"
-            ></textarea>
+             aria-label="Sanitized output text"></textarea>
           </div>
 
           <!-- Audit Stats Grid -->

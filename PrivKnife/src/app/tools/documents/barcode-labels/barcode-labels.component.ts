@@ -170,7 +170,7 @@ import {
                       [value]="config().singleItem.value"
                       (input)="updateSingleItem('value', $any($event.target).value)"
                       placeholder="e.g. SKU-10042"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Barcode Value / SKU"/>
                   </div>
                   <div>
                     <label class="c-input__label" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px;">
@@ -182,7 +182,7 @@ import {
                       [value]="config().singleItem.title || ''"
                       (input)="updateSingleItem('title', $any($event.target).value)"
                       placeholder="e.g. Acme Premium Widget"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Top Header / Title (Optional)"/>
                   </div>
                   <div>
                     <label class="c-input__label" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px;">
@@ -194,7 +194,7 @@ import {
                       [value]="config().singleItem.subtext || ''"
                       (input)="updateSingleItem('subtext', $any($event.target).value)"
                       placeholder="e.g. $24.99 • In Stock"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Bottom Subtext / Price (Optional)"/>
                   </div>
                 </div>
               }
@@ -213,7 +213,7 @@ import {
                         [value]="config().sequenceConfig.prefix"
                         (input)="updateSequenceConfig({ prefix: $any($event.target).value })"
                         placeholder="INV-"
-                        style="width: 100%;" />
+                        style="width: 100%;"  aria-label="Prefix"/>
                     </div>
                     <div>
                       <label class="c-input__label" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px;">
@@ -224,7 +224,7 @@ import {
                         class="c-input"
                         [value]="config().sequenceConfig.startNumber"
                         (input)="updateSequenceConfig({ startNumber: +$any($event.target).value })"
-                        style="width: 100%;" />
+                        style="width: 100%;"  aria-label="Start Number"/>
                     </div>
                   </div>
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -239,7 +239,7 @@ import {
                         class="c-input"
                         [value]="config().sequenceConfig.digits"
                         (input)="updateSequenceConfig({ digits: +$any($event.target).value })"
-                        style="width: 100%;" />
+                        style="width: 100%;"  aria-label="Zero Padding Digits"/>
                     </div>
                     <div>
                       <label class="c-input__label" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px;">
@@ -250,7 +250,7 @@ import {
                         class="c-input"
                         [value]="config().sequenceConfig.suffix"
                         (input)="updateSequenceConfig({ suffix: $any($event.target).value })"
-                        style="width: 100%;" />
+                        style="width: 100%;"  aria-label="Suffix"/>
                     </div>
                   </div>
                   <div>
@@ -263,7 +263,7 @@ import {
                       [value]="config().singleItem.title || ''"
                       (input)="updateSingleItem('title', $any($event.target).value)"
                       placeholder="e.g. Warehouse Inventory"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Shared Top Header (Optional)"/>
                   </div>
                 </div>
               }
@@ -302,7 +302,7 @@ import {
                       [value]="csvText()"
                       (input)="setCsvText($any($event.target).value)"
                       placeholder="Product,Barcode,Price&#10;Widget 1,SKU-001,$19.99&#10;Widget 2,SKU-002,$24.99"
-                      style="width: 100%; font-family: monospace; font-size: 0.8125rem;"></textarea>
+                      style="width: 100%; font-family: monospace; font-size: 0.8125rem;" aria-label="Product,Barcode,Price&#10;Widget 1,SKU-001,$19.99&#10;Widget 2,SKU-002,$24.99"></textarea>
                   </div>
                 </div>
               }
@@ -328,7 +328,7 @@ import {
                   [max]="positions().length - 1"
                   [value]="config().startOffsetIndex"
                   (input)="setStartOffsetIndex(+$any($event.target).value)"
-                  style="width: 100%; accent-color: var(--color-primary);" />
+                  style="width: 100%; accent-color: var(--color-primary);"  aria-label="Start Printing at Label # (Reuse partially used sheets)"/>
                 <p style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
                   Skip the first {{ config().startOffsetIndex }} empty slots on already used sticker paper.
                 </p>

@@ -111,7 +111,7 @@ import {
                       step="5"
                       [ngModel]="config().threshold"
                       (ngModelChange)="updateThreshold($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Binarization Threshold"/>
 
                     <div class="g--flex-center" style="justify-content: space-between; margin-top: 8px;">
                       <label style="font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;">
@@ -148,7 +148,7 @@ import {
                     step="5"
                     [ngModel]="config().targetSizeMm"
                     (ngModelChange)="updateTargetSize($event)"
-                    style="width: 100%; margin-top: 4px;" />
+                    style="width: 100%; margin-top: 4px;"  aria-label="Target Size (Longest Dimension)"/>
                 </div>
 
                 <div class="l-columns l-columns--2" style="gap: 12px;">
@@ -164,7 +164,7 @@ import {
                       step="1"
                       [ngModel]="config().bladeHeightMm"
                       (ngModelChange)="updateBladeHeight($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Blade Height"/>
                   </div>
 
                   <div>
@@ -179,7 +179,7 @@ import {
                       step="0.1"
                       [ngModel]="config().bladeWallMm"
                       (ngModelChange)="updateBladeWall($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Blade Wall"/>
                   </div>
                 </div>
 
@@ -196,7 +196,7 @@ import {
                       step="0.5"
                       [ngModel]="config().flangeWidthMm"
                       (ngModelChange)="updateFlangeWidth($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Press Flange Width"/>
                   </div>
 
                   <div>
@@ -211,7 +211,7 @@ import {
                       step="0.2"
                       [ngModel]="config().stampClearanceMm"
                       (ngModelChange)="updateClearance($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Stamp Clearance"/>
                   </div>
                 </div>
 
@@ -239,7 +239,7 @@ import {
                       type="color"
                       [ngModel]="config().cutterColor"
                       (ngModelChange)="updateCutterColor($event)"
-                      style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;" />
+                      style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;"  aria-label="Cutter Blade Color"/>
                     <span style="font-family: monospace; font-size: 0.85rem;">{{ config().cutterColor }}</span>
                   </div>
                 </div>
@@ -253,7 +253,7 @@ import {
                       type="color"
                       [ngModel]="config().stampColor"
                       (ngModelChange)="updateStampColor($event)"
-                      style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;" />
+                      style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;"  aria-label="Impression Stamp Color"/>
                     <span style="font-family: monospace; font-size: 0.85rem;">{{ config().stampColor }}</span>
                   </div>
                 </div>

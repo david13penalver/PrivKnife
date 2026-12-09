@@ -105,7 +105,7 @@ import {
                   [ngModel]="config().domain"
                   (ngModelChange)="updateDomain($event)"
                   name="domain"
-                  placeholder="e.g. example.com or mail.google.com" />
+                  placeholder="e.g. example.com or mail.google.com"  aria-label="Domain or Hostname"/>
               </div>
 
               <!-- Record Type Dropdown (2 cols) -->
@@ -118,7 +118,7 @@ import {
                   style="width: 100%; font-weight: 600;"
                   [ngModel]="config().recordType"
                   (ngModelChange)="updateRecordType($event)"
-                  name="recordType">
+                  name="recordType" aria-label="Record Type">
                   @for (type of recordTypes; track type) {
                     <option [value]="type">{{ type }}</option>
                   }
@@ -137,7 +137,7 @@ import {
                   [ngModel]="config().expectedValue"
                   (ngModelChange)="updateExpectedValue($event)"
                   name="expectedValue"
-                  placeholder="e.g. 93.184.215.14" />
+                  placeholder="e.g. 93.184.215.14"  aria-label="Expected Value (Optional)"/>
               </div>
 
               <!-- Action Buttons (2 cols) -->

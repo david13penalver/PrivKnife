@@ -101,7 +101,7 @@ import {
                     [ngModel]="config().text"
                     (ngModelChange)="updateText($event)"
                     placeholder="https://yourwebsite.com or WIFI:..."
-                    style="width: 100%; font-family: monospace; font-size: 0.9rem; resize: vertical;"></textarea>
+                    style="width: 100%; font-family: monospace; font-size: 0.9rem; resize: vertical;" aria-label="Target URL or Text Payload"></textarea>
                 </div>
 
                 <div class="g--flex-center" style="justify-content: space-between; gap: 12px; flex-wrap: wrap;">
@@ -113,7 +113,7 @@ import {
                       class="c-input"
                       [ngModel]="config().errorCorrection"
                       (ngModelChange)="updateErrorCorrection($event)"
-                      style="width: 100%;">
+                      style="width: 100%;" aria-label="Error Correction">
                       <option value="L">L (7% recovery - lowest density)</option>
                       <option value="M">M (15% recovery - balanced)</option>
                       <option value="Q">Q (25% recovery - high density)</option>
@@ -141,7 +141,7 @@ import {
                       (ngModelChange)="updateSubtext($event)"
                       placeholder="e.g. SCAN ME, WIFI: GUEST"
                       maxlength="24"
-                      style="width: 100%; font-size: 0.9rem;" />
+                      style="width: 100%; font-size: 0.9rem;"  aria-label="Extrude Label Subtext Below QR"/>
                   }
                 </div>
               </div>
@@ -199,7 +199,7 @@ import {
                     step="0.1"
                     [ngModel]="config().moduleSizeMm"
                     (ngModelChange)="updateModuleSize($event)"
-                    style="width: 100%; margin-top: 4px;" />
+                    style="width: 100%; margin-top: 4px;"  aria-label="Module Size (Block Width)"/>
                   <span style="font-size: 0.75rem; color: var(--color-text-secondary);">
                     💡 Recommended: &ge; 1.6mm for standard 0.4mm nozzle printers.
                   </span>
@@ -218,7 +218,7 @@ import {
                       step="0.2"
                       [ngModel]="config().baseThicknessMm"
                       (ngModelChange)="updateBaseThickness($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Base Thickness"/>
                   </div>
 
                   <div>
@@ -233,7 +233,7 @@ import {
                       step="0.2"
                       [ngModel]="config().qrReliefMm"
                       (ngModelChange)="updateQrRelief($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Relief Height"/>
                   </div>
                 </div>
 
@@ -250,7 +250,7 @@ import {
                       step="1"
                       [ngModel]="config().standAngleDeg"
                       (ngModelChange)="updateStandAngle($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Stand Tilt Angle"/>
                   </div>
                 }
 
@@ -267,7 +267,7 @@ import {
                       step="0.5"
                       [ngModel]="config().keychainHoleDiameterMm"
                       (ngModelChange)="updateKeychainHole($event)"
-                      style="width: 100%; margin-top: 4px;" />
+                      style="width: 100%; margin-top: 4px;"  aria-label="Keyring Hole Diameter"/>
                   </div>
                 }
               </div>
@@ -287,7 +287,7 @@ import {
                         type="color"
                         [ngModel]="config().baseColor"
                         (ngModelChange)="updateBaseColor($event)"
-                        style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;" />
+                        style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;"  aria-label="Plate Color"/>
                       <span style="font-family: monospace; font-size: 0.85rem;">{{ config().baseColor }}</span>
                     </div>
                   </div>
@@ -302,7 +302,7 @@ import {
                         type="color"
                         [ngModel]="config().qrColor"
                         (ngModelChange)="updateQrColor($event)"
-                        style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;" />
+                        style="width: 36px; height: 36px; padding: 0; border: none; cursor: pointer; border-radius: 4px;"  aria-label="QR Code Color"/>
                       <span style="font-family: monospace; font-size: 0.85rem;">{{ config().qrColor }}</span>
                     </div>
                   </div>

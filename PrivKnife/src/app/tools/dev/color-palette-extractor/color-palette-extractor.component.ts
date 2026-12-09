@@ -139,7 +139,7 @@ import {
                       type="color"
                       [ngModel]="color.hex"
                       (ngModelChange)="updateColor(color.id, $event)"
-                      style="width: 30px; height: 30px; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer;" />
+                      style="width: 30px; height: 30px; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer;" aria-label="Edit extracted palette color"/>
                     <button
                       type="button"
                       style="background: none; border: none; font-size: 1rem; color: var(--color-text-muted); cursor: pointer; padding: 4px;"
@@ -158,14 +158,14 @@ import {
                   type="color"
                   [ngModel]="newColorHex()"
                   (ngModelChange)="newColorHex.set($event)"
-                  style="width: 36px; height: 36px; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer;" />
+                  style="width: 36px; height: 36px; border: 1px solid var(--color-border-subtle); border-radius: 4px; cursor: pointer;" aria-label="Select custom color to add"/>
                 <input
                   type="text"
                   class="c-input"
                   style="flex: 1;"
                   [ngModel]="newColorName()"
                   (ngModelChange)="newColorName.set($event)"
-                  placeholder="Custom Color Name (optional)" />
+                  placeholder="Custom Color Name (optional)"  aria-label="Custom Color Name (optional)"/>
                 <app-button
                   variant="outline"
                   size="small"

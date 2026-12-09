@@ -34,7 +34,7 @@
             class="c-dropzone__input"
             accept="image/jpeg,image/png,image/webp"
             (change)="onFileInputChange($event)"
-          />
+           aria-label="Upload image file"/>
           <div class="c-dropzone__content">
             <span class="c-dropzone__icon">📷</span>
             <p class="c-dropzone__text">
@@ -106,7 +106,7 @@
               step="1"
               [ngModel]="brushRadiusPx()"
               (ngModelChange)="setBrushRadius($event)"
-            />
+             aria-label="Brush Radius: px"/>
           </div>
         }
 
@@ -176,7 +176,7 @@
               step="2"
               [ngModel]="mosaicBlockSize()"
               (ngModelChange)="setMosaicBlockSize($event)"
-            />
+             aria-label="Mosaic Block Size: px"/>
           </div>
         }
 
@@ -195,7 +195,7 @@
               step="1"
               [ngModel]="blurRadiusPx()"
               (ngModelChange)="setBlurRadius($event)"
-            />
+             aria-label="Blur Strength: px"/>
           </div>
         }
 
@@ -241,7 +241,7 @@
                       class="c-face-blur__mode-select"
                       [ngModel]="r.mode"
                       (ngModelChange)="updateRegionMode(r.id, $event)"
-                    >
+                     aria-label="Redaction mode for region">
                       <option value="mosaic_pixelate">Mosaic</option>
                       <option value="blackout_box">Blackout</option>
                       <option value="gaussian_blur">Blur</option>

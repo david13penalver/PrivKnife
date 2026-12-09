@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     <div [class]="cardClasses()">
       <div class="c-card__header">
         @if (title()) {
-          <h3 class="c-card__title">{{ title() }}</h3>
+          <h2 class="c-card__title">{{ title() }}</h2>
         }
         <ng-content select="[card-header]" />
       </div>

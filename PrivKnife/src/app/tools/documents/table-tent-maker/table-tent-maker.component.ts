@@ -234,7 +234,7 @@ import {
                     [value]="currentPanel.title"
                     (input)="updateActivePanel('title', $any($event.target).value)"
                     placeholder="e.g. Scan for Menu"
-                    style="width: 100%;" />
+                    style="width: 100%;"  aria-label="Title / Headline"/>
                 </div>
 
                 <div>
@@ -247,7 +247,7 @@ import {
                     [value]="currentPanel.subtitle"
                     (input)="updateActivePanel('subtitle', $any($event.target).value)"
                     placeholder="e.g. Table Service & Daily Specials"
-                    style="width: 100%;" />
+                    style="width: 100%;"  aria-label="Subtitle / Venue Name"/>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -261,7 +261,7 @@ import {
                       [value]="currentPanel.tableNumber || ''"
                       (input)="updateActivePanel('tableNumber', $any($event.target).value)"
                       placeholder="e.g. 12 or VIP"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="Table / Room Number Badge"/>
                   </div>
                   <div>
                     <label class="c-input__label" style="display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px;">
@@ -273,7 +273,7 @@ import {
                       [value]="currentPanel.qrLabel || ''"
                       (input)="updateActivePanel('qrLabel', $any($event.target).value)"
                       placeholder="e.g. Scan Menu"
-                      style="width: 100%;" />
+                      style="width: 100%;"  aria-label="QR Code Action Label"/>
                   </div>
                 </div>
 
@@ -287,7 +287,7 @@ import {
                     [value]="currentPanel.body"
                     (input)="updateActivePanel('body', $any($event.target).value)"
                     placeholder="Instructions or menu specials..."
-                    style="width: 100%; font-size: 0.8125rem;"></textarea>
+                    style="width: 100%; font-size: 0.8125rem;" aria-label="Body Text / Instructions / Wi-Fi Details"></textarea>
                 </div>
 
                 <div>
@@ -300,7 +300,7 @@ import {
                     [value]="currentPanel.qrUrl || ''"
                     (input)="updateActivePanel('qrUrl', $any($event.target).value)"
                     placeholder="https://example.com/menu"
-                    style="width: 100%; font-family: monospace; font-size: 0.8125rem;" />
+                    style="width: 100%; font-family: monospace; font-size: 0.8125rem;"  aria-label="QR Code URL / Wi-Fi String"/>
                 </div>
               </div>
             </app-card>

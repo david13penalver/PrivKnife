@@ -1222,24 +1222,24 @@ const CATALOG_TOOLS: CatalogTool[] = [
   template: `
     <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1200px;">
       <!-- Hero Presentation Section -->
-      <div class="l-columns__area g--text-center g--margin-bottom-8">
-        <div class="g--flex-center g--margin-bottom-4">
+      <div class="l-columns__area g--text-center g--margin-bottom-4">
+        <div class="g--flex-center g--margin-bottom-2">
           <app-badge variant="privacy" [dot]="true">
             {{ 'home.heroBadge' | translate }}
           </app-badge>
         </div>
 
-        <h1 style="font-size: clamp(2rem, 5vw, 3.25rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em;">
+        <h1 style="font-size: clamp(1.85rem, 4.5vw, 3rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em;">
           {{ 'home.heroHeadingStart' | translate }}<br />
           <span style="color: var(--color-primary);">{{ 'home.heroHeadingHighlight' | translate }}</span>
         </h1>
 
-        <p class="g--margin-top-4 g--margin-x-auto" style="max-width: 680px; font-size: 1.25rem; color: var(--color-text-secondary); line-height: 1.6;">
+        <p class="g--margin-top-3 g--margin-x-auto" style="max-width: 680px; font-size: 1.125rem; color: var(--color-text-secondary); line-height: 1.55;">
           {{ 'home.heroDescription' | translate }}
         </p>
 
         <!-- Platform Pillars Badge Ribbon -->
-        <div class="g--flex-center g--margin-top-6" style="gap: 12px; flex-wrap: wrap;">
+        <div class="g--flex-center g--margin-top-4" style="gap: 10px; flex-wrap: wrap;">
           <app-badge variant="neutral">{{ 'home.ribbonTools' | translate }}</app-badge>
           <app-badge variant="neutral">{{ 'home.ribbonZeroBytes' | translate }}</app-badge>
           <app-badge variant="neutral">{{ 'home.ribbonWasm' | translate }}</app-badge>
@@ -1248,14 +1248,15 @@ const CATALOG_TOOLS: CatalogTool[] = [
       </div>
 
       <!-- Search & Category Filters Bar -->
-      <div class="l-columns__area g--margin-bottom-6">
+      <div class="l-columns__area g--margin-bottom-4">
         <div class="c-card" style="padding: 16px;">
-          <div class="l-columns l-columns--1" style="gap: 16px;">
+          <div class="l-columns l-columns--1" style="gap: 14px;">
             <!-- Search Bar -->
             <div>
               <input
                 type="text"
                 class="c-input"
+                [attr.aria-label]="'home.searchPlaceholder' | translate"
                 [placeholder]="'home.searchPlaceholder' | translate"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
@@ -1299,6 +1300,14 @@ const CATALOG_TOOLS: CatalogTool[] = [
               <button
                 type="button"
                 class="c-button c-button--small"
+                [class.c-button--primary]="selectedCategory() === 'audio-video'"
+                [class.c-button--outline]="selectedCategory() !== 'audio-video'"
+                (click)="selectedCategory.set('audio-video')">
+                {{ 'home.categories.audioVideo' | translate }}
+              </button>
+              <button
+                type="button"
+                class="c-button c-button--small"
                 [class.c-button--primary]="selectedCategory() === 'dev'"
                 [class.c-button--outline]="selectedCategory() !== 'dev'"
                 (click)="selectedCategory.set('dev')">
@@ -1337,9 +1346,9 @@ const CATALOG_TOOLS: CatalogTool[] = [
 
                 <!-- Card Body -->
                 <div>
-                  <h3 style="font-size: 1.125rem; font-weight: 600; line-height: 1.3; margin-bottom: 8px;">
+                  <h2 style="font-size: 1.125rem; font-weight: 600; line-height: 1.3; margin-bottom: 8px;">
                     {{ tool.i18nKey ? ('tools.' + tool.i18nKey + '.name' | translate) : tool.name }}
-                  </h3>
+                  </h2>
                   <p style="color: var(--color-text-secondary); font-size: 0.875rem; line-height: 1.5; margin-bottom: 12px;">
                     {{ tool.i18nKey ? ('tools.' + tool.i18nKey + '.description' | translate) : tool.description }}
                   </p>
@@ -1349,7 +1358,7 @@ const CATALOG_TOOLS: CatalogTool[] = [
                 </div>
 
                 <!-- Card Footer Action -->
-                <div card-footer class="l-extremo" style="align-items: center; width: 100%;">
+                <div card-footer class="l-extremo" style="align-items: center; justify-content: space-between; gap: 12px; width: 100%;">
                   <span style="font-size: 0.75rem; color: var(--color-text-muted); font-weight: 500;">
                     {{ 'home.categories.' + (tool.category === 'audio-video' ? 'audioVideo' : tool.category) | translate }}
                   </span>

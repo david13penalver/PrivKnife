@@ -54,7 +54,7 @@ import {
             <!-- Presets & Actions Card -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Palette Presets</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Palette Presets</h2>
                 <app-button
                   variant="outline"
                   size="small"
@@ -82,7 +82,7 @@ import {
             <!-- Mesh Gradient Controls -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Mesh Color Points</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Mesh Color Points</h2>
                 <app-button
                   variant="outline"
                   size="small"
@@ -101,7 +101,7 @@ import {
                       type="color"
                       [value]="meshConfig().baseColor"
                       (input)="updateBaseColor($any($event.target).value)"
-                      class="color-picker-input" />
+                      class="color-picker-input"  aria-label="Base Canvas Color"/>
                     <span style="font-family: monospace; font-size: 0.8125rem; color: var(--color-text-muted);">{{ meshConfig().baseColor }}</span>
                   </div>
                 </div>
@@ -128,7 +128,7 @@ import {
                           type="color"
                           [value]="point.color"
                           (input)="updatePoint(point.id, { color: $any($event.target).value })"
-                          class="color-picker-input-sm" />
+                          class="color-picker-input-sm" aria-label="Mesh point color"/>
                         <span style="font-family: monospace; font-size: 0.8125rem; color: var(--color-text-muted);">{{ point.color }}</span>
                       </div>
                       <div class="l-extremo__area-derecha">
@@ -156,7 +156,7 @@ import {
                           max="100"
                           [value]="point.x"
                           (input)="updatePoint(point.id, { x: +$any($event.target).value })"
-                          class="c-input--range" />
+                          class="c-input--range"  aria-label="X Pos"/>
                       </div>
                       <div>
                         <div class="slider-header">
@@ -169,7 +169,7 @@ import {
                           max="100"
                           [value]="point.y"
                           (input)="updatePoint(point.id, { y: +$any($event.target).value })"
-                          class="c-input--range" />
+                          class="c-input--range"  aria-label="Y Pos"/>
                       </div>
                       <div>
                         <div class="slider-header">
@@ -182,7 +182,7 @@ import {
                           max="100"
                           [value]="point.radius"
                           (input)="updatePoint(point.id, { radius: +$any($event.target).value })"
-                          class="c-input--range" />
+                          class="c-input--range"  aria-label="Spread"/>
                       </div>
                     </div>
                   </div>
@@ -193,7 +193,7 @@ import {
             <!-- Glassmorphism Card Properties -->
             <app-card class="g--margin-bottom-4">
               <div card-header>
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Glassmorphism Properties</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Glassmorphism Properties</h2>
               </div>
 
               <div class="control-group g--margin-top-3 g--margin-bottom-3">
@@ -207,7 +207,7 @@ import {
                   max="40"
                   [value]="glassConfig().blur"
                   (input)="updateGlass('blur', +$any($event.target).value)"
-                  class="c-input--range" />
+                  class="c-input--range"  aria-label="Backdrop Blur"/>
               </div>
 
               <div class="control-group g--margin-bottom-3">
@@ -221,7 +221,7 @@ import {
                   max="100"
                   [value]="glassConfig().opacity"
                   (input)="updateGlass('opacity', +$any($event.target).value)"
-                  class="c-input--range" />
+                  class="c-input--range"  aria-label="Surface Opacity"/>
               </div>
 
               <div class="control-group g--margin-bottom-3">
@@ -235,7 +235,7 @@ import {
                   max="100"
                   [value]="glassConfig().borderOpacity"
                   (input)="updateGlass('borderOpacity', +$any($event.target).value)"
-                  class="c-input--range" />
+                  class="c-input--range"  aria-label="Border Opacity"/>
               </div>
 
               <div class="control-group g--margin-bottom-3">
@@ -249,7 +249,7 @@ import {
                   max="4"
                   [value]="glassConfig().borderWidth"
                   (input)="updateGlass('borderWidth', +$any($event.target).value)"
-                  class="c-input--range" />
+                  class="c-input--range"  aria-label="Border Width"/>
               </div>
 
               <div class="control-group g--margin-bottom-3">
@@ -263,7 +263,7 @@ import {
                   max="36"
                   [value]="glassConfig().borderRadius"
                   (input)="updateGlass('borderRadius', +$any($event.target).value)"
-                  class="c-input--range" />
+                  class="c-input--range"  aria-label="Border Radius"/>
               </div>
 
               <div class="control-group g--margin-bottom-3">
@@ -273,7 +273,7 @@ import {
                     <select
                       class="c-select"
                       [value]="glassConfig().tint"
-                      (change)="updateGlass('tint', $any($event.target).value)">
+                      (change)="updateGlass('tint', $any($event.target).value)" aria-label="Card Tint Theme">
                       <option value="light">Light Tint (White Glass)</option>
                       <option value="dark">Dark Tint (Slate Glass)</option>
                     </select>
@@ -299,7 +299,7 @@ import {
             <!-- Live Preview Canvas Stage -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Live Interactive Preview</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Live Interactive Preview</h2>
                 <app-button
                   variant="primary"
                   size="small"
@@ -338,7 +338,7 @@ import {
                   [style.background-image]="glassCardStyle().backgroundImage">
                   <div class="glass-card-content" [class.is-dark]="glassConfig().tint === 'dark'">
                     <span class="glass-card-tag">Frosted Glass</span>
-                    <h4 class="glass-card-title">Modern Glassmorphism</h4>
+                    <h3 class="glass-card-title">Modern Glassmorphism</h3>
                     <p class="glass-card-desc">
                       Client-side computed radial mesh backdrop with real-time blur and border refraction.
                     </p>
@@ -395,9 +395,9 @@ import {
           <div class="c-modal__backdrop"></div>
           <div class="c-modal__dialog" (click)="$event.stopPropagation()">
             <div class="c-modal__header">
-              <h3 class="c-modal__title">
+              <h2 class="c-modal__title">
                 Mesh Gradient PNG Ready! 🎉
-              </h3>
+              </h2>
               <button
                 type="button"
                 style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);"

@@ -126,7 +126,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().templateStyle"
                     (ngModelChange)="setTemplateStyle($event)"
-                    style="width: 100%; padding: 6px 10px; font-size: 0.875rem;">
+                    style="width: 100%; padding: 6px 10px; font-size: 0.875rem;" aria-label="Template Preset">
                     <option value="modern">Modern Minimal</option>
                     <option value="classic">Classic Corporate</option>
                     <option value="receipt">Compact Slip</option>
@@ -142,7 +142,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().currency"
                     (ngModelChange)="setCurrency($event)"
-                    style="width: 100%; padding: 6px 10px; font-size: 0.875rem;">
+                    style="width: 100%; padding: 6px 10px; font-size: 0.875rem;" aria-label="Currency">
                     @for (curr of supportedCurrencies; track curr.code) {
                       <option [value]="curr.symbol">{{ curr.name }}</option>
                     }
@@ -180,7 +180,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().documentNumber"
                     (ngModelChange)="updateDocField('documentNumber', $event)"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;" aria-label="Document number"/>
                 </div>
 
                 <div>
@@ -192,7 +192,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().issueDate"
                     (ngModelChange)="updateDocField('issueDate', $event)"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Issue Date"/>
                 </div>
               </div>
             </app-card>
@@ -212,7 +212,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="e.g. Acme Creative Studio LLC"
                     [ngModel]="invoice().sender.name"
                     (ngModelChange)="updateSender({ name: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Company / Freelancer Name"/>
                 </div>
 
                 <div>
@@ -225,7 +225,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="billing@yourdomain.com"
                     [ngModel]="invoice().sender.email"
                     (ngModelChange)="updateSender({ email: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Email Address"/>
                 </div>
               </div>
 
@@ -240,7 +240,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="+1 (555) 012-3456"
                     [ngModel]="invoice().sender.phone"
                     (ngModelChange)="updateSender({ phone: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Phone"/>
                 </div>
 
                 <div>
@@ -253,7 +253,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="e.g. US-123456789"
                     [ngModel]="invoice().sender.taxId"
                     (ngModelChange)="updateSender({ taxId: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Tax ID / VAT"/>
                 </div>
 
                 <div>
@@ -266,7 +266,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="https://yourdomain.com"
                     [ngModel]="invoice().sender.website"
                     (ngModelChange)="updateSender({ website: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Website"/>
                 </div>
               </div>
 
@@ -280,7 +280,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                   placeholder="Street, City, State / Province, Postal Code"
                   [ngModel]="invoice().sender.address"
                   (ngModelChange)="updateSender({ address: $event })"
-                  style="width: 100%; font-size: 0.875rem; resize: vertical;"></textarea>
+                  style="width: 100%; font-size: 0.875rem; resize: vertical;" aria-label="Address"></textarea>
               </div>
 
               <!-- Company Logo Upload -->
@@ -306,7 +306,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     (change)="onLogoFileInput($event)"
-                    style="font-size: 0.8125rem; min-height: 44px; padding-top: 8px;" />
+                    style="font-size: 0.8125rem; min-height: 44px; padding-top: 8px;" aria-label="Upload company logo image"/>
                 }
               </div>
             </app-card>
@@ -326,7 +326,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="Client or Company Name"
                     [ngModel]="invoice().recipient.name"
                     (ngModelChange)="updateRecipient({ name: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Client / Customer Name"/>
                 </div>
 
                 <div>
@@ -339,7 +339,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="client@company.com"
                     [ngModel]="invoice().recipient.email"
                     (ngModelChange)="updateRecipient({ email: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Client Email"/>
                 </div>
               </div>
 
@@ -354,7 +354,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="Street, City, Postal Code"
                     [ngModel]="invoice().recipient.address"
                     (ngModelChange)="updateRecipient({ address: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Client Address"/>
                 </div>
 
                 <div>
@@ -367,7 +367,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="+1 (555) 987-6543"
                     [ngModel]="invoice().recipient.phone"
                     (ngModelChange)="updateRecipient({ phone: $event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Client Phone"/>
                 </div>
               </div>
             </app-card>
@@ -397,7 +397,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                             placeholder="Service or Product description"
                             [ngModel]="item.description"
                             (ngModelChange)="updateLineItem(idx, { description: $event })"
-                            style="width: 100%; font-size: 0.875rem; padding: 6px 8px;" />
+                            style="width: 100%; font-size: 0.875rem; padding: 6px 8px;"  aria-label="Service or Product description"/>
                         </td>
                         <td style="padding: 8px 4px;">
                           <input
@@ -407,7 +407,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                             class="c-input"
                             [ngModel]="item.quantity"
                             (ngModelChange)="updateLineItem(idx, { quantity: +$event })"
-                            style="width: 100%; font-size: 0.875rem; padding: 6px 8px;" />
+                            style="width: 100%; font-size: 0.875rem; padding: 6px 8px;" aria-label="Line item quantity"/>
                         </td>
                         <td style="padding: 8px 4px;">
                           <input
@@ -417,7 +417,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                             class="c-input"
                             [ngModel]="item.unitPrice"
                             (ngModelChange)="updateLineItem(idx, { unitPrice: +$event })"
-                            style="width: 100%; font-size: 0.875rem; padding: 6px 8px;" />
+                            style="width: 100%; font-size: 0.875rem; padding: 6px 8px;" aria-label="Line item unit price"/>
                         </td>
                         <td style="padding: 8px 4px; text-align: right; font-weight: 600;">
                           {{ formatMoney((item.quantity || 0) * (item.unitPrice || 0)) }}
@@ -468,7 +468,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().discountRate"
                     (ngModelChange)="updateFinancials({ discountRate: +$event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Discount (%)"/>
                 </div>
 
                 <div>
@@ -482,7 +482,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().taxRate"
                     (ngModelChange)="updateFinancials({ taxRate: +$event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Tax Rate (%)"/>
                 </div>
 
                 <div>
@@ -496,7 +496,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().shipping"
                     (ngModelChange)="updateFinancials({ shipping: +$event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Shipping / Fee"/>
                 </div>
 
                 <div>
@@ -510,7 +510,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     class="c-input"
                     [ngModel]="invoice().amountPaid"
                     (ngModelChange)="updateFinancials({ amountPaid: +$event })"
-                    style="width: 100%; font-size: 0.875rem;" />
+                    style="width: 100%; font-size: 0.875rem;"  aria-label="Amount Paid"/>
                 </div>
               </div>
 
@@ -525,7 +525,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="Thank you for your business!"
                     [ngModel]="invoice().notes"
                     (ngModelChange)="updateDocField('notes', $event)"
-                    style="width: 100%; font-size: 0.875rem; resize: vertical;"></textarea>
+                    style="width: 100%; font-size: 0.875rem; resize: vertical;" aria-label="Notes / Comments"></textarea>
                 </div>
 
                 <div>
@@ -538,7 +538,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     placeholder="Bank routing, wire info, or PayPal link"
                     [ngModel]="invoice().paymentTerms"
                     (ngModelChange)="updateDocField('paymentTerms', $event)"
-                    style="width: 100%; font-size: 0.875rem; resize: vertical;"></textarea>
+                    style="width: 100%; font-size: 0.875rem; resize: vertical;" aria-label="Payment Terms / Wire Details"></textarea>
                 </div>
               </div>
             </app-card>

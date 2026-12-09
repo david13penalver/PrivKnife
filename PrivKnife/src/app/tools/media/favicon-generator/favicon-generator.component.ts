@@ -145,7 +145,7 @@ export type PreviewTab = 'all' | 'chrome' | 'iphone' | 'android' | 'google';
                       class="c-input"
                       style="flex: 1;"
                       [ngModel]="config().themeColor"
-                      (ngModelChange)="updateConfig('themeColor', $event)" />
+                      (ngModelChange)="updateConfig('themeColor', $event)" aria-label="Theme color hex code"/>
                   </div>
                 </div>
 
@@ -168,7 +168,7 @@ export type PreviewTab = 'all' | 'chrome' | 'iphone' | 'android' | 'google';
                       class="c-input"
                       style="flex: 1;"
                       [ngModel]="config().backgroundColor"
-                      (ngModelChange)="updateConfig('backgroundColor', $event)" />
+                      (ngModelChange)="updateConfig('backgroundColor', $event)" aria-label="Background color hex code"/>
                   </div>
                 </div>
               </div>

@@ -155,7 +155,7 @@ import {
                         type="color"
                         [ngModel]="config().targetColor"
                         (ngModelChange)="updateTargetColor($event)"
-                        style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;" />
+                        style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;"  aria-label="Target Key Color"/>
                       <span style="font-family: monospace; font-size: 0.85rem;">{{ config().targetColor }}</span>
                     </div>
                   </div>
@@ -174,7 +174,7 @@ import {
                     step="1"
                     [ngModel]="config().tolerance"
                     (ngModelChange)="updateTolerance($event)"
-                    style="width: 100%; margin-top: 4px;" />
+                    style="width: 100%; margin-top: 4px;"  aria-label="Removal Sensitivity"/>
                 </div>
 
                 <!-- Edge Feathering -->
@@ -190,7 +190,7 @@ import {
                     step="0.5"
                     [ngModel]="config().featherRadius"
                     (ngModelChange)="updateFeather($event)"
-                    style="width: 100%; margin-top: 4px;" />
+                    style="width: 100%; margin-top: 4px;"  aria-label="Edge Feather / Softness"/>
                 </div>
 
                 <!-- Defringing Halo Removal -->
@@ -206,7 +206,7 @@ import {
                     step="1"
                     [ngModel]="config().defringeRadius"
                     (ngModelChange)="updateDefringe($event)"
-                    style="width: 100%; margin-top: 4px;" />
+                    style="width: 100%; margin-top: 4px;"  aria-label="Halo Defringe Radius"/>
                 </div>
               </div>
             </app-card>
@@ -256,7 +256,7 @@ import {
                       type="color"
                       [ngModel]="config().backdropColor"
                       (ngModelChange)="updateBackdropColor($event)"
-                      style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;" />
+                      style="width: 40px; height: 36px; border: none; border-radius: 4px; cursor: pointer;"  aria-label="Backdrop Color"/>
                     <span style="font-family: monospace; font-size: 0.85rem;">{{ config().backdropColor }}</span>
                   </div>
                 }
@@ -281,7 +281,7 @@ import {
                     max="100"
                     [ngModel]="config().splitPosition"
                     (ngModelChange)="updateSplitPosition($event)"
-                    style="width: 120px;" />
+                    style="width: 120px;"  aria-label="Split"/>
                   <span style="font-size: 0.85rem; font-family: monospace;">{{ config().splitPosition }}%</span>
                 </div>
 

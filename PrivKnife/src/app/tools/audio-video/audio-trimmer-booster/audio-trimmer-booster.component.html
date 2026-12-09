@@ -32,7 +32,7 @@
             class="c-dropzone__input"
             accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.m4r"
             (change)="onFileSelected($event)"
-          />
+           aria-label="Upload audio file"/>
           <div class="c-dropzone__label">
             <span class="c-dropzone__icon">🎵</span>
             <span class="c-dropzone__text">
@@ -96,7 +96,7 @@
             class="c-input--range g--margin-top-2"
             [ngModel]="startTimeSec()"
             (ngModelChange)="updateStartTime($event)"
-          />
+           aria-label="End (s)"/>
           <input
             type="range"
             min="0"
@@ -105,7 +105,7 @@
             class="c-input--range g--margin-top-1"
             [ngModel]="endTimeSec()"
             (ngModelChange)="updateEndTime($event)"
-          />
+           aria-label="Trim end time slider"/>
         </div>
 
         <!-- Volume Booster Slider -->

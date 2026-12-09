@@ -196,7 +196,7 @@ import {
                     step="0.05"
                     [ngModel]="metronomeVolume()"
                     (ngModelChange)="setVolume($event)"
-                    style="width: 80px; accent-color: var(--color-primary);" />
+                    style="width: 80px; accent-color: var(--color-primary);"  aria-label="Vol"/>
                   <span style="font-size: 0.85rem; font-family: monospace; min-width: 35px;">
                     {{ Math.round(metronomeVolume() * 100) }}%
                   </span>

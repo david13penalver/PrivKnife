@@ -57,7 +57,7 @@ import {
             <!-- File Ingestion Card -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">1. Ingest Subtitle File</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">1. Ingest Subtitle File</h2>
                 <app-button
                   variant="outline"
                   size="small"
@@ -86,7 +86,7 @@ import {
             <!-- Time Shift & FPS Offset Controls -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">2. Time Shifting</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">2. Time Shifting</h2>
                 <app-button
                   variant="outline"
                   size="small"
@@ -123,12 +123,12 @@ import {
                     [value]="offsetValue()"
                     (input)="updateOffsetValue(+$any($event.target).value)"
                     class="c-input--number"
-                    placeholder="0" />
+                    placeholder="0" aria-label="Time shift offset"/>
 
                   <select
                     class="c-select"
                     [value]="timeUnit()"
-                    (change)="updateTimeUnit($any($event.target).value)">
+                    (change)="updateTimeUnit($any($event.target).value)" aria-label="Time shift unit">
                     <option value="ms">Milliseconds (ms)</option>
                     <option value="s">Seconds (s)</option>
                     <option value="m">Minutes (min)</option>
@@ -164,7 +164,7 @@ import {
                   class="c-select"
                   style="width: 100%;"
                   [value]="activeFpsPresetId()"
-                  (change)="setFpsPreset($any($event.target).value)">
+                  (change)="setFpsPreset($any($event.target).value)" aria-label="Frame Rate (FPS) Speed Conversion">
                   <option value="none">None (Preserve Original Speed)</option>
                   @for (preset of fpsPresets; track preset.id) {
                     <option [value]="preset.id">{{ preset.name }}</option>
@@ -176,7 +176,7 @@ import {
             <!-- Output Format Card -->
             <app-card class="g--margin-bottom-4">
               <div card-header>
-                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 700;">3. Target Format</h3>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">3. Target Format</h2>
               </div>
 
               <div class="format-toggle-grid g--margin-top-3">
@@ -285,9 +285,9 @@ import {
           <div class="c-modal__backdrop"></div>
           <div class="c-modal__dialog" (click)="$event.stopPropagation()">
             <div class="c-modal__header">
-              <h3 class="c-modal__title">
+              <h2 class="c-modal__title">
                 Subtitle Download Started! 🎉
-              </h3>
+              </h2>
               <button
                 type="button"
                 style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--color-text-muted);"
