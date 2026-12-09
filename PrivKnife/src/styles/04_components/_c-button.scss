@@ -153,6 +153,20 @@
     justify-content: center;
   }
 
+  @media (pointer: coarse), (max-width: 1023px) {
+    min-height: 44px;
+
+    &--small,
+    &--chip {
+      min-height: 44px;
+    }
+
+    &--icon-only {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
   &__spinner {
     position: absolute;
     width: 16px;

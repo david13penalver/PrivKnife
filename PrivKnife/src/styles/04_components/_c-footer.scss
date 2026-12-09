@@ -54,6 +54,13 @@
       display: inline-block;
       padding: fn.spacing(1.5) fn.spacing(1);
 
+      @media (pointer: coarse), (max-width: 1023px) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: fn.spacing(1.5) fn.spacing(2);
+      }
+
       &:hover {
         color: var(--color-primary);
       }

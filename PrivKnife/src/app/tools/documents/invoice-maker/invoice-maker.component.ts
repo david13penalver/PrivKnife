@@ -164,7 +164,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                         [style.background-color]="color.hex"
                         [style.outline]="invoice().themeColor === color.hex ? '2px solid var(--color-primary)' : 'none'"
                         [style.outline-offset]="'2px'"
-                        style="width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); cursor: pointer;"
+                        style="width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); cursor: pointer;"
                         (click)="setThemeColor(color.hex)">
                       </button>
                     }
@@ -306,7 +306,7 @@ const DRAFT_STORAGE_KEY = 'privknife_invoice_draft';
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     (change)="onLogoFileInput($event)"
-                    style="font-size: 0.8125rem;" />
+                    style="font-size: 0.8125rem; min-height: 44px; padding-top: 8px;" />
                 }
               </div>
             </app-card>

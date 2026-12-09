@@ -496,8 +496,8 @@ import {
       background: none;
     }
     .color-picker-input-sm {
-      width: 24px;
-      height: 24px;
+      width: 32px;
+      height: 32px;
       padding: 0;
       border: 1px solid var(--color-border-default);
       border-radius: 4px;
@@ -511,6 +511,11 @@ import {
       border-radius: 8px;
     }
     .delete-point-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      min-height: 32px;
       background: none;
       border: none;
       font-size: 1.25rem;
@@ -518,7 +523,15 @@ import {
       color: var(--color-text-muted);
       cursor: pointer;
       padding: 0 4px;
-      &:hover { color: #ef4444; }
+      border-radius: 6px;
+      &:hover { color: #ef4444; background: var(--color-bg-surface); }
+    }
+    @media (pointer: coarse), (max-width: 1023px) {
+      .color-picker-input-sm,
+      .delete-point-btn {
+        min-width: 44px;
+        min-height: 44px;
+      }
     }
     .point-sliders-grid {
       display: grid;
@@ -534,8 +547,7 @@ import {
     }
     .c-input--range {
       width: 100%;
-      height: 4px;
-      border-radius: 2px;
+      height: 28px;
       accent-color: var(--color-primary);
       cursor: pointer;
     }
