@@ -57,7 +57,7 @@
         {{ 'tools.jsonSqlFormatter.loadSample' | translate }}
       </app-button>
       <label class="c-button c-button--small c-button--outline c-json-sql__file-btn">
-        Open File
+        {{ 'tools.jsonSqlFormatter.openFile' | translate }}
         <input
           type="file"
           class="c-json-sql__hidden-file"
@@ -86,16 +86,16 @@
       <app-card [title]="'tools.jsonSqlFormatter.inputTitle' | translate" class="g--margin-bottom-4">
         <div class="c-json-sql__controls g--margin-bottom-3">
           <div class="c-input__group">
-            <label class="c-input__label" for="indent-select">Indentation</label>
+            <label class="c-input__label" for="indent-select">{{ 'tools.jsonSqlFormatter.indentation' | translate }}</label>
             <select
               id="indent-select"
               class="c-input"
               [ngModel]="indentType()"
               (ngModelChange)="indentType.set($event); format()"
             >
-              <option value="2spaces">2 Spaces</option>
-              <option value="4spaces">4 Spaces</option>
-              <option value="tab">Tab</option>
+              <option value="2spaces">{{ 'tools.jsonSqlFormatter.indent2' | translate }}</option>
+              <option value="4spaces">{{ 'tools.jsonSqlFormatter.indent4' | translate }}</option>
+              <option value="tab">{{ 'tools.jsonSqlFormatter.indentTab' | translate }}</option>
             </select>
           </div>
 
@@ -107,10 +107,10 @@
                   [ngModel]="sortJsonKeys()"
                   (ngModelChange)="sortJsonKeys.set($event); format()"
                 />
-                Sort Keys A→Z
+                {{ 'tools.jsonSqlFormatter.sortKeys' | translate }}
               </label>
               <div class="c-input__group">
-                <label class="c-input__label" for="root-type-input">Root Type / Schema</label>
+                <label class="c-input__label" for="root-type-input">{{ 'tools.jsonSqlFormatter.rootType' | translate }}</label>
                 <input
                   id="root-type-input"
                   type="text"
@@ -122,7 +122,7 @@
             }
             @case ('sql') {
               <div class="c-input__group">
-                <label class="c-input__label" for="sql-dialect">Dialect</label>
+                <label class="c-input__label" for="sql-dialect">{{ 'tools.jsonSqlFormatter.dialect' | translate }}</label>
                 <select
                   id="sql-dialect"
                   class="c-input"
@@ -134,20 +134,20 @@
                   <option value="sqlite">SQLite</option>
                   <option value="tsql">T-SQL (SQL Server)</option>
                   <option value="bigquery">BigQuery</option>
-                  <option value="sql">Standard SQL</option>
+                  <option value="sql">{{ 'tools.jsonSqlFormatter.standardSql' | translate }}</option>
                 </select>
               </div>
               <div class="c-input__group">
-                <label class="c-input__label" for="sql-case">Keyword Case</label>
+                <label class="c-input__label" for="sql-case">{{ 'tools.jsonSqlFormatter.keywordCase' | translate }}</label>
                 <select
                   id="sql-case"
                   class="c-input"
                   [ngModel]="sqlKeywordCase()"
                   (ngModelChange)="sqlKeywordCase.set($event); format()"
                 >
-                  <option value="upper">UPPERCASE</option>
-                  <option value="lower">lowercase</option>
-                  <option value="preserve">Preserve</option>
+                  <option value="upper">{{ 'tools.jsonSqlFormatter.caseUpper' | translate }}</option>
+                  <option value="lower">{{ 'tools.jsonSqlFormatter.caseLower' | translate }}</option>
+                  <option value="preserve">{{ 'tools.jsonSqlFormatter.casePreserve' | translate }}</option>
                 </select>
               </div>
               <label class="c-json-sql__check">
@@ -156,20 +156,20 @@
                   [ngModel]="sqlMinify()"
                   (ngModelChange)="sqlMinify.set($event); format()"
                 />
-                Minify SQL
+                {{ 'tools.jsonSqlFormatter.minifySql' | translate }}
               </label>
             }
             @case ('yaml') {
               <div class="c-input__group">
-                <label class="c-input__label" for="yaml-out">YAML Export Mode</label>
+                <label class="c-input__label" for="yaml-out">{{ 'tools.jsonSqlFormatter.yamlMode' | translate }}</label>
                 <select
                   id="yaml-out"
                   class="c-input"
                   [ngModel]="yamlOutputMode()"
                   (ngModelChange)="yamlOutputMode.set($event); format()"
                 >
-                  <option value="yaml">Formatted YAML</option>
-                  <option value="json">Convert YAML → JSON</option>
+                  <option value="yaml">{{ 'tools.jsonSqlFormatter.yamlFormatted' | translate }}</option>
+                  <option value="json">{{ 'tools.jsonSqlFormatter.yamlToJson' | translate }}</option>
                 </select>
               </div>
             }
@@ -179,8 +179,8 @@
         <textarea
           class="c-input c-json-sql__editor"
           rows="16"
-          aria-label="Raw JSON, SQL, or YAML input"
-          placeholder="Paste raw JSON, SQL, or YAML payload here — processed 100% locally..."
+          [attr.aria-label]="'tools.jsonSqlFormatter.inputAria' | translate"
+          [placeholder]="'tools.jsonSqlFormatter.inputPlaceholder' | translate"
           [ngModel]="inputText()"
           (ngModelChange)="updateInput($event)"
         ></textarea>
@@ -205,23 +205,23 @@
                       : view === 'yaml'
                         ? 'YAML'
                         : view === 'tree'
-                          ? 'Tree'
+                          ? ('tools.jsonSqlFormatter.viewTree' | translate)
                           : view === 'minified'
-                            ? 'Minify'
-                            : 'Formatted'
+                            ? ('tools.jsonSqlFormatter.minifyBtn' | translate)
+                            : ('tools.jsonSqlFormatter.viewFormatted' | translate)
                 }}
               </button>
             }
           </div>
 
           <div class="c-json-sql__jsonpath g--margin-bottom-3">
-            <label class="c-input__label" for="jsonpath-input">JSONPath Filter</label>
+            <label class="c-input__label" for="jsonpath-input">{{ 'tools.jsonSqlFormatter.jsonPathFilter' | translate }}</label>
             <div class="c-json-sql__row">
               <input
                 id="jsonpath-input"
                 type="text"
                 class="c-input c-json-sql__path-input"
-                placeholder="e.g., $.users[*].email or $..id"
+                [placeholder]="'tools.jsonSqlFormatter.jsonPathPlaceholder' | translate"
                 [ngModel]="jsonPathQuery()"
                 (ngModelChange)="updateJsonPath($event)"
               />
@@ -234,9 +234,9 @@
             <div class="c-json-sql__alert c-json-sql__alert--error g--margin-bottom-3" role="alert">
               <div>
                 <strong>
-                  Syntax Error
+                  {{ 'tools.jsonSqlFormatter.syntaxError' | translate }}
                   @if (res.diagnostic.line) {
-                    at Line {{ res.diagnostic.line }}, Column {{ res.diagnostic.column || 1 }}
+                    {{ 'tools.jsonSqlFormatter.atLocation' | translate:{ line: res.diagnostic.line, col: (res.diagnostic.column || 1) } }}
                   }
                 </strong>
                 <div>{{ res.diagnostic.message }}</div>
@@ -247,10 +247,10 @@
             </div>
           } @else {
             <div class="c-json-sql__stats g--margin-bottom-3">
-              <span class="c-badge c-badge--success">Valid {{ language().toUpperCase() }}</span>
-              <span class="c-badge">In: {{ formattedInputBytes() }}</span>
-              <span class="c-badge">Out: {{ formattedOutputBytes() }}</span>
-              <span class="c-badge">{{ res.stats.lineCount }} lines • {{ res.stats.durationMs }} ms</span>
+              <span class="c-badge c-badge--success">{{ 'tools.jsonSqlFormatter.validBadge' | translate:{ lang: language().toUpperCase() } }}</span>
+              <span class="c-badge">{{ 'tools.jsonSqlFormatter.inBytes' | translate:{ val: formattedInputBytes() } }}</span>
+              <span class="c-badge">{{ 'tools.jsonSqlFormatter.outBytes' | translate:{ val: formattedOutputBytes() } }}</span>
+              <span class="c-badge">{{ 'tools.jsonSqlFormatter.statsLine' | translate:{ lines: res.stats.lineCount, ms: res.stats.durationMs } }}</span>
             </div>
 
             <div class="c-json-sql__actions g--margin-bottom-3">
@@ -258,7 +258,7 @@
                 {{ 'tools.jsonSqlFormatter.downloadBtn' | translate }}
               </app-button>
               <app-button variant="secondary" size="small" [disabled]="!hasValidOutput()" (clicked)="copyOutput()">
-                {{ copiedOutput() ? 'Copied!' : ('tools.jsonSqlFormatter.copyBtn' | translate) }}
+                {{ copiedOutput() ? ('common.copied' | translate) : ('tools.jsonSqlFormatter.copyBtn' | translate) }}
               </app-button>
             </div>
 
@@ -292,7 +292,7 @@
                         class="c-button c-button--small c-button--outline"
                         (click)="showMoreArrayItems(row.path)"
                       >
-                        Show next 100 items ({{ row.renderedArrayLimit }}/{{ row.totalArrayItems }})
+                        {{ 'tools.jsonSqlFormatter.showNextItems' | translate:{ shown: row.renderedArrayLimit ?? 0, total: row.totalArrayItems ?? 0 } }}
                       </button>
                     }
                   </div>
@@ -303,14 +303,14 @@
                 class="c-input c-json-sql__editor"
                 rows="16"
                 readonly
-                aria-label="Formatted output"
+                [attr.aria-label]="'tools.jsonSqlFormatter.outputAria' | translate"
                 [value]="res.outputText"
               ></textarea>
             }
           }
         } @else {
           <p class="c-json-sql__meta">
-            Paste JSON, SQL, or YAML (or click Sample) to validate, inspect schemas, filter via JSONPath, or generate TypeScript &amp; Zod types offline.
+            {{ 'tools.jsonSqlFormatter.emptyHint' | translate }}
           </p>
         }
       </app-card>

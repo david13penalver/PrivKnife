@@ -275,8 +275,8 @@ describe('I18nService', () => {
     // English assertions
     await service.loadEnglishTools();
     await service.setLanguage('en');
-    expect(service.t('home.ribbonTools')).toContain('59+');
-    expect(service.t('home.searchPlaceholder')).toContain('59+');
+    expect(service.t('home.ribbonTools')).toContain('90+');
+    expect(service.t('home.searchPlaceholder')).toContain('90+');
 
     for (const key of BATCH_2_TOOL_KEYS) {
       const name = service.t(`tools.${key}.name`);
@@ -290,8 +290,8 @@ describe('I18nService', () => {
 
     // Spanish assertions
     await service.setLanguage('es');
-    expect(service.t('home.ribbonTools')).toContain('59+');
-    expect(service.t('home.searchPlaceholder')).toContain('59+');
+    expect(service.t('home.ribbonTools')).toContain('90+');
+    expect(service.t('home.searchPlaceholder')).toContain('90+');
 
     for (const key of BATCH_2_TOOL_KEYS) {
       const name = service.t(`tools.${key}.name`);
@@ -309,8 +309,8 @@ describe('I18nService', () => {
 
     for (const lang of otherLocales) {
       await service.setLanguage(lang);
-      expect(service.t('home.ribbonTools')).toMatch(/59\+/);
-      expect(service.t('home.searchPlaceholder')).toMatch(/59\+/);
+      expect(service.t('home.ribbonTools')).toMatch(/90\+/);
+      expect(service.t('home.searchPlaceholder')).toMatch(/90\+/);
 
       for (const key of BATCH_2_TOOL_KEYS) {
         const name = service.t(`tools.${key}.name`);

@@ -47,6 +47,7 @@ export const enToolLoaders = {
   jwtDebuggerStudio: () => import('./en-tools/jwtDebuggerStudio'),
   encoderDecoderWorkbench: () => import('./en-tools/encoderDecoderWorkbench'),
   cronExpressionStudio: () => import('./en-tools/cronExpressionStudio'),
+  emailSignature: () => import('./en-tools/emailSignature'),
   timestampTimezoneConverter: () => import('./en-tools/timestampTimezoneConverter'),
   passwordPassphraseGenerator: () => import('./en-tools/passwordPassphraseGenerator'),
   caseUnicodeTextStudio: () => import('./en-tools/caseUnicodeTextStudio'),

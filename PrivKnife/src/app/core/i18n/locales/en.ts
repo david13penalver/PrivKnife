@@ -3,6 +3,7 @@ import type { enToolLoaders } from './en-tool-loaders';
 
 export const en = {
   common: {
+    interactiveViewport: 'Interactive 3D Viewport',
     pdfWorkerUnavailable: "PDF processing could not start or complete. Try processing again.",
     brandName: 'PrivKnife',
     tagline: 'Private In-Browser Toolkit',

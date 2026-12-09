@@ -55,7 +55,7 @@ import {
 
       <!-- Presets Strip -->
       <div class="preset-strip g--margin-bottom-4">
-        <span class="preset-label">Artisan Presets:</span>
+        <span class="preset-label">{{ 'tools.petIdTagGenerator.presetsLabel' | translate }}</span>
         <div class="preset-buttons">
           @for (preset of presets; track preset.id) {
             <button
@@ -79,7 +79,7 @@ import {
           [class.mode-tab--active]="tagFormat() === 'hanging_charm'"
           (click)="setTagFormat('hanging_charm')"
         >
-          🏷️ Hanging Charm Tag
+          {{ 'tools.petIdTagGenerator.hangingTab' | translate }}
         </button>
         <button
           type="button"
@@ -87,7 +87,7 @@ import {
           [class.mode-tab--active]="tagFormat() === 'collar_slide_on'"
           (click)="setTagFormat('collar_slide_on')"
         >
-          🦮 Silent Collar Slide-On
+          {{ 'tools.petIdTagGenerator.slideTab' | translate }}
         </button>
       </div>
 
@@ -97,12 +97,12 @@ import {
         <div class="l-columns__area">
           <app-card>
             <div class="c-card__header">
-              <h2 class="c-card__title">{{ 'tools.petIdTagGenerator.infoTitle' | translate }}</h2>
+              <h2 class="c-card__title">{{ 'tools.petIdTagGenerator.shapeTitle' | translate }}</h2>
             </div>
             <div class="c-card__body">
               @if (tagFormat() === 'hanging_charm') {
                 <div class="control-group">
-                  <label class="c-input__label">Charm Shape</label>
+                  <label class="c-input__label">{{ 'tools.petIdTagGenerator.charmShapeLabel' | translate }}</label>
                   <div class="btn-grid-5">
                     <button
                       type="button"
@@ -111,7 +111,7 @@ import {
                       [class.c-button--outline]="charmShape() !== 'bone'"
                       (click)="setCharmShape('bone')"
                     >
-                      🦴 Bone
+                      {{ 'tools.petIdTagGenerator.shapeBone' | translate }}
                     </button>
                     <button
                       type="button"
@@ -120,7 +120,7 @@ import {
                       [class.c-button--outline]="charmShape() !== 'circle'"
                       (click)="setCharmShape('circle')"
                     >
-                      ⚪ Coin
+                      {{ 'tools.petIdTagGenerator.shapeCircle' | translate }}
                     </button>
                     <button
                       type="button"
@@ -129,7 +129,7 @@ import {
                       [class.c-button--outline]="charmShape() !== 'heart'"
                       (click)="setCharmShape('heart')"
                     >
-                      ❤️ Heart
+                      {{ 'tools.petIdTagGenerator.shapeHeart' | translate }}
                     </button>
                     <button
                       type="button"
@@ -138,7 +138,7 @@ import {
                       [class.c-button--outline]="charmShape() !== 'shield'"
                       (click)="setCharmShape('shield')"
                     >
-                      🛡️ Shield
+                      {{ 'tools.petIdTagGenerator.shapeShield' | translate }}
                     </button>
                     <button
                       type="button"
@@ -147,14 +147,14 @@ import {
                       [class.c-button--outline]="charmShape() !== 'hexagon'"
                       (click)="setCharmShape('hexagon')"
                     >
-                      ⬡ Hexagon
+                      {{ 'tools.petIdTagGenerator.shapeHexagon' | translate }}
                     </button>
                   </div>
                 </div>
 
                 <div class="grid-2-col">
                   <div class="control-group">
-                    <label class="c-input__label" for="tagWidth">Width: {{ tagWidthMm() }} mm</label>
+                    <label class="c-input__label" for="tagWidth">{{ 'tools.petIdTagGenerator.widthLabel' | translate:{ val: tagWidthMm() } }}</label>
                     <input
                       id="tagWidth"
                       type="range"
@@ -167,7 +167,7 @@ import {
                     />
                   </div>
                   <div class="control-group">
-                    <label class="c-input__label" for="tagHeight">Height: {{ tagHeightMm() }} mm</label>
+                    <label class="c-input__label" for="tagHeight">{{ 'tools.petIdTagGenerator.heightLabel' | translate:{ val: tagHeightMm() } }}</label>
                     <input
                       id="tagHeight"
                       type="range"
@@ -183,7 +183,7 @@ import {
 
                 <div class="grid-2-col">
                   <div class="control-group">
-                    <label class="c-input__label" for="tagThickness">Base Thickness: {{ tagThicknessMm() }} mm</label>
+                    <label class="c-input__label" for="tagThickness">{{ 'tools.petIdTagGenerator.thicknessLabel' | translate:{ val: tagThicknessMm() } }}</label>
                     <input
                       id="tagThickness"
                       type="range"
@@ -196,7 +196,7 @@ import {
                     />
                   </div>
                   <div class="control-group">
-                    <label class="c-input__label" for="holeDiameter">Split-Ring Eyelet: Ø {{ holeDiameterMm() }} mm</label>
+                    <label class="c-input__label" for="holeDiameter">{{ 'tools.petIdTagGenerator.eyeletLabel' | translate:{ val: holeDiameterMm() } }}</label>
                     <input
                       id="holeDiameter"
                       type="range"
@@ -211,7 +211,7 @@ import {
                 </div>
 
                 <div class="control-group">
-                  <label class="c-input__label">Engraving Side</label>
+                  <label class="c-input__label">{{ 'tools.petIdTagGenerator.engravingSideLabel' | translate }}</label>
                   <label class="checkbox-label">
                     <input
                       id="dualSided"
@@ -220,12 +220,12 @@ import {
                       [checked]="dualSided()"
                       (change)="dualSided.set(!dualSided()); updatePreviewMesh()"
                     />
-                    Dual-Sided (Back-Face Contact Text)
+                    {{ 'tools.petIdTagGenerator.dualSidedLabel' | translate }}
                   </label>
                 </div>
               } @else {
                 <div class="control-group">
-                  <label class="c-input__label">Collar Strap Width</label>
+                  <label class="c-input__label">{{ 'tools.petIdTagGenerator.collarWidthLabel' | translate }}</label>
                   <div class="btn-grid-4">
                     <button
                       type="button"
@@ -268,7 +268,7 @@ import {
 
                 <div class="grid-2-col">
                   <div class="control-group">
-                    <label class="c-input__label" for="slideTagWidth">Band Width: {{ tagWidthMm() }} mm</label>
+                    <label class="c-input__label" for="slideTagWidth">{{ 'tools.petIdTagGenerator.bandWidthLabel' | translate:{ val: tagWidthMm() } }}</label>
                     <input
                       id="slideTagWidth"
                       type="range"
@@ -281,7 +281,7 @@ import {
                     />
                   </div>
                   <div class="control-group">
-                    <label class="c-input__label" for="slideTagHeight">Band Height: {{ tagHeightMm() }} mm</label>
+                    <label class="c-input__label" for="slideTagHeight">{{ 'tools.petIdTagGenerator.bandHeightLabel' | translate:{ val: tagHeightMm() } }}</label>
                     <input
                       id="slideTagHeight"
                       type="range"
@@ -297,7 +297,7 @@ import {
 
                 <div class="grid-2-col">
                   <div class="control-group">
-                    <label class="c-input__label" for="slideSlotWidth">Strap Slot Thickness: {{ slotWidthMm() }} mm</label>
+                    <label class="c-input__label" for="slideSlotWidth">{{ 'tools.petIdTagGenerator.slotThicknessLabel' | translate:{ val: slotWidthMm() } }}</label>
                     <input
                       id="slideSlotWidth"
                       type="range"
@@ -310,14 +310,14 @@ import {
                     />
                   </div>
                   <div class="control-group">
-                    <label class="c-input__label">Ergonomic Fit</label>
+                    <label class="c-input__label">{{ 'tools.petIdTagGenerator.ergonomicFitLabel' | translate }}</label>
                     <label class="checkbox-label">
                       <input
                         type="checkbox"
                         [checked]="curvedBand()"
                         (change)="curvedBand.set(!curvedBand()); updatePreviewMesh()"
                       />
-                      Curved Neck Band
+                      {{ 'tools.petIdTagGenerator.curvedBandLabel' | translate }}
                     </label>
                   </div>
                 </div>
@@ -328,11 +328,11 @@ import {
           <!-- Identification & Text -->
           <app-card class="g--margin-top-4">
             <div class="c-card__header">
-              <h2 class="c-card__title">{{ 'tools.petIdTagGenerator.mountTitle' | translate }}</h2>
+              <h2 class="c-card__title">{{ 'tools.petIdTagGenerator.infoTitle' | translate }}</h2>
             </div>
             <div class="c-card__body">
               <div class="control-group">
-                <label class="c-input__label" for="petName">Pet Name (Line 1)</label>
+                <label class="c-input__label" for="petName">{{ 'tools.petIdTagGenerator.petNameLabel' | translate }}</label>
                 <input
                   id="petName"
                   type="text"
@@ -346,7 +346,7 @@ import {
 
               <div class="grid-2-col">
                 <div class="control-group">
-                  <label class="c-input__label" for="primaryPhone">Owner Phone (Line 2)</label>
+                  <label class="c-input__label" for="primaryPhone">{{ 'tools.petIdTagGenerator.primaryPhoneLabel' | translate }}</label>
                   <input
                     id="primaryPhone"
                     type="text"
@@ -358,7 +358,7 @@ import {
                   />
                 </div>
                 <div class="control-group">
-                  <label class="c-input__label" for="secondaryPhone">Alert / Second Phone (Line 3)</label>
+                  <label class="c-input__label" for="secondaryPhone">{{ 'tools.petIdTagGenerator.secondaryPhoneLabel' | translate }}</label>
                   <input
                     id="secondaryPhone"
                     type="text"
@@ -373,7 +373,7 @@ import {
 
               <div class="control-group">
                 <label class="c-input__label" for="raisedHeight">
-                  Tactile Text Emboss Height: {{ raisedTextHeightMm() }} mm
+                  {{ 'tools.petIdTagGenerator.embossHeightLabel' | translate:{ val: raisedTextHeightMm() } }}
                 </label>
                 <input
                   id="raisedHeight"
@@ -385,7 +385,7 @@ import {
                   [ngModel]="raisedTextHeightMm()"
                   (ngModelChange)="raisedTextHeightMm.set($event); updatePreviewMesh()"
                 />
-                <span class="input-hint">At 0.16mm layer height, 1.0mm equals 6 distinct multi-color top layers.</span>
+                <span class="input-hint">{{ 'tools.petIdTagGenerator.embossHint' | translate }}</span>
               </div>
             </div>
           </app-card>
@@ -393,7 +393,7 @@ import {
           <!-- Emergency Icon -->
           <app-card class="g--margin-top-4">
             <div class="c-card__header">
-              <h2 class="c-card__title">3. Medical Alert & Motif Icon</h2>
+              <h2 class="c-card__title">{{ 'tools.petIdTagGenerator.iconTitle' | translate }}</h2>
             </div>
             <div class="c-card__body">
               <div class="btn-grid-5">
@@ -404,7 +404,7 @@ import {
                   [class.c-button--outline]="emergencyIcon() !== 'paw'"
                   (click)="setEmergencyIcon('paw')"
                 >
-                  🐾 Paw
+                  {{ 'tools.petIdTagGenerator.iconPaw' | translate }}
                 </button>
                 <button
                   type="button"
@@ -413,7 +413,7 @@ import {
                   [class.c-button--outline]="emergencyIcon() !== 'heart'"
                   (click)="setEmergencyIcon('heart')"
                 >
-                  ❤️ Heart
+                  {{ 'tools.petIdTagGenerator.iconHeart' | translate }}
                 </button>
                 <button
                   type="button"
@@ -422,7 +422,7 @@ import {
                   [class.c-button--outline]="emergencyIcon() !== 'medical_cross'"
                   (click)="setEmergencyIcon('medical_cross')"
                 >
-                  ⚕️ Medical
+                  {{ 'tools.petIdTagGenerator.iconMedical' | translate }}
                 </button>
                 <button
                   type="button"
@@ -431,7 +431,7 @@ import {
                   [class.c-button--outline]="emergencyIcon() !== 'microchip'"
                   (click)="setEmergencyIcon('microchip')"
                 >
-                  💾 Chipped
+                  {{ 'tools.petIdTagGenerator.iconChipped' | translate }}
                 </button>
                 <button
                   type="button"
@@ -440,7 +440,7 @@ import {
                   [class.c-button--outline]="emergencyIcon() !== 'none'"
                   (click)="setEmergencyIcon('none')"
                 >
-                  🚫 None
+                  {{ 'tools.petIdTagGenerator.iconNone' | translate }}
                 </button>
               </div>
             </div>
@@ -483,9 +483,9 @@ import {
                   class="c-button c-button--small c-button--outline"
                   (click)="resetCameraView()"
                 >
-                  🎯 Reset Camera
+                  {{ 'tools.petIdTagGenerator.resetCamera' | translate }}
                 </button>
-                <span class="drag-hint">Left-drag to rotate • Scroll to zoom</span>
+                <span class="drag-hint">{{ 'tools.petIdTagGenerator.dragHint' | translate }}</span>
               </div>
             </div>
           </app-card>
@@ -493,7 +493,7 @@ import {
           @if (currentMetrics(); as metrics) {
             <app-card class="g--margin-top-4">
               <div class="c-card__header">
-                <h2 class="c-card__title">Manufacturing & Pet Safety Specs</h2>
+                <h2 class="c-card__title">{{ 'tools.petIdTagGenerator.specsTitle' | translate }}</h2>
               </div>
               <div class="c-card__body">
                 <div class="metrics-panel">
@@ -502,7 +502,7 @@ import {
                     <span class="metric-value">{{ metrics.widthMm }}×{{ metrics.heightMm }} mm</span>
                   </div>
                   <div class="metric-item">
-                    <span class="metric-label">Base Plate</span>
+                    <span class="metric-label">{{ 'tools.petIdTagGenerator.basePlate' | translate }}</span>
                     <span class="metric-value">{{ metrics.thicknessMm }} mm</span>
                   </div>
                   <div class="metric-item">
@@ -510,21 +510,21 @@ import {
                     <span class="metric-value">~{{ metrics.estimatedGrams.toFixed(1) }} g</span>
                   </div>
                   <div class="metric-item">
-                    <span class="metric-label">Print Time</span>
+                    <span class="metric-label">{{ 'tools.petIdTagGenerator.printTime' | translate }}</span>
                     <span class="metric-value">~{{ (metrics.estimatedPrintTimeHours * 60).toFixed(0) }} min</span>
                   </div>
                   <div class="metric-item">
-                    <span class="metric-label">Mesh Faces</span>
-                    <span class="metric-value">{{ metrics.totalTriangles.toLocaleString() }} tris</span>
+                    <span class="metric-label">{{ 'tools.petIdTagGenerator.meshFaces' | translate }}</span>
+                    <span class="metric-value">{{ metrics.totalTriangles.toLocaleString() }} {{ 'tools.petIdTagGenerator.trisUnit' | translate }}</span>
                   </div>
                   <div class="metric-item">
-                    <span class="metric-label">Multi-Color Objects</span>
-                    <span class="metric-value">2–3 Bodies</span>
+                    <span class="metric-label">{{ 'tools.petIdTagGenerator.multiColorObjects' | translate }}</span>
+                    <span class="metric-value">{{ 'tools.petIdTagGenerator.bodiesValue' | translate }}</span>
                   </div>
                 </div>
 
                 <div class="safety-box g--margin-top-4">
-                  <h3 class="safety-title">🐕 Pet Safety & Slicing Notes</h3>
+                  <h3 class="safety-title">{{ 'tools.petIdTagGenerator.safetyTitle' | translate }}</h3>
                   <ul class="safety-list">
                     @for (tip of metrics.petSafetyTips; track tip) {
                       <li>{{ tip }}</li>
@@ -538,7 +538,7 @@ import {
           <!-- Export Deliverables -->
           <app-card class="g--margin-top-4">
             <div class="c-card__header">
-              <h2 class="c-card__title">Export Deliverables</h2>
+              <h2 class="c-card__title">{{ 'tools.petIdTagGenerator.exportTitle' | translate }}</h2>
             </div>
             <div class="c-card__body">
               <div class="export-buttons-grid">
@@ -548,7 +548,7 @@ import {
                   [disabled]="isGenerating()"
                   (click)="downloadFormat('3mf_multicolor')"
                 >
-                  🌈 Download Dual-Color 3MF
+                  {{ 'tools.petIdTagGenerator.download3mf' | translate }}
                 </button>
                 <button
                   type="button"
@@ -556,11 +556,11 @@ import {
                   [disabled]="isGenerating()"
                   (click)="downloadFormat('stl_unified')"
                 >
-                  📦 Download Unified STL
+                  {{ 'tools.petIdTagGenerator.downloadStl' | translate }}
                 </button>
               </div>
               <span class="input-hint g--margin-top-2">
-                100% processed client-side. Zero telemetry or server exfiltration.
+                {{ 'tools.petIdTagGenerator.clientNote' | translate }}
               </span>
             </div>
           </app-card>

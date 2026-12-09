@@ -22,6 +22,7 @@ describe('JsonSqlFormatterComponent (Seam 3: 3-Mode Studio, Tree Pagination, Val
     }).compileComponents();
 
     i18nService = TestBed.inject(I18nService);
+    await i18nService.loadEnglishTools('jsonSqlFormatter');
     await i18nService.setLanguage('en');
 
     fixture = TestBed.createComponent(JsonSqlFormatterComponent);

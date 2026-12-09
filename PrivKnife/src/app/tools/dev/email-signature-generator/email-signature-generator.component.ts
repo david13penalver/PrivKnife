@@ -68,10 +68,10 @@ import {
             <!-- Preset & Template Bar -->
             <app-card class="g--margin-bottom-4">
               <div card-header class="c-card__header-flex">
-                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">Template Presets</h2>
+                <h2 style="margin: 0; font-size: 1.125rem; font-weight: 700;">{{ 'tools.emailSignature.presetsTitle' | translate }}</h2>
                 <div class="g--flex-center" style="gap: 8px;">
                   <app-button variant="outline" size="small" (clicked)="resetToDefaults()">
-                    🔄 Reset
+                    {{ 'tools.emailSignature.resetBtn' | translate }}
                   </app-button>
                 </div>
               </div>
@@ -84,8 +84,8 @@ import {
                   [class.template-card--active]="config().style.template === 'modern'"
                   (click)="selectTemplate('modern')">
                   <div class="template-card__icon">🎨</div>
-                  <div class="template-card__name">Modern</div>
-                  <div class="template-card__desc">Color bar &amp; avatar</div>
+                  <div class="template-card__name">{{ 'tools.emailSignature.tplModern' | translate }}</div>
+                  <div class="template-card__desc">{{ 'tools.emailSignature.tplModernDesc' | translate }}</div>
                 </button>
                 <button
                   type="button"
@@ -93,8 +93,8 @@ import {
                   [class.template-card--active]="config().style.template === 'compact'"
                   (click)="selectTemplate('compact')">
                   <div class="template-card__icon">⚡</div>
-                  <div class="template-card__name">Compact</div>
-                  <div class="template-card__desc">One-line reply style</div>
+                  <div class="template-card__name">{{ 'tools.emailSignature.tplCompact' | translate }}</div>
+                  <div class="template-card__desc">{{ 'tools.emailSignature.tplCompactDesc' | translate }}</div>
                 </button>
                 <button
                   type="button"
@@ -102,8 +102,8 @@ import {
                   [class.template-card--active]="config().style.template === 'corporate'"
                   (click)="selectTemplate('corporate')">
                   <div class="template-card__icon">🏢</div>
-                  <div class="template-card__name">Corporate</div>
-                  <div class="template-card__desc">Logo &amp; disclaimer</div>
+                  <div class="template-card__name">{{ 'tools.emailSignature.tplCorporate' | translate }}</div>
+                  <div class="template-card__desc">{{ 'tools.emailSignature.tplCorporateDesc' | translate }}</div>
                 </button>
                 <button
                   type="button"
@@ -111,8 +111,8 @@ import {
                   [class.template-card--active]="config().style.template === 'minimal'"
                   (click)="selectTemplate('minimal')">
                   <div class="template-card__icon">✨</div>
-                  <div class="template-card__name">Minimal</div>
-                  <div class="template-card__desc">Clean typography</div>
+                  <div class="template-card__name">{{ 'tools.emailSignature.tplMinimal' | translate }}</div>
+                  <div class="template-card__desc">{{ 'tools.emailSignature.tplMinimalDesc' | translate }}</div>
                 </button>
                 <button
                   type="button"
@@ -120,19 +120,19 @@ import {
                   [class.template-card--active]="config().style.template === 'two-column'"
                   (click)="selectTemplate('two-column')">
                   <div class="template-card__icon">📑</div>
-                  <div class="template-card__name">Two-Column</div>
-                  <div class="template-card__desc">Side-by-side layout</div>
+                  <div class="template-card__name">{{ 'tools.emailSignature.tplTwoCol' | translate }}</div>
+                  <div class="template-card__desc">{{ 'tools.emailSignature.tplTwoColDesc' | translate }}</div>
                 </button>
               </div>
 
               <!-- Sample Demo Loaders -->
               <div class="g--margin-top-3 g--flex-center" style="gap: 6px; flex-wrap: wrap;">
-                <span style="font-size: 0.8125rem; color: var(--color-text-muted); font-weight: 600;">Load Sample:</span>
-                <button type="button" class="c-button--chip" (click)="loadPreset('default')">Engineer</button>
-                <button type="button" class="c-button--chip" (click)="loadPreset('corporate')">Executive</button>
-                <button type="button" class="c-button--chip" (click)="loadPreset('compact')">Designer</button>
-                <button type="button" class="c-button--chip" (click)="loadPreset('minimal')">Journalist</button>
-                <button type="button" class="c-button--chip" (click)="loadPreset('two-column')">VP Tech</button>
+                <span style="font-size: 0.8125rem; color: var(--color-text-muted); font-weight: 600;">{{ 'tools.emailSignature.loadSample' | translate }}</span>
+                <button type="button" class="c-button--chip" (click)="loadPreset('default')">{{ 'tools.emailSignature.sampleDefault' | translate }}</button>
+                <button type="button" class="c-button--chip" (click)="loadPreset('corporate')">{{ 'tools.emailSignature.sampleCorporate' | translate }}</button>
+                <button type="button" class="c-button--chip" (click)="loadPreset('compact')">{{ 'tools.emailSignature.sampleCompact' | translate }}</button>
+                <button type="button" class="c-button--chip" (click)="loadPreset('minimal')">{{ 'tools.emailSignature.sampleMinimal' | translate }}</button>
+                <button type="button" class="c-button--chip" (click)="loadPreset('two-column')">{{ 'tools.emailSignature.sampleTwoCol' | translate }}</button>
               </div>
             </app-card>
 
@@ -145,35 +145,35 @@ import {
                     class="tab-nav__item"
                     [class.tab-nav__item--active]="activeSection() === 'personal'"
                     (click)="activeSection.set('personal')">
-                    Personal
+                    {{ 'tools.emailSignature.tabPersonal' | translate }}
                   </button>
                   <button
                     type="button"
                     class="tab-nav__item"
                     [class.tab-nav__item--active]="activeSection() === 'contact'"
                     (click)="activeSection.set('contact')">
-                    Contact
+                    {{ 'tools.emailSignature.tabContact' | translate }}
                   </button>
                   <button
                     type="button"
                     class="tab-nav__item"
                     [class.tab-nav__item--active]="activeSection() === 'social'"
                     (click)="activeSection.set('social')">
-                    Social
+                    {{ 'tools.emailSignature.tabSocial' | translate }}
                   </button>
                   <button
                     type="button"
                     class="tab-nav__item"
                     [class.tab-nav__item--active]="activeSection() === 'images'"
                     (click)="activeSection.set('images')">
-                    Images
+                    {{ 'tools.emailSignature.tabImages' | translate }}
                   </button>
                   <button
                     type="button"
                     class="tab-nav__item"
                     [class.tab-nav__item--active]="activeSection() === 'style'"
                     (click)="activeSection.set('style')">
-                    Style
+                    {{ 'tools.emailSignature.tabStyle' | translate }}
                   </button>
                 </div>
               </div>
@@ -182,42 +182,46 @@ import {
               @if (activeSection() === 'personal') {
                 <div class="section-content g--margin-top-3">
                   <div class="form-group g--margin-bottom-3">
-                    <label class="form-label">Full Name *</label>
+                    <label class="form-label">{{ 'tools.emailSignature.fullName' | translate }}</label>
                     <input
                       type="text"
                       class="c-input--text"
                       [value]="config().personal.fullName"
                       (input)="updatePersonalInfo({ fullName: $any($event.target).value })"
-                      placeholder="e.g. Alex Morgan"  aria-label="Full Name"/>
+                      [placeholder]="'tools.emailSignature.fullNamePlaceholder' | translate"
+                      [attr.aria-label]="'tools.emailSignature.fullNameAria' | translate"/>
                   </div>
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
-                      <label class="form-label">Job Title *</label>
+                      <label class="form-label">{{ 'tools.emailSignature.jobTitle' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().personal.jobTitle"
                         (input)="updatePersonalInfo({ jobTitle: $any($event.target).value })"
-                        placeholder="e.g. Senior Software Engineer"  aria-label="Job Title"/>
+                        [placeholder]="'tools.emailSignature.jobTitlePlaceholder' | translate"
+                        [attr.aria-label]="'tools.emailSignature.jobTitleAria' | translate"/>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Department</label>
+                      <label class="form-label">{{ 'tools.emailSignature.department' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().personal.department"
                         (input)="updatePersonalInfo({ department: $any($event.target).value })"
-                        placeholder="e.g. Platform Engineering"  aria-label="Department"/>
+                        [placeholder]="'tools.emailSignature.departmentPlaceholder' | translate"
+                        [attr.aria-label]="'tools.emailSignature.department' | translate"/>
                     </div>
                   </div>
                   <div class="form-group">
-                    <label class="form-label">Company Name</label>
+                    <label class="form-label">{{ 'tools.emailSignature.companyName' | translate }}</label>
                     <input
                       type="text"
                       class="c-input--text"
                       [value]="config().personal.company"
                       (input)="updatePersonalInfo({ company: $any($event.target).value })"
-                      placeholder="e.g. Apex Cloud Solutions"  aria-label="Company Name"/>
+                      [placeholder]="'tools.emailSignature.companyPlaceholder' | translate"
+                      [attr.aria-label]="'tools.emailSignature.companyName' | translate"/>
                   </div>
                 </div>
               }
@@ -227,52 +231,57 @@ import {
                 <div class="section-content g--margin-top-3">
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
-                      <label class="form-label">Email Address *</label>
+                      <label class="form-label">{{ 'tools.emailSignature.email' | translate }}</label>
                       <input
                         type="email"
                         class="c-input--text"
                         [value]="config().contact.email"
                         (input)="updateContactInfo({ email: $any($event.target).value })"
-                        placeholder="e.g. alex@apexcloud.io"  aria-label="Email Address"/>
+                        [placeholder]="'tools.emailSignature.emailPlaceholder' | translate"
+                        [attr.aria-label]="'tools.emailSignature.emailAria' | translate"/>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Website</label>
+                      <label class="form-label">{{ 'tools.emailSignature.website' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().contact.website"
                         (input)="updateContactInfo({ website: $any($event.target).value })"
-                        placeholder="e.g. https://apexcloud.io"  aria-label="Website"/>
+                        placeholder="e.g. https://apexcloud.io"
+                        [attr.aria-label]="'tools.emailSignature.website' | translate"/>
                     </div>
                   </div>
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
-                      <label class="form-label">Office Phone</label>
+                      <label class="form-label">{{ 'tools.emailSignature.officePhone' | translate }}</label>
                       <input
                         type="tel"
                         class="c-input--text"
                         [value]="config().contact.phone"
                         (input)="updateContactInfo({ phone: $any($event.target).value })"
-                        placeholder="e.g. +1 (555) 019-2834"  aria-label="Office Phone"/>
+                        placeholder="e.g. +1 (555) 019-2834"
+                        [attr.aria-label]="'tools.emailSignature.officePhone' | translate"/>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Mobile Number</label>
+                      <label class="form-label">{{ 'tools.emailSignature.mobileNumber' | translate }}</label>
                       <input
                         type="tel"
                         class="c-input--text"
                         [value]="config().contact.mobile"
                         (input)="updateContactInfo({ mobile: $any($event.target).value })"
-                        placeholder="e.g. +1 (555) 019-9944"  aria-label="Mobile Number"/>
+                        placeholder="e.g. +1 (555) 019-9944"
+                        [attr.aria-label]="'tools.emailSignature.mobileNumber' | translate"/>
                     </div>
                   </div>
                   <div class="form-group">
-                    <label class="form-label">Address / Office Location</label>
+                    <label class="form-label">{{ 'tools.emailSignature.address' | translate }}</label>
                     <input
                       type="text"
                       class="c-input--text"
                       [value]="config().contact.address"
                       (input)="updateContactInfo({ address: $any($event.target).value })"
-                      placeholder="e.g. 100 Innovation Way, Suite 400, San Francisco, CA"  aria-label="Address / Office Location"/>
+                      placeholder="e.g. 100 Innovation Way, Suite 400, San Francisco, CA"
+                      [attr.aria-label]="'tools.emailSignature.address' | translate"/>
                   </div>
                 </div>
               }
@@ -282,62 +291,68 @@ import {
                 <div class="section-content g--margin-top-3">
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
-                      <label class="form-label">LinkedIn URL</label>
+                      <label class="form-label">{{ 'tools.emailSignature.linkedinUrl' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().social.linkedin"
                         (input)="updateSocialLinks({ linkedin: $any($event.target).value })"
-                        placeholder="https://linkedin.com/in/username"  aria-label="LinkedIn URL"/>
+                        placeholder="https://linkedin.com/in/username"
+                        [attr.aria-label]="'tools.emailSignature.linkedinUrl' | translate"/>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">X / Twitter URL</label>
+                      <label class="form-label">{{ 'tools.emailSignature.twitterUrl' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().social.twitter"
                         (input)="updateSocialLinks({ twitter: $any($event.target).value })"
-                        placeholder="https://x.com/username"  aria-label="X / Twitter URL"/>
+                        placeholder="https://x.com/username"
+                        [attr.aria-label]="'tools.emailSignature.twitterUrl' | translate"/>
                     </div>
                   </div>
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
-                      <label class="form-label">GitHub URL</label>
+                      <label class="form-label">{{ 'tools.emailSignature.githubUrl' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().social.github"
                         (input)="updateSocialLinks({ github: $any($event.target).value })"
-                        placeholder="https://github.com/username"  aria-label="GitHub URL"/>
+                        placeholder="https://github.com/username"
+                        [attr.aria-label]="'tools.emailSignature.githubUrl' | translate"/>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Instagram URL</label>
+                      <label class="form-label">{{ 'tools.emailSignature.instagramUrl' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().social.instagram"
                         (input)="updateSocialLinks({ instagram: $any($event.target).value })"
-                        placeholder="https://instagram.com/username"  aria-label="Instagram URL"/>
+                        placeholder="https://instagram.com/username"
+                        [attr.aria-label]="'tools.emailSignature.instagramUrl' | translate"/>
                     </div>
                   </div>
                   <div class="form-row">
                     <div class="form-group">
-                      <label class="form-label">Facebook URL</label>
+                      <label class="form-label">{{ 'tools.emailSignature.facebookUrl' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().social.facebook"
                         (input)="updateSocialLinks({ facebook: $any($event.target).value })"
-                        placeholder="https://facebook.com/username"  aria-label="Facebook URL"/>
+                        placeholder="https://facebook.com/username"
+                        [attr.aria-label]="'tools.emailSignature.facebookUrl' | translate"/>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">YouTube URL</label>
+                      <label class="form-label">{{ 'tools.emailSignature.youtubeUrl' | translate }}</label>
                       <input
                         type="text"
                         class="c-input--text"
                         [value]="config().social.youtube"
                         (input)="updateSocialLinks({ youtube: $any($event.target).value })"
-                        placeholder="https://youtube.com/@channel"  aria-label="YouTube URL"/>
+                        placeholder="https://youtube.com/@channel"
+                        [attr.aria-label]="'tools.emailSignature.youtubeUrl' | translate"/>
                     </div>
                   </div>
                 </div>
@@ -354,40 +369,43 @@ import {
 
                   <!-- Profile Avatar -->
                   <div class="g--margin-bottom-4" style="border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 16px;">
-                    <h3 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">Avatar / Profile Picture</h3>
+                    <h3 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">{{ 'tools.emailSignature.avatarSection' | translate }}</h3>
                     <div class="form-row g--margin-bottom-2">
                       <div class="form-group" style="flex: 2;">
-                        <label class="form-label">Avatar URL</label>
+                        <label class="form-label">{{ 'tools.emailSignature.avatarUrl' | translate }}</label>
                         <input
                           type="text"
                           class="c-input--text"
                           [value]="config().images.avatarUrl"
                           (input)="updateImages({ avatarUrl: $any($event.target).value })"
-                          placeholder="https://example.com/avatar.jpg"  aria-label="Avatar URL"/>
+                          placeholder="https://example.com/avatar.jpg"
+                          [attr.aria-label]="'tools.emailSignature.avatarUrl' | translate"/>
                       </div>
                       <div class="form-group" style="flex: 1;">
-                        <label class="form-label">Or Upload File</label>
+                        <label class="form-label">{{ 'tools.emailSignature.orUploadFile' | translate }}</label>
                         <input
                           type="file"
                           accept="image/*"
                           class="file-input-btn"
-                          (change)="onAvatarFileSelected($event)"  aria-label="Or Upload File"/>
+                          (change)="onAvatarFileSelected($event)"
+                          [attr.aria-label]="'tools.emailSignature.orUploadFile' | translate"/>
                       </div>
                     </div>
                     <div class="form-row g--margin-top-2">
                       <div class="form-group">
-                        <label class="form-label">Avatar Shape</label>
+                        <label class="form-label">{{ 'tools.emailSignature.avatarShape' | translate }}</label>
                         <select
                           class="c-input--select"
                           [value]="config().images.avatarShape"
-                          (change)="updateAvatarShape($any($event.target).value)" aria-label="Avatar Shape">
-                          <option value="round">Round (50%)</option>
-                          <option value="rounded">Rounded Corners (8px)</option>
-                          <option value="square">Square</option>
+                          (change)="updateAvatarShape($any($event.target).value)"
+                          [attr.aria-label]="'tools.emailSignature.avatarShape' | translate">
+                          <option value="round">{{ 'tools.emailSignature.shapeRound' | translate }}</option>
+                          <option value="rounded">{{ 'tools.emailSignature.shapeRounded' | translate }}</option>
+                          <option value="square">{{ 'tools.emailSignature.shapeSquare' | translate }}</option>
                         </select>
                       </div>
                       <div class="form-group">
-                        <label class="form-label">Avatar Size ({{ config().images.avatarSize }}px)</label>
+                        <label class="form-label">{{ 'tools.emailSignature.avatarSize' | translate:{ val: config().images.avatarSize } }}</label>
                         <input
                           type="range"
                           min="48"
@@ -395,35 +413,38 @@ import {
                           step="4"
                           class="c-input--range"
                           [value]="config().images.avatarSize"
-                          (input)="updateImages({ avatarSize: +$any($event.target).value })"  aria-label="Avatar Size ( px)"/>
+                          (input)="updateImages({ avatarSize: +$any($event.target).value })"
+                          [attr.aria-label]="'tools.emailSignature.avatarSize' | translate:{ val: config().images.avatarSize }"/>
                       </div>
                     </div>
                   </div>
 
                   <!-- Company Logo -->
                   <div>
-                    <h3 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">Company Logo</h3>
+                    <h3 style="margin: 0 0 10px 0; font-size: 0.9375rem; font-weight: 700;">{{ 'tools.emailSignature.logoSection' | translate }}</h3>
                     <div class="form-row g--margin-bottom-2">
                       <div class="form-group" style="flex: 2;">
-                        <label class="form-label">Logo URL</label>
+                        <label class="form-label">{{ 'tools.emailSignature.logoUrl' | translate }}</label>
                         <input
                           type="text"
                           class="c-input--text"
                           [value]="config().images.logoUrl"
                           (input)="updateImages({ logoUrl: $any($event.target).value })"
-                          placeholder="https://example.com/logo.png"  aria-label="Logo URL"/>
+                          placeholder="https://example.com/logo.png"
+                          [attr.aria-label]="'tools.emailSignature.logoUrl' | translate"/>
                       </div>
                       <div class="form-group" style="flex: 1;">
-                        <label class="form-label">Or Upload File</label>
+                        <label class="form-label">{{ 'tools.emailSignature.orUploadFile' | translate }}</label>
                         <input
                           type="file"
                           accept="image/*"
                           class="file-input-btn"
-                          (change)="onLogoFileSelected($event)"  aria-label="Or Upload File"/>
+                          (change)="onLogoFileSelected($event)"
+                          [attr.aria-label]="'tools.emailSignature.orUploadFile' | translate"/>
                       </div>
                     </div>
                     <div class="form-group g--margin-top-2">
-                      <label class="form-label">Logo Height ({{ config().images.logoSize }}px)</label>
+                      <label class="form-label">{{ 'tools.emailSignature.logoHeight' | translate:{ val: config().images.logoSize } }}</label>
                       <input
                         type="range"
                         min="24"
@@ -431,7 +452,8 @@ import {
                         step="4"
                         class="c-input--range"
                         [value]="config().images.logoSize"
-                        (input)="updateImages({ logoSize: +$any($event.target).value })"  aria-label="Logo Height ( px)"/>
+                        (input)="updateImages({ logoSize: +$any($event.target).value })"
+                        [attr.aria-label]="'tools.emailSignature.logoHeight' | translate:{ val: config().images.logoSize }"/>
                     </div>
                   </div>
                 </div>
@@ -442,71 +464,78 @@ import {
                 <div class="section-content g--margin-top-3">
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
-                      <label class="form-label">Accent / Primary Color</label>
+                      <label class="form-label">{{ 'tools.emailSignature.primaryColor' | translate }}</label>
                       <div class="color-picker-input">
                         <input
                           type="color"
                           [value]="config().style.primaryColor"
                           (input)="updateStyle({ primaryColor: $any($event.target).value })"
-                          class="color-swatch"  aria-label="Accent / Primary Color"/>
+                          class="color-swatch"
+                          [attr.aria-label]="'tools.emailSignature.primaryColor' | translate"/>
                         <input
                           type="text"
                           class="c-input--text"
                           [value]="config().style.primaryColor"
-                          (input)="updateStyle({ primaryColor: $any($event.target).value })"  aria-label="Accent / Primary Color"/>
+                          (input)="updateStyle({ primaryColor: $any($event.target).value })"
+                          [attr.aria-label]="'tools.emailSignature.primaryColor' | translate"/>
                       </div>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Secondary / Muted Color</label>
+                      <label class="form-label">{{ 'tools.emailSignature.secondaryColor' | translate }}</label>
                       <div class="color-picker-input">
                         <input
                           type="color"
                           [value]="config().style.secondaryColor"
                           (input)="updateStyle({ secondaryColor: $any($event.target).value })"
-                          class="color-swatch"  aria-label="Secondary / Muted Color"/>
+                          class="color-swatch"
+                          [attr.aria-label]="'tools.emailSignature.secondaryColor' | translate"/>
                         <input
                           type="text"
                           class="c-input--text"
                           [value]="config().style.secondaryColor"
-                          (input)="updateStyle({ secondaryColor: $any($event.target).value })"  aria-label="Secondary / Muted Color"/>
+                          (input)="updateStyle({ secondaryColor: $any($event.target).value })"
+                          [attr.aria-label]="'tools.emailSignature.secondaryColor' | translate"/>
                       </div>
                     </div>
                   </div>
                   <div class="form-row g--margin-bottom-3">
                     <div class="form-group">
-                      <label class="form-label">Font Family (Email-Safe)</label>
+                      <label class="form-label">{{ 'tools.emailSignature.fontFamily' | translate }}</label>
                       <select
                         class="c-input--select"
                         [value]="config().style.fontFamily"
-                        (change)="updateFontFamily($any($event.target).value)" aria-label="Font Family (Email-Safe)">
-                        <option value="Arial, sans-serif">Arial (Modern Sans)</option>
-                        <option value="Helvetica, sans-serif">Helvetica (Clean Sans)</option>
-                        <option value="Georgia, serif">Georgia (Classic Serif)</option>
-                        <option value="'Times New Roman', serif">Times New Roman (Formal)</option>
-                        <option value="Verdana, sans-serif">Verdana (Readable Sans)</option>
-                        <option value="'Trebuchet MS', sans-serif">Trebuchet MS (Friendly Sans)</option>
+                        (change)="updateFontFamily($any($event.target).value)"
+                        [attr.aria-label]="'tools.emailSignature.fontFamily' | translate">
+                        <option value="Arial, sans-serif">Arial (Sans)</option>
+                        <option value="Helvetica, sans-serif">Helvetica (Sans)</option>
+                        <option value="Georgia, serif">Georgia (Serif)</option>
+                        <option value="'Times New Roman', serif">Times New Roman (Serif)</option>
+                        <option value="Verdana, sans-serif">Verdana (Sans)</option>
+                        <option value="'Trebuchet MS', sans-serif">Trebuchet MS (Sans)</option>
                       </select>
                     </div>
                     <div class="form-group">
-                      <label class="form-label">Font Size Scale</label>
+                      <label class="form-label">{{ 'tools.emailSignature.fontSizeScale' | translate }}</label>
                       <select
                         class="c-input--select"
                         [value]="config().style.fontSize"
-                        (change)="updateFontSize($any($event.target).value)" aria-label="Font Size Scale">
-                        <option value="sm">Small (Compact, 12px base)</option>
-                        <option value="md">Medium (Standard, 14px base)</option>
-                        <option value="lg">Large (Spacious, 16px base)</option>
+                        (change)="updateFontSize($any($event.target).value)"
+                        [attr.aria-label]="'tools.emailSignature.fontSizeScale' | translate">
+                        <option value="sm">{{ 'tools.emailSignature.sizeSm' | translate }}</option>
+                        <option value="md">{{ 'tools.emailSignature.sizeMd' | translate }}</option>
+                        <option value="lg">{{ 'tools.emailSignature.sizeLg' | translate }}</option>
                       </select>
                     </div>
                   </div>
                   <div class="form-group g--margin-bottom-3">
-                    <label class="form-label">Legal Confidentiality Disclaimer</label>
+                    <label class="form-label">{{ 'tools.emailSignature.disclaimerLabel' | translate }}</label>
                     <textarea
                       class="c-input--textarea"
                       rows="3"
                       [value]="config().style.disclaimerText"
                       (input)="updateStyle({ disclaimerText: $any($event.target).value })"
-                      placeholder="Optional confidentiality or legal notice for corporate email compliance..." aria-label="Legal Confidentiality Disclaimer"></textarea>
+                      [placeholder]="'tools.emailSignature.disclaimerPlaceholder' | translate"
+                      [attr.aria-label]="'tools.emailSignature.disclaimerLabel' | translate"></textarea>
                   </div>
                   <div class="form-group">
                     <label class="c-checkbox-label">
@@ -514,7 +543,7 @@ import {
                         type="checkbox"
                         [checked]="config().style.includeBranding"
                         (change)="updateStyle({ includeBranding: $any($event.target).checked })" />
-                      <span>Include subtle "Created with PrivKnife" support badge</span>
+                      <span>{{ 'tools.emailSignature.brandingBadge' | translate }}</span>
                     </label>
                   </div>
                 </div>
@@ -532,21 +561,21 @@ import {
                     class="view-tab"
                     [class.view-tab--active]="activeView() === 'preview'"
                     (click)="activeView.set('preview')">
-                    👁️ Visual Preview
+                    {{ 'tools.emailSignature.viewPreview' | translate }}
                   </button>
                   <button
                     type="button"
                     class="view-tab"
                     [class.view-tab--active]="activeView() === 'html'"
                     (click)="activeView.set('html')">
-                    &lt;/&gt; HTML Source
+                    {{ 'tools.emailSignature.viewHtml' | translate }}
                   </button>
                   <button
                     type="button"
                     class="view-tab"
                     [class.view-tab--active]="activeView() === 'text'"
                     (click)="activeView.set('text')">
-                    📄 Plain Text
+                    {{ 'tools.emailSignature.viewText' | translate }}
                   </button>
                 </div>
               </div>
@@ -558,13 +587,13 @@ import {
                     <span class="dot dot--red"></span>
                     <span class="dot dot--yellow"></span>
                     <span class="dot dot--green"></span>
-                    <span class="mockup-title">Inbox Message Preview</span>
+                    <span class="mockup-title">{{ 'tools.emailSignature.inboxTitle' | translate }}</span>
                   </div>
                   <div class="email-mockup-body">
                     <div class="email-dummy-text">
-                      Hi there,<br /><br />
-                      Thanks for reaching out! Let me know if you have any questions, and feel free to schedule a quick call.<br /><br />
-                      Best regards,
+                      {{ 'tools.emailSignature.dummyGreeting' | translate }}<br /><br />
+                      {{ 'tools.emailSignature.dummyBody' | translate }}<br /><br />
+                      {{ 'tools.emailSignature.dummyClosing' | translate }}
                     </div>
                     <div class="rendered-signature-container" [innerHTML]="safePreviewHtml()"></div>
                   </div>
@@ -591,31 +620,31 @@ import {
                   variant="primary"
                   size="normal"
                   (clicked)="copyRichText()">
-                  {{ copiedRichText() ? '✓ Copied Rich Text!' : '📋 Copy Rich Text (Direct Paste)' }}
+                  {{ copiedRichText() ? ('tools.emailSignature.copiedRich' | translate) : ('tools.emailSignature.copyRich' | translate) }}
                 </app-button>
                 <app-button
                   variant="secondary"
                   size="normal"
                   (clicked)="copyRawHtml()">
-                  {{ copiedRawHtml() ? '✓ Copied Code!' : '&lt;/&gt; Copy HTML Code' }}
+                  {{ copiedRawHtml() ? ('tools.emailSignature.copiedHtml' | translate) : ('tools.emailSignature.copyHtml' | translate) }}
                 </app-button>
                 <app-button
                   variant="outline"
                   size="normal"
                   (clicked)="downloadHtmlFile()">
-                  💾 Download .html
+                  {{ 'tools.emailSignature.downloadHtml' | translate }}
                 </app-button>
               </div>
 
               <!-- Feedback message -->
               @if (copiedRichText()) {
                 <div class="copy-feedback-banner g--margin-top-3">
-                  ✨ <strong>Rich Text copied to clipboard!</strong> In Gmail or Outlook Settings &rarr; Signatures, simply press <strong>Ctrl+V</strong> (or <strong>Cmd+V</strong>) to paste your formatted signature.
+                  ✨ {{ 'tools.emailSignature.richCopiedFeedback' | translate }}
                 </div>
               }
               @if (copiedRawHtml()) {
                 <div class="copy-feedback-banner g--margin-top-3">
-                  ✨ <strong>Raw HTML copied to clipboard!</strong> Ready to paste into your webmail or code editor.
+                  ✨ {{ 'tools.emailSignature.htmlCopiedFeedback' | translate }}
                 </div>
               }
 
@@ -624,18 +653,12 @@ import {
             <!-- Instructions Guide Card -->
             <app-card>
               <h2 style="margin: 0 0 10px 0; font-size: 1rem; font-weight: 700;">
-                How to Install in Your Email Client
+                {{ 'tools.emailSignature.installTitle' | translate }}
               </h2>
               <ul class="install-guide-list">
-                <li>
-                  <strong>Gmail</strong>: Go to Settings (gear) &rarr; See all settings &rarr; General &rarr; Signature &rarr; Click "+ Create new" &rarr; Paste (Ctrl+V / Cmd+V) &rarr; Save Changes.
-                </li>
-                <li>
-                  <strong>Outlook Web (Office 365)</strong>: Settings &rarr; View all Outlook settings &rarr; Mail &rarr; Compose and reply &rarr; Email signature &rarr; Paste &rarr; Save.
-                </li>
-                <li>
-                  <strong>Apple Mail (Mac)</strong>: Mail &rarr; Settings &rarr; Signatures &rarr; Add signature &rarr; Uncheck "Always match my default message font" &rarr; Paste.
-                </li>
+                <li>{{ 'tools.emailSignature.installGmail' | translate }}</li>
+                <li>{{ 'tools.emailSignature.installOutlook' | translate }}</li>
+                <li>{{ 'tools.emailSignature.installApple' | translate }}</li>
               </ul>
             </app-card>
           </div>
