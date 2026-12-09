@@ -28,20 +28,20 @@ import {
   template: `
     <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1040px;">
       <!-- Tool Header -->
-      <div class="l-columns__area g--margin-bottom-6 g--text-center">
-        <div class="g--flex-center g--margin-bottom-3">
+      <div class="l-columns__area g--margin-bottom-3 g--text-center">
+        <div class="g--flex-center g--margin-bottom-2">
           <app-badge variant="privacy">
             {{ 'common.privacyBadge' | translate }}
           </app-badge>
         </div>
         <h1>{{ 'tools.cryptoHash.name' | translate }}</h1>
-        <p class="g--margin-top-2" style="color: var(--color-text-muted); font-size: 1.125rem;">
+        <p class="g--margin-top-2" style="color: var(--color-text-muted); font-size: 1rem;">
           {{ 'tools.cryptoHash.description' | translate }}
         </p>
       </div>
 
       <!-- Mode Selector Tabs -->
-      <div class="l-columns__area g--margin-bottom-6 g--flex-center">
+      <div class="l-columns__area g--margin-bottom-4 g--flex-center">
         <div
           style="display: inline-flex; padding: 4px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); gap: 4px;">
           <button

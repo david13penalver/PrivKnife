@@ -15,6 +15,12 @@
   &__layout {
     gap: clamp(1.5rem, 4vw, 3rem);
     align-items: start;
+
+    @media (max-width: 1023px) {
+      > .l-columns__area:last-child {
+        order: -1;
+      }
+    }
   }
 
   &__fields {

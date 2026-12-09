@@ -198,3 +198,15 @@
   justify-content: center;
   min-height: 44px;
 }
+
+@media (max-width: 1023px) {
+  .l-columns.l-columns--2 > .l-columns__area:last-child {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .clamp-viewport {
+    height: 280px;
+  }
+}

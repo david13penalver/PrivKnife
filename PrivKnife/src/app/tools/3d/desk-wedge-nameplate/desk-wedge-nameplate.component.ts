@@ -504,6 +504,16 @@ import {
         .nameplate-workspace > .l-columns__area {
           grid-column: span 1 !important;
         }
+
+        .nameplate-workspace > .l-columns__area:last-child {
+          order: -1;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .nameplate-workspace [style*='height: 420px'] {
+          height: 280px !important;
+        }
       }
     `,
   ],

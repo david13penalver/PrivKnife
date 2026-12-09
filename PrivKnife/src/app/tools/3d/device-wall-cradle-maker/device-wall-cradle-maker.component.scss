@@ -157,7 +157,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .c-device-cradle {
     &__grid,
     &__metrics {
@@ -165,11 +165,12 @@
     }
 
     &__viewport-col {
+      order: -1;
       position: static;
     }
 
     &__viewport-stage {
-      height: 290px;
+      height: 280px;
     }
   }
 }

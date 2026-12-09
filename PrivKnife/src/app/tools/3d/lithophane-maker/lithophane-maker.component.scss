@@ -180,3 +180,15 @@
     width: 100%;
   }
 }
+
+@media (max-width: 1023px) {
+  .l-columns.l-columns--2 > .l-columns__area:last-child {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .litho-viewport {
+    height: 280px;
+  }
+}

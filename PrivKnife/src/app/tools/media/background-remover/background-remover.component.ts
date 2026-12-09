@@ -37,21 +37,21 @@ import {
   template: `
     <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1280px; padding: 0 16px;">
       <!-- Header & Privacy Indicator -->
-      <div class="l-columns__area g--text-center g--margin-bottom-6">
-        <div class="g--flex-center g--margin-bottom-3">
+      <div class="l-columns__area g--text-center g--margin-bottom-3">
+        <div class="g--flex-center g--margin-bottom-2">
           <app-badge variant="privacy" [dot]="true">
             {{ 'common.privacyBadge' | translate }}
           </app-badge>
         </div>
-        <h1 style="font-size: clamp(1.8rem, 4vw, 2.75rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em;">{{ 'tools.backgroundRemover.name' | translate }}</h1>
-        <p class="g--margin-top-2 g--margin-x-auto" style="max-width: 780px; color: var(--color-text-secondary); font-size: 1.1rem;">
+        <h1 style="font-size: clamp(1.5rem, 3.5vw, 2.2rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em;">{{ 'tools.backgroundRemover.name' | translate }}</h1>
+        <p class="g--margin-top-2 g--margin-x-auto" style="max-width: 780px; color: var(--color-text-secondary); font-size: 1rem;">
           {{ 'tools.backgroundRemover.description' | translate }}
         </p>
       </div>
 
       <!-- Presets Ribbon -->
-      <div class="l-columns__area g--margin-bottom-5">
-        <div class="c-card" style="padding: 12px 16px;">
+      <div class="l-columns__area g--margin-bottom-3">
+        <div class="c-card" style="padding: 8px 12px;">
           <div class="g--flex-center" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
             <div class="g--flex-center" style="gap: 8px; flex-wrap: wrap;">
               <span style="font-size: 0.85rem; font-weight: 600; color: var(--color-text-secondary);">Sample Images:</span>
@@ -402,6 +402,10 @@ import {
 
         .bg-remover-workspace > .l-columns__area {
           grid-column: span 1 !important;
+        }
+
+        .bg-remover-workspace > .l-columns__area:last-child {
+          order: -1;
         }
       }
     `,

@@ -473,6 +473,16 @@ import {
         .qr-stand-workspace > .l-columns__area {
           grid-column: span 1 !important;
         }
+
+        .qr-stand-workspace > .l-columns__area:last-child {
+          order: -1;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .qr-stand-workspace [style*='height: 460px'] {
+          height: 280px !important;
+        }
       }
     `,
   ],

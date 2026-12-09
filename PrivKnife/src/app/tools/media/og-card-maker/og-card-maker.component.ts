@@ -725,6 +725,10 @@ export type MockupTab = 'studio' | 'twitter' | 'linkedin' | 'meta';
         .og-workspace > .l-columns__area {
           grid-column: span 1 !important;
         }
+
+        .og-workspace > .l-columns__area:last-child {
+          order: -1;
+        }
       }
     `,
   ],

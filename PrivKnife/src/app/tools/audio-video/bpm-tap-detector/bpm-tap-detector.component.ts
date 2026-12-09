@@ -40,24 +40,24 @@ import {
   template: `
     <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1080px;">
       <!-- Tool Header & Privacy Badge -->
-      <div class="l-columns__area g--text-center g--margin-bottom-6">
-        <div class="g--flex-center g--margin-bottom-3">
+      <div class="l-columns__area g--text-center g--margin-bottom-3">
+        <div class="g--flex-center g--margin-bottom-2">
           <app-badge variant="privacy" [dot]="true">
             {{ 'common.privacyBadge' | translate }}
           </app-badge>
         </div>
-        <h1 style="font-size: clamp(1.8rem, 4vw, 2.75rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em;">{{ 'tools.bpmTapDetector.name' | translate }}</h1>
-        <p class="g--margin-top-2 g--margin-x-auto" style="max-width: 700px; color: var(--color-text-secondary); font-size: 1.1rem;">
+        <h1 style="font-size: clamp(1.5rem, 3.5vw, 2.2rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em;">{{ 'tools.bpmTapDetector.name' | translate }}</h1>
+        <p class="g--margin-top-2 g--margin-x-auto" style="max-width: 700px; color: var(--color-text-secondary); font-size: 1rem;">
           {{ 'tools.bpmTapDetector.description' | translate }}
         </p>
       </div>
 
       <!-- Main Interactive Deck: Hero BPM Readout & Tap Tempo Pad -->
-      <div class="l-columns__area g--margin-bottom-6">
+      <div class="l-columns__area g--margin-bottom-4">
         <app-card>
-          <div class="l-columns l-columns--1" style="gap: 24px;">
+          <div class="l-columns l-columns--1" style="gap: 14px;">
             <!-- Big Hero Readout Bar -->
-            <div class="g--flex-center" style="justify-content: space-around; flex-wrap: wrap; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--color-border-default);">
+            <div class="g--flex-center" style="justify-content: space-around; flex-wrap: wrap; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-border-default);">
               <!-- BPM Counter -->
               <div class="g--text-center">
                 <div class="g--text-muted" style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
@@ -66,7 +66,7 @@ import {
                 <div class="g--flex-center" style="gap: 12px;">
                   <span
                     class="c-bpm-number"
-                    style="font-size: clamp(3.2rem, 8vw, 4.5rem); font-weight: 900; line-height: 1; font-family: monospace; color: var(--color-primary);"
+                    style="font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 900; line-height: 1; font-family: monospace; color: var(--color-primary);"
                     [class.c-bpm-number--pulsing]="beatFlash()">
                     {{ currentBpm() }}
                   </span>
@@ -142,7 +142,7 @@ import {
             </div>
 
             <!-- Metronome Controls Bar -->
-            <div class="c-metronome-bar" style="padding: 16px; background: var(--color-bg-subtle); border-radius: 12px;">
+            <div class="c-metronome-bar" style="padding: 10px 12px; background: var(--color-bg-subtle); border-radius: 12px;">
               <div class="g--flex-center" style="justify-content: space-between; flex-wrap: wrap; gap: 16px;">
                 <!-- Play / Stop Metronome -->
                 <div class="g--flex-center" style="gap: 12px;">

@@ -302,3 +302,15 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+@media (max-width: 1023px) {
+  .l-columns.l-columns--2 > .l-columns__area:last-child {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .canvas-wrapper {
+    height: 280px;
+  }
+}

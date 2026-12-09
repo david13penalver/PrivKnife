@@ -422,6 +422,16 @@ import {
         .cookie-cutter-workspace > .l-columns__area {
           grid-column: span 1 !important;
         }
+
+        .cookie-cutter-workspace > .l-columns__area:last-child {
+          order: -1;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .cookie-cutter-workspace [style*='height: 460px'] {
+          height: 280px !important;
+        }
       }
     `,
   ],
