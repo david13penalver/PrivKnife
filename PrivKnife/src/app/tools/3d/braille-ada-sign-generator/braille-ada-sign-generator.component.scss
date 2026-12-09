@@ -48,17 +48,19 @@
 
   .c-button {
     min-height: 38px;
+    white-space: normal;
+    max-width: 100%;
   }
 }
 
 .btn-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
   margin-top: 0.25rem;
 
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, 1fr);
+  @media (max-width: 767px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @media (max-width: 480px) {
@@ -68,12 +70,17 @@
   .c-button {
     min-height: 38px;
     font-size: 0.8rem;
+    white-space: normal;
+    min-width: 0;
+    max-width: 100%;
+    text-align: center;
+    line-height: 1.25;
   }
 }
 
 .btn-grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
   margin-top: 0.25rem;
 
@@ -84,6 +91,11 @@
   .c-button {
     min-height: 38px;
     font-size: 0.8rem;
+    white-space: normal;
+    min-width: 0;
+    max-width: 100%;
+    text-align: center;
+    line-height: 1.25;
   }
 }
 
@@ -285,7 +297,7 @@
 
 .export-btn-group {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 0.5rem;
 
@@ -296,5 +308,10 @@
   .c-button {
     min-height: 44px;
     justify-content: center;
+    white-space: normal;
+    min-width: 0;
+    max-width: 100%;
+    text-align: center;
+    line-height: 1.25;
   }
 }

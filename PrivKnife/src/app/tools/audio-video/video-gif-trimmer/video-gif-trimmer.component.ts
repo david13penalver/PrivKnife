@@ -376,7 +376,7 @@ import {
         cursor: pointer;
       }
 
-      @media (max-width: 1024px) {
+      @media (max-width: 1023px) {
         .trimmer-workspace {
           grid-template-columns: 1fr !important;
         }

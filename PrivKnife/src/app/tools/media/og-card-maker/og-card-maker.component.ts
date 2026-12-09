@@ -717,7 +717,7 @@ export type MockupTab = 'studio' | 'twitter' | 'linkedin' | 'meta';
   `,
   styles: [
     `
-      @media (max-width: 1024px) {
+      @media (max-width: 1023px) {
         .og-workspace {
           grid-template-columns: 1fr !important;
         }

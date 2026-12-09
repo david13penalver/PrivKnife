@@ -414,7 +414,7 @@ import {
   `,
   styles: [
     `
-      @media (max-width: 1024px) {
+      @media (max-width: 1023px) {
         .cookie-cutter-workspace {
           grid-template-columns: 1fr !important;
         }

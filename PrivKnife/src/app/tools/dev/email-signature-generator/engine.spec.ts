@@ -32,6 +32,7 @@ describe('Email Signature Generator Engine (engine.ts)', () => {
       expect(html).toContain('https://apexcloud.io');
       expect(html).toContain('https://linkedin.com/in/alexmorgan');
       expect(html).toContain('border-radius: 50%'); // round avatar
+      expect(html).toContain('display: inline-block; line-height: 1.5;');
       expect(html).not.toContain('<style>');
       expect(html).not.toContain('display: flex');
       expect(html).not.toContain('display: grid');

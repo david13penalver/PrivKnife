@@ -484,7 +484,7 @@ export type PreviewTab = 'all' | 'chrome' | 'iphone' | 'android' | 'google';
   `,
   styles: [
     `
-      @media (max-width: 1024px) {
+      @media (max-width: 1023px) {
         .favicon-workspace {
           grid-template-columns: 1fr !important;
         }

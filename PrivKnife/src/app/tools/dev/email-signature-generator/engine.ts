@@ -181,27 +181,27 @@ function buildModernTemplate(config: SignatureConfig, scale: FontScale): string 
   const contactItems: string[] = [];
   if (contact.email) {
     contactItems.push(
-      `<span style="margin-right: 12px;"><a href="mailto:${contact.email}" style="color: ${style.textColor}; text-decoration: none;">✉️ ${contact.email}</a></span>`
+      `<span style="display: inline-block; margin-right: 12px; margin-bottom: 2px;"><a href="mailto:${contact.email}" style="display: inline-block; line-height: 1.5; color: ${style.textColor}; text-decoration: none;">✉️ ${contact.email}</a></span>`
     );
   }
   if (contact.phone) {
     contactItems.push(
-      `<span style="margin-right: 12px;"><a href="tel:${contact.phone.replace(/[^0-9+]/g, '')}" style="color: ${style.textColor}; text-decoration: none;">📞 ${contact.phone}</a></span>`
+      `<span style="display: inline-block; margin-right: 12px; margin-bottom: 2px;"><a href="tel:${contact.phone.replace(/[^0-9+]/g, '')}" style="display: inline-block; line-height: 1.5; color: ${style.textColor}; text-decoration: none;">📞 ${contact.phone}</a></span>`
     );
   }
   if (contact.mobile) {
     contactItems.push(
-      `<span style="margin-right: 12px;"><a href="tel:${contact.mobile.replace(/[^0-9+]/g, '')}" style="color: ${style.textColor}; text-decoration: none;">📱 ${contact.mobile}</a></span>`
+      `<span style="display: inline-block; margin-right: 12px; margin-bottom: 2px;"><a href="tel:${contact.mobile.replace(/[^0-9+]/g, '')}" style="display: inline-block; line-height: 1.5; color: ${style.textColor}; text-decoration: none;">📱 ${contact.mobile}</a></span>`
     );
   }
   if (contact.website) {
     contactItems.push(
-      `<span style="margin-right: 12px;"><a href="${contact.website}" target="_blank" style="color: ${style.primaryColor}; text-decoration: none;">🌐 ${contact.website.replace(/^https?:\/\//, '')}</a></span>`
+      `<span style="display: inline-block; margin-right: 12px; margin-bottom: 2px;"><a href="${contact.website}" target="_blank" style="display: inline-block; line-height: 1.5; color: ${style.primaryColor}; text-decoration: none;">🌐 ${contact.website.replace(/^https?:\/\//, '')}</a></span>`
     );
   }
   if (contact.address) {
     contactItems.push(
-      `<span style="color: ${style.secondaryColor};">📍 ${contact.address}</span>`
+      `<span style="display: inline-block; line-height: 1.5; color: ${style.secondaryColor};">📍 ${contact.address}</span>`
     );
   }
 
@@ -256,17 +256,17 @@ function buildCompactTemplate(config: SignatureConfig, scale: FontScale): string
   const contactList: string[] = [];
   if (contact.email) {
     contactList.push(
-      `<a href="mailto:${contact.email}" style="color: ${style.primaryColor}; text-decoration: none;">${contact.email}</a>`
+      `<a href="mailto:${contact.email}" style="display: inline-block; line-height: 1.5; margin-bottom: 2px; color: ${style.primaryColor}; text-decoration: none;">${contact.email}</a>`
     );
   }
   if (contact.phone) {
     contactList.push(
-      `<a href="tel:${contact.phone.replace(/[^0-9+]/g, '')}" style="color: ${style.textColor}; text-decoration: none;">${contact.phone}</a>`
+      `<a href="tel:${contact.phone.replace(/[^0-9+]/g, '')}" style="display: inline-block; line-height: 1.5; margin-bottom: 2px; color: ${style.textColor}; text-decoration: none;">${contact.phone}</a>`
     );
   }
   if (contact.website) {
     contactList.push(
-      `<a href="${contact.website}" target="_blank" style="color: ${style.primaryColor}; text-decoration: none;">${contact.website.replace(/^https?:\/\//, '')}</a>`
+      `<a href="${contact.website}" target="_blank" style="display: inline-block; line-height: 1.5; margin-bottom: 2px; color: ${style.primaryColor}; text-decoration: none;">${contact.website.replace(/^https?:\/\//, '')}</a>`
     );
   }
 
@@ -417,22 +417,22 @@ function buildMinimalTemplate(config: SignatureConfig, scale: FontScale): string
   const contactItems: string[] = [];
   if (contact.email) {
     contactItems.push(
-      `<a href="mailto:${contact.email}" style="color: ${style.primaryColor}; text-decoration: none;">${contact.email}</a>`
+      `<a href="mailto:${contact.email}" style="display: inline-block; line-height: 1.5; margin-bottom: 2px; color: ${style.primaryColor}; text-decoration: none;">${contact.email}</a>`
     );
   }
   if (contact.phone || contact.mobile) {
     const p = contact.phone || contact.mobile;
     contactItems.push(
-      `<a href="tel:${p.replace(/[^0-9+]/g, '')}" style="color: ${style.textColor}; text-decoration: none;">${p}</a>`
+      `<a href="tel:${p.replace(/[^0-9+]/g, '')}" style="display: inline-block; line-height: 1.5; margin-bottom: 2px; color: ${style.textColor}; text-decoration: none;">${p}</a>`
     );
   }
   if (contact.website) {
     contactItems.push(
-      `<a href="${contact.website}" target="_blank" style="color: ${style.primaryColor}; text-decoration: none;">${contact.website.replace(/^https?:\/\//, '')}</a>`
+      `<a href="${contact.website}" target="_blank" style="display: inline-block; line-height: 1.5; margin-bottom: 2px; color: ${style.primaryColor}; text-decoration: none;">${contact.website.replace(/^https?:\/\//, '')}</a>`
     );
   }
   if (contact.address) {
-    contactItems.push(`<span>${contact.address}</span>`);
+    contactItems.push(`<span style="display: inline-block; line-height: 1.5;">${contact.address}</span>`);
   }
 
   const socialLinks: string[] = [];

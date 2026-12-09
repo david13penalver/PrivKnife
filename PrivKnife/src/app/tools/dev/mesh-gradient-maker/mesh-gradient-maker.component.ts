@@ -432,7 +432,7 @@ import {
       min-width: 0;
       width: 100%;
     }
-    @media (max-width: 1024px) {
+    @media (max-width: 1023px) {
       .mesh-studio-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 600px) {

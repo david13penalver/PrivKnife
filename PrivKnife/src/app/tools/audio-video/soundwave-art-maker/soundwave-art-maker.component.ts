@@ -400,7 +400,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
         border-radius: 8px;
       }
 
-      @media (max-width: 1024px) {
+      @media (max-width: 1023px) {
         .soundwave-workspace {
           grid-template-columns: 1fr !important;
         }
