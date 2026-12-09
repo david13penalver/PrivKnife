@@ -123,7 +123,7 @@ import {
                 </div>
 
                 <!-- Secondary Subtitle Checkbox -->
-                <div style="padding-top: 6px; border-top: 1px solid var(--color-border);">
+                <div style="padding-top: 6px; border-top: 1px solid var(--color-border-default);">
                   <label style="font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px;">
                     <input
                       type="checkbox"
@@ -164,7 +164,7 @@ import {
                 }
 
                 <!-- Text Mode: Embossed vs Debossed -->
-                <div style="padding-top: 6px; border-top: 1px solid var(--color-border);">
+                <div style="padding-top: 6px; border-top: 1px solid var(--color-border-default);">
                   <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;">
                     Lettering Style:
                   </label>
@@ -397,7 +397,7 @@ import {
               </div>
 
               <!-- Metrics Info Banner -->
-              <div class="g--margin-top-3" style="background: var(--color-bg-secondary); border-radius: 6px; padding: 12px; font-size: 0.85rem;">
+              <div class="g--margin-top-3" style="background: var(--color-bg-subtle); border-radius: 6px; padding: 12px; font-size: 0.85rem;">
                 <div class="l-columns l-columns--4" style="gap: 12px; text-align: center;">
                   <div>
                     <span style="color: var(--color-text-secondary); display: block; font-size: 0.75rem;">Model Dimensions</span>
@@ -477,7 +477,7 @@ import {
                   </button>
                 </div>
 
-                <div style="padding-top: 8px; border-top: 1px solid var(--color-border);">
+                <div style="padding-top: 8px; border-top: 1px solid var(--color-border-default);">
                   <button
                     type="button"
                     class="c-button c-button--secondary"

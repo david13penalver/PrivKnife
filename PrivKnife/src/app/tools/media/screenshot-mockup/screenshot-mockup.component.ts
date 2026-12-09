@@ -66,7 +66,7 @@ import {
             <div class="l-columns l-columns--1" style="gap: 16px;">
               <!-- Viewport Canvas Container -->
               <div
-                style="position: relative; width: 100%; background: #07080b; border-radius: 12px; border: 1px solid var(--color-border); overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 480px; box-shadow: inset 0 2px 12px rgba(0,0,0,0.4);">
+                style="position: relative; width: 100%; background: #07080b; border-radius: 12px; border: 1px solid var(--color-border-default); overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 480px; box-shadow: inset 0 2px 12px rgba(0,0,0,0.4);">
                 
                 <canvas
                   #mockupCanvas
@@ -282,7 +282,7 @@ import {
                     type="color"
                     [value]="config().customBgColor"
                     (input)="onCustomColorChange($event)"
-                    style="width: 48px; height: 38px; border: 1px solid var(--color-border); border-radius: 6px; cursor: pointer; padding: 0; background: none;">
+                    style="width: 48px; height: 38px; border: 1px solid var(--color-border-default); border-radius: 6px; cursor: pointer; padding: 0; background: none;">
                   <span style="font-family: monospace; font-size: 0.9rem;">{{ config().customBgColor }}</span>
                 </div>
               }
@@ -366,7 +366,7 @@ import {
                   style="width: 100%;">
               </div>
 
-              <div style="border-top: 1px solid var(--color-border); padding-top: 14px;">
+              <div style="border-top: 1px solid var(--color-border-default); padding-top: 14px;">
                 <!-- Export Scale Selection -->
                 <div class="g--margin-bottom-3">
                   <label class="c-input__label" style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.85rem;">

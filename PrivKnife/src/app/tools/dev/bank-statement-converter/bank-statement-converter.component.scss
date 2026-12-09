@@ -55,10 +55,10 @@
   font-size: 1rem;
   line-height: 1.5;
   padding: 0.75rem;
-  border: 1px solid var(--color-border, #cbd5e1);
+  border: 1px solid var(--color-border-default, #cbd5e1);
   border-radius: 6px;
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text, #0f172a);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-primary, #0f172a);
   resize: vertical;
   box-sizing: border-box;
 }
@@ -74,7 +74,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
-  color: var(--color-text, #334155);
+  color: var(--color-text-primary, #334155);
   cursor: pointer;
   min-height: 36px;
   padding: 0.25rem 0;
@@ -112,8 +112,8 @@
 .c-summary-card {
   padding: 0.75rem;
   border-radius: 6px;
-  background: var(--color-surface, #f8fafc);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background: var(--color-bg-surface, #f8fafc);
+  border: 1px solid var(--color-border-default, #e2e8f0);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -127,7 +127,7 @@
 
   strong {
     font-size: 1.15rem;
-    color: var(--color-text, #0f172a);
+    color: var(--color-text-primary, #0f172a);
   }
 
   &--income {
@@ -146,7 +146,7 @@
 .c-table-scroll {
   overflow-x: auto;
   max-width: 100%;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid var(--color-border-default, #e2e8f0);
   border-radius: 6px;
 }
 
@@ -159,11 +159,11 @@
   th,
   td {
     padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--color-border, #f1f5f9);
+    border-bottom: 1px solid var(--color-border-default, #f1f5f9);
   }
 
   th {
-    background: var(--color-surface, #f8fafc);
+    background: var(--color-bg-surface, #f8fafc);
     color: var(--color-text-muted, #475569);
     font-weight: 600;
   }
@@ -196,8 +196,8 @@
   align-items: center;
   justify-content: center;
   min-height: 280px;
-  background: var(--color-surface, #f8fafc);
-  border: 2px dashed var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #f8fafc);
+  border: 2px dashed var(--color-border-default, #cbd5e1);
   border-radius: 8px;
   color: var(--color-text-muted, #94a3b8);
 }

@@ -12,9 +12,9 @@
 
   &__health-strip {
     padding: 0.75rem 1rem;
-    border: 1px solid var(--border-subtle, #cbd5e1);
+    border: 1px solid var(--color-border-subtle, #cbd5e1);
     border-radius: 8px;
-    background: var(--bg-subtle, #f8fafc);
+    background: var(--color-bg-subtle, #f8fafc);
   }
 
   &__form-grid {
@@ -41,7 +41,7 @@
   &__alert {
     padding: 0.75rem 1rem;
     border-radius: 8px;
-    border: 1px solid var(--border-subtle, #cbd5e1);
+    border: 1px solid var(--color-border-subtle, #cbd5e1);
     font-size: 0.9rem;
 
     &--error {
@@ -67,7 +67,7 @@
     align-items: flex-start;
     gap: 0.75rem;
     padding: 0.55rem 0;
-    border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+    border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
   }
 
   &__check-copy {
@@ -91,7 +91,7 @@
 
     dt {
       font-weight: 600;
-      color: var(--text-secondary, #475569);
+      color: var(--color-text-secondary, #475569);
     }
 
     dd {
@@ -114,6 +114,6 @@
 
   &__meta {
     font-size: 0.85rem;
-    color: var(--text-secondary, #64748b);
+    color: var(--color-text-secondary, #64748b);
   }
 }

@@ -124,7 +124,6 @@
 .c-input__slider {
   width: 100%;
   margin-top: 4px;
-  min-height: 38px;
   cursor: pointer;
 }
 
@@ -150,8 +149,8 @@
 }
 
 .braille-callout {
-  background: var(--color-card-bg-subtle, rgba(30, 41, 59, 0.7));
-  border: 1px solid var(--color-border-subtle, rgba(148, 163, 184, 0.2));
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 6px;
   padding: 0.75rem;
   margin-top: 0.5rem;
@@ -161,20 +160,20 @@
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--color-text-secondary, #94a3b8);
+    color: var(--color-text-secondary);
   }
 
   &__symbol {
     font-size: 2.2rem;
     letter-spacing: 0.25rem;
     line-height: 1.2;
-    color: #38bdf8;
+    color: var(--color-info-hover);
     font-family: monospace;
   }
 
   &__sub {
     font-size: 0.75rem;
-    color: var(--color-text-secondary, #64748b);
+    color: var(--color-text-secondary);
   }
 }
 
@@ -222,7 +221,7 @@
   font-size: 0.8rem;
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
-  background: var(--color-surface-alt, rgba(148, 163, 184, 0.15));
+  background: var(--color-bg-subtle, rgba(148, 163, 184, 0.15));
   color: var(--color-text-secondary, #64748b);
 }
 
@@ -230,7 +229,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
-  background: var(--color-card-bg-subtle, rgba(30, 41, 59, 0.5));
+  background: var(--color-bg-subtle, rgba(30, 41, 59, 0.5));
   border: 1px solid var(--color-border-subtle, rgba(148, 163, 184, 0.15));
   border-radius: 6px;
   padding: 0.65rem;
@@ -256,7 +255,7 @@
 }
 
 .ada-notes-card {
-  background: var(--color-card-bg-subtle, rgba(15, 23, 42, 0.6));
+  background: var(--color-bg-subtle, rgba(15, 23, 42, 0.6));
   border: 1px solid rgba(56, 189, 248, 0.2);
   border-radius: 6px;
   padding: 0.65rem;
@@ -278,7 +277,7 @@
 }
 
 .export-box {
-  background: var(--color-card-bg-subtle, rgba(30, 41, 59, 0.4));
+  background: var(--color-bg-subtle, rgba(30, 41, 59, 0.4));
   border: 1px solid var(--color-border-subtle, rgba(148, 163, 184, 0.15));
   border-radius: 6px;
   padding: 0.75rem;

@@ -37,9 +37,9 @@
     overflow: hidden;
     block-size: clamp(17rem, 48vw, 30rem);
     margin-block-start: 0.75rem;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-default);
     border-radius: 0.75rem;
-    background: var(--color-surface);
+    background: var(--color-bg-surface);
 
     ::ng-deep canvas {
       display: block;

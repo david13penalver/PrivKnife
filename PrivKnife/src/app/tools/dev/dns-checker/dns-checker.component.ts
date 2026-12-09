@@ -235,7 +235,7 @@ import {
           <div class="c-card" style="overflow-x: auto; padding: 0;">
             <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
               <thead>
-                <tr style="background: rgba(0,0,0,0.15); border-bottom: 1px solid var(--color-border); color: var(--color-text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
+                <tr style="background: rgba(0,0,0,0.15); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-secondary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
                   <th style="padding: 12px 16px;">Resolver &amp; Host</th>
                   <th style="padding: 12px 16px;">Status</th>
                   <th style="padding: 12px 16px;">Resolved Record(s)</th>
@@ -245,7 +245,7 @@ import {
               </thead>
               <tbody>
                 @for (res of results(); track res.providerId) {
-                  <tr style="border-bottom: 1px solid var(--color-border);">
+                  <tr style="border-bottom: 1px solid var(--color-border-default);">
                     <!-- Resolver and its actual request host; resolver networks are not geographic probes. -->
                     <td style="padding: 12px 16px;">
                       <div>{{ res.providerName }}</div>

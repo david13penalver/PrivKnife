@@ -22,10 +22,10 @@
 
   &__tab {
     padding: 0.5rem 0.9rem;
-    border: 1px solid var(--color-border, #cbd5e1);
+    border: 1px solid var(--color-border-default, #cbd5e1);
     border-radius: 8px;
-    background: var(--color-surface, #ffffff);
-    color: var(--color-text, #0f172a);
+    background: var(--color-bg-surface, #ffffff);
+    color: var(--color-text-primary, #0f172a);
     font-weight: 600;
     font-size: 0.88rem;
     cursor: pointer;

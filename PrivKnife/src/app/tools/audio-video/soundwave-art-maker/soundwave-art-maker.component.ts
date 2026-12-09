@@ -346,7 +346,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
               <!-- Simulated Framed Art Mockup Frame -->
               <div
                 class="c-art-frame"
-                style="padding: 12px; background: #000000; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid var(--color-border); overflow: hidden;">
+                style="padding: 12px; background: #000000; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid var(--color-border-default); overflow: hidden;">
                 <div
                   [innerHTML]="safeSvgPreview()"
                   style="width: 100%; display: block; line-height: 0;">
@@ -381,7 +381,7 @@ const STORAGE_KEY = 'privknife_soundwave_config';
               </div>
 
               <!-- Feature Highlights / Specs -->
-              <div class="g--text-muted" style="font-size: 0.8rem; line-height: 1.6; padding-top: 8px; border-top: 1px solid var(--color-border);">
+              <div class="g--text-muted" style="font-size: 0.8rem; line-height: 1.6; padding-top: 8px; border-top: 1px solid var(--color-border-default);">
                 &bull; <strong>SVG:</strong> Parametric paths with millimeter dimensions.<br />
                 &bull; <strong>PDF:</strong> Clean vector poster formatted for A4 &amp; Letter.<br />
                 &bull; <strong>3D STL:</strong> Manifold dual-layer height swap ready for slicing.

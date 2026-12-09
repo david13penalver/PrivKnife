@@ -675,8 +675,8 @@ import {
       align-items: center;
       text-align: center;
       padding: 10px 6px;
-      background: var(--color-bg);
-      border: 1px solid var(--color-border);
+      background: var(--color-bg-base);
+      border: 1px solid var(--color-border-default);
       border-radius: var(--radius-md);
       cursor: pointer;
       transition: all 0.15s ease-in-out;
@@ -701,7 +701,7 @@ import {
     .template-card__name {
       font-size: 0.8125rem;
       font-weight: 700;
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
 
     .template-card__desc {
@@ -732,7 +732,7 @@ import {
     }
 
     .tab-nav__item:hover {
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
 
     .tab-nav__item--active {
@@ -762,7 +762,7 @@ import {
     .form-label {
       font-size: 0.8125rem;
       font-weight: 600;
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
 
     .color-picker-input {
@@ -775,7 +775,7 @@ import {
       width: 38px;
       height: 38px;
       padding: 0;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: var(--radius-sm);
       cursor: pointer;
       background: none;
@@ -791,8 +791,8 @@ import {
       font-size: 0.8125rem;
       font-weight: 600;
       border-radius: var(--radius-sm);
-      border: 1px solid var(--color-border);
-      background: var(--color-bg);
+      border: 1px solid var(--color-border-default);
+      background: var(--color-bg-base);
       color: var(--color-text-muted);
       cursor: pointer;
     }
@@ -804,20 +804,20 @@ import {
     }
 
     .preview-stage {
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: var(--radius-md);
       overflow: hidden;
-      background: #ffffff;
+      background: var(--color-bg-surface);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
 
     .email-mockup-header {
-      background: #f1f5f9;
+      background: var(--color-bg-subtle);
       padding: 8px 12px;
       display: flex;
       align-items: center;
       gap: 6px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--color-border-default);
     }
 
     .dot {
@@ -831,13 +831,15 @@ import {
 
     .mockup-title {
       font-size: 0.75rem;
-      color: #64748b;
+      color: var(--color-text-secondary);
       margin-left: 6px;
       font-weight: 500;
     }
 
     .email-mockup-body {
       padding: 16px;
+      background: #ffffff;
+      color: #0f172a;
       color: #334155;
       max-width: 100%;
       overflow-x: auto;
@@ -917,13 +919,13 @@ import {
 
     .c-button--chip {
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 9999px;
       padding: 2px 10px;
       font-size: 0.75rem;
       font-weight: 500;
       cursor: pointer;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       transition: all 0.15s ease;
     }
     .c-button--chip:hover {

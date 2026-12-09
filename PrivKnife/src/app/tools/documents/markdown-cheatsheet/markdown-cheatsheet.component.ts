@@ -341,13 +341,13 @@ import {
 
     .c-button--chip {
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 9999px;
       padding: 4px 12px;
       font-size: 0.8125rem;
       font-weight: 600;
       cursor: pointer;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       transition: all 0.15s ease;
     }
     .c-button--chip:hover {
@@ -370,15 +370,15 @@ import {
       padding: 6px 10px;
       font-size: 0.8125rem;
       font-weight: 600;
-      border: 1px solid var(--color-border);
-      background: var(--color-bg);
+      border: 1px solid var(--color-border-default);
+      background: var(--color-bg-base);
       border-radius: var(--radius-sm);
       cursor: pointer;
       color: var(--color-text-muted);
       transition: all 0.15s ease;
     }
     .col-btn:hover {
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
     .col-btn--active {
       background: var(--color-primary);
@@ -408,7 +408,7 @@ import {
     .form-label {
       font-size: 0.8125rem;
       font-weight: 600;
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
 
     .color-picker-input {
@@ -421,7 +421,7 @@ import {
       width: 38px;
       height: 38px;
       padding: 0;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: var(--radius-sm);
       cursor: pointer;
       background: none;
@@ -436,7 +436,7 @@ import {
       padding: 3px 8px;
       font-size: 0.75rem;
       font-weight: 600;
-      border: 1px dashed var(--color-border);
+      border: 1px dashed var(--color-border-default);
       background: var(--color-bg-subtle);
       border-radius: var(--radius-sm);
       cursor: pointer;
@@ -489,7 +489,7 @@ import {
     .preview-badge {
       font-size: 0.75rem;
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       padding: 2px 8px;
       border-radius: 4px;
       color: var(--color-text-muted);

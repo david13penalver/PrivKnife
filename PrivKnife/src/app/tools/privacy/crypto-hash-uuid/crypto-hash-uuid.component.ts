@@ -289,7 +289,7 @@ import {
               <div
                 style="background: var(--color-bg-subtle); border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); padding: 12px; max-height: 380px; overflow-y: auto;">
                 <pre
-                  style="margin: 0; font-family: var(--font-code, monospace); font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all; color: var(--color-text-primary);">{{ previewText() }}</pre>
+                  style="margin: 0; font-family: var(--font-mono, monospace); font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all; color: var(--color-text-primary);">{{ previewText() }}</pre>
               </div>
             } @else {
               <div
@@ -311,7 +311,7 @@ import {
                         <td style="padding: 8px 12px; color: var(--color-text-muted);">
                           {{ item.algorithm }}
                         </td>
-                        <td style="padding: 8px 12px; font-family: var(--font-code, monospace); word-break: break-all; color: var(--color-primary);">
+                        <td style="padding: 8px 12px; font-family: var(--font-mono, monospace); word-break: break-all; color: var(--color-primary);">
                           {{ item.hash }}
                         </td>
                       </tr>

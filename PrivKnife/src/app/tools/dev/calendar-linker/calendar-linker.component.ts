@@ -391,34 +391,34 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
     .form-label {
       font-size: 0.8125rem;
       font-weight: 600;
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
     .c-input--text {
       width: 100%;
       padding: 8px 12px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
-      background: var(--color-surface);
-      color: var(--color-text);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
       font-size: 0.875rem;
     }
     .c-textarea {
       width: 100%;
       padding: 8px 12px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
-      background: var(--color-surface);
-      color: var(--color-text);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
       font-size: 0.875rem;
       resize: vertical;
       font-family: inherit;
     }
     .c-select {
       padding: 8px 12px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
-      background: var(--color-surface);
-      color: var(--color-text);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
       font-size: 0.875rem;
     }
     .dates-grid {
@@ -435,7 +435,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
       align-items: center;
       gap: 8px;
       font-size: 0.875rem;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       cursor: pointer;
     }
     .event-summary-card {
@@ -444,7 +444,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
       gap: 14px;
       padding: 14px 18px;
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 8px;
     }
     .event-icon-badge {
@@ -458,7 +458,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
       margin: 0 0 4px 0;
       font-size: 1.0625rem;
       font-weight: 700;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -483,7 +483,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
       justify-content: space-between;
       padding: 10px 14px;
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 8px;
     }
     .provider-info {
@@ -505,7 +505,7 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
     .provider-name {
       font-size: 0.875rem;
       font-weight: 600;
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
     .provider-actions {
       display: flex;
@@ -521,9 +521,9 @@ import { CalendarEvent, EmbedSnippetType, RecurrenceFreq } from './types';
       transition: all 0.15s ease;
     }
     .provider-open-btn {
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      color: var(--color-text);
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-default);
+      color: var(--color-text-primary);
       &:hover { border-color: var(--color-primary); }
     }
     .provider-copy-btn {

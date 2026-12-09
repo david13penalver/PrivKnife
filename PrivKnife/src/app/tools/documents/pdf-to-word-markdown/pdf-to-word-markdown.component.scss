@@ -25,7 +25,7 @@
 
   &__paper {
     padding: 1.25rem;
-    border: 1px solid var(--border-subtle, #e2e8f0);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
     border-radius: 8px;
     max-height: 520px;
     overflow-y: auto;
@@ -54,7 +54,7 @@
 
   &__break {
     border: none;
-    border-top: 1px dashed var(--border-subtle, #cbd5e1);
+    border-top: 1px dashed var(--color-border-subtle, #cbd5e1);
     margin: 1rem 0;
   }
 
@@ -68,7 +68,7 @@
 
   &__plain {
     padding: 1rem;
-    border: 1px solid var(--border-subtle, #e2e8f0);
+    border: 1px solid var(--color-border-subtle, #e2e8f0);
     border-radius: 8px;
     white-space: pre-wrap;
     max-height: 520px;
@@ -84,7 +84,7 @@
 
   &__meta {
     font-size: 0.875rem;
-    color: var(--text-secondary, #64748b);
+    color: var(--color-text-secondary, #64748b);
     word-break: break-word;
   }
 

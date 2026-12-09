@@ -362,7 +362,7 @@ import {
     }
     .file-name-text {
       font-weight: 600;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -375,10 +375,10 @@ import {
     }
     .dir-toggle-btn {
       padding: 8px 12px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
       background: var(--color-bg-subtle);
-      color: var(--color-text);
+      color: var(--color-text-primary);
       font-size: 0.8125rem;
       font-weight: 600;
       cursor: pointer;
@@ -396,19 +396,19 @@ import {
     .c-input--number {
       flex: 1;
       padding: 8px 12px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
-      background: var(--color-surface);
-      color: var(--color-text);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
       font-size: 0.9375rem;
       font-weight: 600;
     }
     .c-select {
       padding: 8px 12px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
-      background: var(--color-surface);
-      color: var(--color-text);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
       font-size: 0.8125rem;
     }
     .net-offset-readout {
@@ -426,11 +426,11 @@ import {
     .quick-chip {
       padding: 4px 10px;
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 4px;
       font-size: 0.75rem;
       font-weight: 600;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       cursor: pointer;
       transition: all 0.15s ease;
       &:hover { border-color: var(--color-primary); }
@@ -445,10 +445,10 @@ import {
       flex-direction: column;
       align-items: flex-start;
       padding: 12px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 8px;
       background: var(--color-bg-subtle);
-      color: var(--color-text);
+      color: var(--color-text-primary);
       cursor: pointer;
       text-align: left;
       transition: all 0.15s ease;
@@ -493,7 +493,7 @@ import {
         padding: 8px 10px;
         text-align: left;
         background: var(--color-bg-subtle);
-        border-bottom: 1px solid var(--color-border);
+        border-bottom: 1px solid var(--color-border-default);
         color: var(--color-text-muted);
         font-weight: 600;
       }
@@ -506,7 +506,7 @@ import {
     .font-mono { font-family: 'Fira Code', monospace; font-size: 0.75rem; }
     .timing-cell { color: var(--color-text-muted); white-space: nowrap; }
     .timing-cell-shifted { color: var(--color-primary); white-space: nowrap; }
-    .cue-text-cell { white-space: pre-line; line-height: 1.4; color: var(--color-text); }
+    .cue-text-cell { white-space: pre-line; line-height: 1.4; color: var(--color-text-primary); }
     .code-snippet-box {
       background: #0f172a;
       border-radius: 8px;

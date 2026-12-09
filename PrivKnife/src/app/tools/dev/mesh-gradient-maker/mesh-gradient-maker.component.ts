@@ -461,14 +461,14 @@ import {
       gap: 6px;
       padding: 6px 12px;
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 9999px;
       font-size: 0.8125rem;
       font-weight: 500;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       cursor: pointer;
       transition: all 0.15s ease;
-      &:hover { border-color: var(--color-primary); background: var(--color-surface); }
+      &:hover { border-color: var(--color-primary); background: var(--color-bg-surface); }
       &.is-active {
         border-color: var(--color-primary);
         background: rgba(59, 130, 246, 0.1);
@@ -490,7 +490,7 @@ import {
       width: 36px;
       height: 36px;
       padding: 0;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
       cursor: pointer;
       background: none;
@@ -499,7 +499,7 @@ import {
       width: 24px;
       height: 24px;
       padding: 0;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 4px;
       cursor: pointer;
       background: none;
@@ -507,7 +507,7 @@ import {
     .point-item-card {
       padding: 12px;
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 8px;
     }
     .delete-point-btn {
@@ -544,15 +544,15 @@ import {
       align-items: center;
       gap: 8px;
       font-size: 0.875rem;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       cursor: pointer;
     }
     .c-select {
       padding: 6px 10px;
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 6px;
-      background: var(--color-surface);
-      color: var(--color-text);
+      background: var(--color-bg-surface);
+      color: var(--color-text-primary);
       font-size: 0.8125rem;
     }
     .mesh-preview-viewport {

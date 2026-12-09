@@ -347,7 +347,7 @@ export type PreviewTab = 'all' | 'chrome' | 'iphone' | 'android' | 'google';
             <!-- 4. Google SERP Mockup -->
             @if (activePreviewTab() === 'all' || activePreviewTab() === 'google') {
               <div
-                style="background: var(--color-bg); border-radius: var(--radius-md); padding: 18px; border: 1px solid var(--color-border-subtle);">
+                style="background: var(--color-bg-base); border-radius: var(--radius-md); padding: 18px; border: 1px solid var(--color-border-subtle);">
                 <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); margin-bottom: 12px; font-weight: 600;">
                   Google Search Snippet
                 </div>
@@ -446,7 +446,7 @@ export type PreviewTab = 'all' | 'chrome' | 'iphone' | 'android' | 'google';
           style="position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;">
           <div
             class="c-card"
-            style="max-width: 540px; width: 100%; background: var(--color-bg); border-radius: var(--radius-lg); padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 1px solid var(--color-border-subtle);">
+            style="max-width: 540px; width: 100%; background: var(--color-bg-base); border-radius: var(--radius-lg); padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 1px solid var(--color-border-subtle);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
               <h3 style="font-size: 1.25rem; font-weight: 700; margin: 0;">
                 🎉 Favicon Suite Downloaded!

@@ -55,7 +55,7 @@ import { Card } from '../../components/card/card';
             </p>
             <div
               class="g--margin-top-3 g--padding-3"
-              style="background-color: var(--color-surface-hover); border-radius: var(--radius-sm); font-family: var(--font-code); font-size: 0.875rem; line-height: 1.5;">
+              style="background-color: var(--color-bg-subtle); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.5;">
               Permission is hereby granted, free of charge, to any person obtaining a copy
               of this software and associated documentation files (the "Software"), to deal
               in the Software without restriction, including without limitation the rights

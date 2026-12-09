@@ -539,7 +539,7 @@ import {
             <app-card [title]="'tools.parametricLampDesigner.telemetryTitle' | translate">
               @if (metrics(); as m) {
                 <div class="l-columns l-columns--3 g--margin-bottom-4" style="gap: 16px; text-align: center;">
-                  <div style="background: var(--color-bg-secondary); padding: 12px; border-radius: 8px;">
+                  <div style="background: var(--color-bg-subtle); padding: 12px; border-radius: 8px;">
                     <div style="font-size: 0.8rem; color: var(--color-text-secondary); font-weight: 600;">
                       {{ 'tools.parametricLampDesigner.dimensions' | translate }}
                     </div>
@@ -547,7 +547,7 @@ import {
                       {{ m.dimensionsMm.width }} × {{ m.dimensionsMm.depth }} × {{ m.dimensionsMm.height }} mm
                     </div>
                   </div>
-                  <div style="background: var(--color-bg-secondary); padding: 12px; border-radius: 8px;">
+                  <div style="background: var(--color-bg-subtle); padding: 12px; border-radius: 8px;">
                     <div style="font-size: 0.8rem; color: var(--color-text-secondary); font-weight: 600;">
                       {{ 'tools.parametricLampDesigner.estFilament' | translate }}
                     </div>
@@ -555,7 +555,7 @@ import {
                       ~{{ m.estimatedGrams }} {{ 'tools.parametricLampDesigner.grams' | translate }}
                     </div>
                   </div>
-                  <div style="background: var(--color-bg-secondary); padding: 12px; border-radius: 8px;">
+                  <div style="background: var(--color-bg-subtle); padding: 12px; border-radius: 8px;">
                     <div style="font-size: 0.8rem; color: var(--color-text-secondary); font-weight: 600;">
                       {{ 'tools.parametricLampDesigner.estPrintTime' | translate }}
                     </div>
@@ -565,7 +565,7 @@ import {
                   </div>
                 </div>
 
-                <div style="border-top: 1px solid var(--color-border); padding-top: 12px;">
+                <div style="border-top: 1px solid var(--color-border-default); padding-top: 12px;">
                   <span style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 6px;">
                     {{ 'tools.parametricLampDesigner.slicerInstructions' | translate }}
                   </span>

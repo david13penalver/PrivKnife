@@ -13,15 +13,15 @@
   &__toolbar {
     justify-content: space-between;
     padding: 0.75rem;
-    border: 1px solid var(--border-subtle, #cbd5e1);
+    border: 1px solid var(--color-border-subtle, #cbd5e1);
     border-radius: 8px;
-    background: var(--bg-subtle, #f8fafc);
+    background: var(--color-bg-subtle, #f8fafc);
   }
 
   &__label,
   &__hint {
     font-size: 0.85rem;
-    color: var(--text-muted, #475569);
+    color: var(--color-text-muted, #475569);
   }
 
   &__feedback {
@@ -88,7 +88,7 @@
 
   &__segmented {
     padding: 0.65rem;
-    border: 1px solid var(--border-subtle, #cbd5e1);
+    border: 1px solid var(--color-border-subtle, #cbd5e1);
     border-radius: 6px;
     background: #ffffff;
     font-family: ui-monospace, monospace;
@@ -149,7 +149,7 @@
     th,
     td {
       padding: 0.45rem 0.5rem;
-      border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+      border-bottom: 1px solid var(--color-border-subtle, #e2e8f0);
       text-align: left;
       vertical-align: top;
     }
@@ -168,9 +168,9 @@
 
   &__keygen-box {
     padding: 0.65rem;
-    border: 1px dashed var(--border-subtle, #94a3b8);
+    border: 1px dashed var(--color-border-subtle, #94a3b8);
     border-radius: 6px;
-    background: var(--bg-subtle, #f8fafc);
+    background: var(--color-bg-subtle, #f8fafc);
   }
 
   &__kp-preview {

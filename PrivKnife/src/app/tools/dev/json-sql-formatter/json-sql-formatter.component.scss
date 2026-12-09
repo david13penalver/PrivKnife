@@ -71,7 +71,7 @@
   }
 
   &__tree {
-    border: 1px solid var(--border-subtle, #cbd5e1);
+    border: 1px solid var(--color-border-subtle, #cbd5e1);
     border-radius: 8px;
     padding: 0.5rem;
     max-height: 440px;
@@ -120,6 +120,6 @@
 
   &__meta {
     font-size: 0.875rem;
-    color: var(--text-secondary, #64748b);
+    color: var(--color-text-secondary, #64748b);
   }
 }

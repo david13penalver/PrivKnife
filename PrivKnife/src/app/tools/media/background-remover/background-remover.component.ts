@@ -146,7 +146,7 @@ import {
                 </div>
 
                 @if (config().mode === 'chroma-key') {
-                  <div style="padding-top: 6px; border-top: 1px solid var(--color-border);">
+                  <div style="padding-top: 6px; border-top: 1px solid var(--color-border-default);">
                     <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 4px;">
                       Target Key Color:
                     </label>
@@ -315,7 +315,7 @@ import {
 
               <!-- Main Canvas Container with Checkerboard Background -->
               <div
-                style="width: 100%; min-height: 420px; background-color: #0f172a; background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%), linear-gradient(-45deg, #1e293b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1e293b 75%), linear-gradient(-45deg, transparent 75%, #1e293b 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px; border-radius: 8px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-border);">
+                style="width: 100%; min-height: 420px; background-color: #0f172a; background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%), linear-gradient(-45deg, #1e293b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1e293b 75%), linear-gradient(-45deg, transparent 75%, #1e293b 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px; border-radius: 8px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--color-border-default);">
                 <canvas
                   #renderCanvas
                   style="max-width: 100%; max-height: 420px; display: block; object-fit: contain;">
@@ -323,7 +323,7 @@ import {
               </div>
 
               <!-- Metrics Info Banner -->
-              <div class="g--margin-top-3" style="background: var(--color-bg-secondary); border-radius: 6px; padding: 12px; font-size: 0.85rem;">
+              <div class="g--margin-top-3" style="background: var(--color-bg-subtle); border-radius: 6px; padding: 12px; font-size: 0.85rem;">
                 <div class="l-columns l-columns--4" style="gap: 12px; text-align: center;">
                   <div>
                     <span style="color: var(--color-text-secondary); display: block; font-size: 0.75rem;">Resolution</span>

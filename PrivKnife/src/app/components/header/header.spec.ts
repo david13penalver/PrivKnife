@@ -24,6 +24,7 @@ describe('Header Component', () => {
       },
     };
     vi.stubGlobal('localStorage', mockStorage);
+    document.documentElement.removeAttribute('data-theme');
 
     await TestBed.configureTestingModule({
       imports: [Header],
@@ -37,6 +38,7 @@ describe('Header Component', () => {
   });
 
   afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
     vi.unstubAllGlobals();
   });
 
@@ -69,5 +71,57 @@ describe('Header Component', () => {
 
     const badgeElement = fixture.nativeElement.querySelector('app-badge');
     expect(badgeElement.textContent).toContain('100% en el Navegador');
+  });
+
+  it('should persist dark and light theme choices to localStorage on toggle', () => {
+    const themeButton = fixture.nativeElement.querySelector('app-button button');
+    themeButton.click();
+    fixture.detectChanges();
+
+    expect(store['privknife_theme']).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+
+    themeButton.click();
+    fixture.detectChanges();
+
+    expect(store['privknife_theme']).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+  });
+
+  it('should restore dark mode from localStorage on initialization', () => {
+    store['privknife_theme'] = 'dark';
+    const restoredFixture = TestBed.createComponent(Header);
+    restoredFixture.detectChanges();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    restoredFixture.destroy();
+  });
+
+  it('should fall back to prefers-color-scheme when no theme is stored', () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(prefers-color-scheme: dark)',
+        media: query,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      const systemDarkFixture = TestBed.createComponent(Header);
+      systemDarkFixture.detectChanges();
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      systemDarkFixture.destroy();
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

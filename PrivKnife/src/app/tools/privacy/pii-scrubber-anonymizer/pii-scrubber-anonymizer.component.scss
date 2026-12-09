@@ -55,10 +55,10 @@
   font-size: 1rem;
   line-height: 1.5;
   padding: 0.75rem;
-  border: 1px solid var(--color-border, #cbd5e1);
+  border: 1px solid var(--color-border-default, #cbd5e1);
   border-radius: 6px;
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text, #0f172a);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-primary, #0f172a);
   resize: vertical;
   box-sizing: border-box;
 
@@ -71,11 +71,11 @@
   width: 100%;
   min-height: 38px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border, #cbd5e1);
+  border: 1px solid var(--color-border-default, #cbd5e1);
   border-radius: 4px;
   font-size: 1rem;
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text, #0f172a);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-primary, #0f172a);
   box-sizing: border-box;
 }
 
@@ -94,7 +94,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: var(--color-text, #334155);
+  color: var(--color-text-primary, #334155);
   cursor: pointer;
   min-height: 36px;
   padding: 0.25rem 0;
@@ -117,8 +117,8 @@
 
 .c-audit-panel {
   padding: 0.75rem;
-  background: var(--color-surface, #f8fafc);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background: var(--color-bg-surface, #f8fafc);
+  border: 1px solid var(--color-border-default, #e2e8f0);
   border-radius: 6px;
 }
 
@@ -130,11 +130,11 @@
 
 .c-audit-chip {
   padding: 0.25rem 0.5rem;
-  background: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  border: 1px solid var(--color-border-default, #cbd5e1);
   border-radius: 4px;
   font-size: 0.8rem;
-  color: var(--color-text, #475569);
+  color: var(--color-text-primary, #475569);
   min-height: 28px;
   display: inline-flex;
   align-items: center;
@@ -146,8 +146,8 @@
   align-items: center;
   justify-content: center;
   min-height: 280px;
-  background: var(--color-surface, #f8fafc);
-  border: 2px dashed var(--color-border, #cbd5e1);
+  background: var(--color-bg-surface, #f8fafc);
+  border: 2px dashed var(--color-border-default, #cbd5e1);
   border-radius: 8px;
   color: var(--color-text-muted, #94a3b8);
 }

@@ -5,6 +5,8 @@ import { Button } from '../button/button';
 import { LangSelector } from '../lang-selector/lang-selector';
 import { TranslatePipe } from '../../core/i18n';
 
+const THEME_STORAGE_KEY = 'privknife_theme';
+
 @Component({
   selector: 'app-header',
   standalone: true,
@@ -41,18 +43,52 @@ import { TranslatePipe } from '../../core/i18n';
   `,
 })
 export class Header {
-  protected readonly isDarkMode = signal<boolean>(false);
+  protected readonly isDarkMode = signal<boolean>(this.resolveInitialDarkMode());
+
+  constructor() {
+    this.applyTheme(this.isDarkMode());
+  }
 
   protected toggleTheme(): void {
     const nextMode = !this.isDarkMode();
     this.isDarkMode.set(nextMode);
+    this.applyTheme(nextMode);
+    this.persistTheme(nextMode);
+  }
 
-    if (typeof document !== 'undefined') {
-      if (nextMode) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-      } else {
-        document.documentElement.removeAttribute('data-theme');
-      }
+  private resolveInitialDarkMode(): boolean {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    try {
+      const saved = window.localStorage?.getItem(THEME_STORAGE_KEY);
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+    } catch {
+      // Ignore storage access errors in restricted contexts
+    }
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  }
+
+  private applyTheme(isDark: boolean): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    if (isDark) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }
+
+  private persistTheme(isDark: boolean): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      window.localStorage?.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage write errors in restricted contexts
     }
   }
 }

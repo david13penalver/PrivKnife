@@ -57,7 +57,7 @@ import {
         <app-card>
           <div class="l-columns l-columns--1" style="gap: 24px;">
             <!-- Big Hero Readout Bar -->
-            <div class="g--flex-center" style="justify-content: space-around; flex-wrap: wrap; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--color-border);">
+            <div class="g--flex-center" style="justify-content: space-around; flex-wrap: wrap; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--color-border-default);">
               <!-- BPM Counter -->
               <div class="g--text-center">
                 <div class="g--text-muted" style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
@@ -75,7 +75,7 @@ import {
                     <div
                       class="c-beat-dot"
                       [class.c-beat-dot--active]="beatFlash()"
-                      style="width: 14px; height: 14px; border-radius: 50%; margin-top: 6px; background: var(--color-border); transition: background 0.08s;">
+                      style="width: 14px; height: 14px; border-radius: 50%; margin-top: 6px; background: var(--color-border-default); transition: background 0.08s;">
                     </div>
                   </div>
                 </div>
@@ -89,7 +89,7 @@ import {
               <!-- Secondary Metrics: Key Signature & Pitch -->
               <div class="g--flex-center" style="gap: 20px; flex-wrap: wrap;">
                 <!-- Key Signature -->
-                <div class="c-metric-tile" style="padding: 12px 18px; background: var(--color-surface-hover); border-radius: 8px; text-align: center; min-width: 130px;">
+                <div class="c-metric-tile" style="padding: 12px 18px; background: var(--color-bg-subtle); border-radius: 8px; text-align: center; min-width: 130px;">
                   <div class="g--text-muted" style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Detected Key</div>
                   <div style="font-size: 1.3rem; font-weight: 800; margin: 4px 0;">
                     {{ detectedKey() ? detectedKey()!.key : '—' }}
@@ -100,7 +100,7 @@ import {
                 </div>
 
                 <!-- Pitch & Tuning -->
-                <div class="c-metric-tile" style="padding: 12px 18px; background: var(--color-surface-hover); border-radius: 8px; text-align: center; min-width: 130px;">
+                <div class="c-metric-tile" style="padding: 12px 18px; background: var(--color-bg-subtle); border-radius: 8px; text-align: center; min-width: 130px;">
                   <div class="g--text-muted" style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Pitch Tuning</div>
                   <div style="font-size: 1.3rem; font-weight: 800; margin: 4px 0;">
                     {{ detectedPitch() ? detectedPitch()!.fullNote : '—' }}
@@ -119,12 +119,12 @@ import {
                 class="c-tap-pad"
                 (click)="onTapButtonClick()"
                 [class.c-tap-pad--active]="isTapPressed()"
-                style="width: 100%; max-width: 500px; height: 110px; border-radius: 16px; border: 2px solid var(--color-primary); background: var(--color-surface); cursor: pointer; transition: transform 0.08s, background 0.15s, box-shadow 0.15s; box-shadow: 0 4px 20px rgba(99, 102, 241, 0.15);">
-                <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-text); letter-spacing: 0.02em;">
+                style="width: 100%; max-width: 500px; height: 110px; border-radius: 16px; border: 2px solid var(--color-primary); background: var(--color-bg-surface); cursor: pointer; transition: transform 0.08s, background 0.15s, box-shadow 0.15s; box-shadow: 0 4px 20px rgba(99, 102, 241, 0.15);">
+                <div style="font-size: 1.5rem; font-weight: 800; color: var(--color-text-primary); letter-spacing: 0.02em;">
                   🥁 TAP TEMPO HERE
                 </div>
                 <div class="g--text-muted" style="font-size: 0.85rem; margin-top: 4px;">
-                  Click or Press <kbd style="padding: 2px 6px; background: var(--color-bg); border-radius: 4px; border: 1px solid var(--color-border); font-family: monospace;">Space</kbd> / <kbd style="padding: 2px 6px; background: var(--color-bg); border-radius: 4px; border: 1px solid var(--color-border); font-family: monospace;">T</kbd>
+                  Click or Press <kbd style="padding: 2px 6px; background: var(--color-bg-base); border-radius: 4px; border: 1px solid var(--color-border-default); font-family: monospace;">Space</kbd> / <kbd style="padding: 2px 6px; background: var(--color-bg-base); border-radius: 4px; border: 1px solid var(--color-border-default); font-family: monospace;">T</kbd>
                   &bull; <strong style="color: var(--color-primary);">{{ tapCount() }}</strong> {{ tapCount() === 1 ? 'tap' : 'taps' }}
                 </div>
               </button>
@@ -142,7 +142,7 @@ import {
             </div>
 
             <!-- Metronome Controls Bar -->
-            <div class="c-metronome-bar" style="padding: 16px; background: var(--color-surface-hover); border-radius: 12px;">
+            <div class="c-metronome-bar" style="padding: 16px; background: var(--color-bg-subtle); border-radius: 12px;">
               <div class="g--flex-center" style="justify-content: space-between; flex-wrap: wrap; gap: 16px;">
                 <!-- Play / Stop Metronome -->
                 <div class="g--flex-center" style="gap: 12px;">
@@ -153,7 +153,7 @@ import {
                     {{ isMetronomePlaying() ? '⏹ Stop Metronome' : '▶ Play Metronome' }}
                   </button>
                   <span class="g--text-muted" style="font-size: 0.85rem;">
-                    Key <kbd style="padding: 2px 6px; background: var(--color-bg); border-radius: 4px; border: 1px solid var(--color-border); font-family: monospace;">M</kbd>
+                    Key <kbd style="padding: 2px 6px; background: var(--color-bg-base); border-radius: 4px; border: 1px solid var(--color-border-default); font-family: monospace;">M</kbd>
                   </span>
                 </div>
 
@@ -234,9 +234,9 @@ import {
 
             <!-- Waveform Canvas & Audio Playback Controls -->
             @if (audioFileName()) {
-              <div class="c-waveform-panel" style="padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px;">
+              <div class="c-waveform-panel" style="padding: 16px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: 12px;">
                 <div class="g--flex-center" style="justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                  <div style="font-weight: 700; font-size: 1rem; color: var(--color-text);">
+                  <div style="font-weight: 700; font-size: 1rem; color: var(--color-text-primary);">
                     🎵 {{ audioFileName() }}
                   </div>
                   <div class="g--text-muted" style="font-size: 0.85rem;">
@@ -245,7 +245,7 @@ import {
                 </div>
 
                 <!-- Canvas Waveform Viewport -->
-                <div style="position: relative; width: 100%; height: 90px; background: var(--color-bg); border-radius: 8px; overflow: hidden; cursor: pointer;" (click)="onWaveformClick($event)">
+                <div style="position: relative; width: 100%; height: 90px; background: var(--color-bg-base); border-radius: 8px; overflow: hidden; cursor: pointer;" (click)="onWaveformClick($event)">
                   <canvas #waveformCanvas style="width: 100%; height: 100%; display: block;"></canvas>
                 </div>
 
@@ -314,11 +314,11 @@ import {
         box-shadow: 0 0 12px var(--color-primary);
       }
       .c-tap-pad:hover {
-        background: var(--color-surface-hover) !important;
+        background: var(--color-bg-subtle) !important;
       }
       .c-tap-pad--active {
         transform: scale(0.97) !important;
-        background: var(--color-surface-hover) !important;
+        background: var(--color-bg-subtle) !important;
       }
     `,
   ],

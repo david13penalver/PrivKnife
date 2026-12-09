@@ -400,7 +400,7 @@ import {
       background: var(--color-bg-subtle);
       padding: 4px;
       border-radius: var(--radius-md);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       gap: 4px;
     }
 
@@ -417,7 +417,7 @@ import {
     }
 
     .mode-switch-btn:hover {
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
 
     .mode-switch-btn--active {
@@ -447,13 +447,13 @@ import {
 
     .c-button--chip {
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: 9999px;
       padding: 4px 12px;
       font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
-      color: var(--color-text);
+      color: var(--color-text-primary);
       transition: all 0.15s ease;
     }
 
@@ -464,7 +464,7 @@ import {
 
     .rule-card {
       background: var(--color-bg-subtle);
-      border: 1px solid var(--color-border);
+      border: 1px solid var(--color-border-default);
       border-radius: var(--radius-md);
       padding: 14px;
     }
@@ -513,8 +513,8 @@ import {
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 8px !important;
-        background: var(--color-bg);
-        border: 1px solid var(--color-border);
+        background: var(--color-bg-base);
+        border: 1px solid var(--color-border-default);
         border-radius: var(--radius-sm);
         padding: 10px;
       }
@@ -538,7 +538,7 @@ import {
     .form-label {
       font-size: 0.8125rem;
       font-weight: 600;
-      color: var(--color-text);
+      color: var(--color-text-primary);
     }
 
     .sitemap-input-row {

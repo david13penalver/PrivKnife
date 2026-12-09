@@ -123,7 +123,7 @@ import {
                 </div>
 
                 <!-- Subtext Extrusion -->
-                <div style="padding-top: 8px; border-top: 1px solid var(--color-border);">
+                <div style="padding-top: 8px; border-top: 1px solid var(--color-border-default);">
                   <div class="g--flex-center" style="justify-content: space-between; margin-bottom: 6px;">
                     <label style="font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;">
                       <input

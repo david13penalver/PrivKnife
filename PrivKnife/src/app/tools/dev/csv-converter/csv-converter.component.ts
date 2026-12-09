@@ -90,7 +90,7 @@ import {
                   id="raw-csv-input"
                   class="c-input__control c-input__control--textarea"
                   rows="7"
-                  style="font-family: var(--font-code, monospace); font-size: 0.8125rem;"
+                  style="font-family: var(--font-mono, monospace); font-size: 0.8125rem;"
                   [value]="rawTextInput()"
                   (input)="onTextInputChange($any($event.target).value)"></textarea>
               </div>
@@ -250,7 +250,7 @@ import {
             <div
               style="background: var(--color-bg-subtle); border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); padding: 12px; max-height: 400px; overflow-y: auto;">
               <pre
-                style="margin: 0; font-family: var(--font-code, monospace); font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all; color: var(--color-text-primary);">{{ outputCode() }}</pre>
+                style="margin: 0; font-family: var(--font-mono, monospace); font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all; color: var(--color-text-primary);">{{ outputCode() }}</pre>
             </div>
 
             <!-- Actions Bar -->
@@ -366,7 +366,7 @@ import {
                   @for (row of paginatedRows(); track $index; let rowIdx = $index) {
                     <tr style="border-bottom: 1px solid var(--color-border-subtle); transition: background 0.15s ease;"
                         [style.background]="rowIdx % 2 === 0 ? 'var(--color-bg-surface)' : 'var(--color-bg-subtle)'">
-                      <td style="padding: 6px 12px; color: var(--color-text-muted); border-right: 1px solid var(--color-border-default); font-family: var(--font-code, monospace); font-size: 0.75rem;">
+                      <td style="padding: 6px 12px; color: var(--color-text-muted); border-right: 1px solid var(--color-border-default); font-family: var(--font-mono, monospace); font-size: 0.75rem;">
                         {{ (gridPage() - 1) * gridPageSize() + rowIdx + 1 }}
                       </td>
                       @for (cell of row; track $index) {

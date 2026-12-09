@@ -103,7 +103,7 @@ import {
                       (click)="toggleVideoPlayback()">
                       {{ isPlaying() ? '⏸ Pause' : '▶ Play Selection' }}
                     </button>
-                    <span style="font-family: monospace; font-size: 0.85rem; color: var(--color-text);">
+                    <span style="font-family: monospace; font-size: 0.85rem; color: var(--color-text-primary);">
                       {{ formatTime(currentPlaybackTime()) }} / {{ formatTime(videoMetadata()!.durationSeconds) }}
                     </span>
                   </div>
@@ -117,9 +117,9 @@ import {
                 </div>
 
                 <!-- Interactive Timeline Trimmer -->
-                <div class="c-timeline-panel" style="padding: 16px; background: var(--color-surface-hover); border-radius: 10px;">
+                <div class="c-timeline-panel" style="padding: 16px; background: var(--color-bg-subtle); border-radius: 10px;">
                   <div class="g--flex-center" style="justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--color-text);">
+                    <span style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--color-text-primary);">
                       Timeline Trimmer
                     </span>
                     <app-badge variant="info">
@@ -302,12 +302,12 @@ import {
                 <div style="margin-top: 8px;">
                   @if (progress().isConverting) {
                     <!-- Progress Bar -->
-                    <div style="background: var(--color-surface-hover); border-radius: 8px; padding: 12px; text-align: center;">
+                    <div style="background: var(--color-bg-subtle); border-radius: 8px; padding: 12px; text-align: center;">
                       <div class="g--flex-center" style="justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px;">
                         <span style="font-weight: 600; color: var(--color-primary);">{{ progress().stage }}</span>
                         <strong>{{ progress().percentage }}%</strong>
                       </div>
-                      <div style="width: 100%; height: 8px; background: var(--color-bg); border-radius: 4px; overflow: hidden;">
+                      <div style="width: 100%; height: 8px; background: var(--color-bg-base); border-radius: 4px; overflow: hidden;">
                         <div
                           style="height: 100%; background: var(--color-primary); transition: width 0.15s;"
                           [style.width.%]="progress().percentage">
@@ -334,7 +334,7 @@ import {
 
                 <!-- Output Download Card -->
                 @if (convertedOutput()) {
-                  <div style="padding: 16px; background: var(--color-surface-hover); border: 1px solid var(--color-border); border-radius: 10px; margin-top: 12px;">
+                  <div style="padding: 16px; background: var(--color-bg-subtle); border: 1px solid var(--color-border-default); border-radius: 10px; margin-top: 12px;">
                     <div class="g--flex-center" style="justify-content: space-between; margin-bottom: 8px;">
                       <strong style="font-size: 0.95rem; color: var(--color-primary);">
                         🎉 Conversion Complete!

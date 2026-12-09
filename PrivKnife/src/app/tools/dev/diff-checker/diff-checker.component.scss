@@ -78,9 +78,9 @@
   font-size: 1rem;
   padding: 0.375rem 0.625rem;
   border-radius: 0.375rem;
-  border: 1px solid var(--color-border, #cbd5e1);
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text, #0f172a);
+  border: 1px solid var(--color-border-default, #cbd5e1);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-primary, #0f172a);
 }
 
 .c-checkbox-label {
@@ -107,10 +107,10 @@
   font-size: 1rem;
   line-height: 1.4;
   padding: 0.75rem;
-  border: 1px solid var(--color-border, #cbd5e1);
+  border: 1px solid var(--color-border-default, #cbd5e1);
   border-radius: 0.375rem;
-  background: var(--color-surface, #ffffff);
-  color: var(--color-text, #0f172a);
+  background: var(--color-bg-surface, #ffffff);
+  color: var(--color-text-primary, #0f172a);
   resize: vertical;
   box-sizing: border-box;
 }
@@ -128,29 +128,29 @@
   padding: 0.375rem 0.75rem;
   border-radius: 0.375rem;
   font-size: 0.75rem;
-  border: 1px solid var(--color-border, #cbd5e1);
-  background: var(--color-surface-variant, #f8fafc);
+  border: 1px solid var(--color-border-default, #cbd5e1);
+  background: var(--color-bg-subtle, #f8fafc);
 
   &--add {
-    background: color-mix(in srgb, #16a34a 12%, var(--color-surface, #ffffff));
-    border-color: color-mix(in srgb, #16a34a 30%, var(--color-border, #cbd5e1));
+    background: color-mix(in srgb, #16a34a 12%, var(--color-bg-surface, #ffffff));
+    border-color: color-mix(in srgb, #16a34a 30%, var(--color-border-default, #cbd5e1));
     .c-diff-checker__stat-value { color: #16a34a; font-weight: 700; }
   }
 
   &--del {
-    background: color-mix(in srgb, #dc2626 12%, var(--color-surface, #ffffff));
-    border-color: color-mix(in srgb, #dc2626 30%, var(--color-border, #cbd5e1));
+    background: color-mix(in srgb, #dc2626 12%, var(--color-bg-surface, #ffffff));
+    border-color: color-mix(in srgb, #dc2626 30%, var(--color-border-default, #cbd5e1));
     .c-diff-checker__stat-value { color: #dc2626; font-weight: 700; }
   }
 
   &--mod {
-    background: color-mix(in srgb, #d97706 12%, var(--color-surface, #ffffff));
-    border-color: color-mix(in srgb, #d97706 30%, var(--color-border, #cbd5e1));
+    background: color-mix(in srgb, #d97706 12%, var(--color-bg-surface, #ffffff));
+    border-color: color-mix(in srgb, #d97706 30%, var(--color-border-default, #cbd5e1));
     .c-diff-checker__stat-value { color: #d97706; font-weight: 700; }
   }
 
   &--same {
-    background: var(--color-surface-variant, #f1f5f9);
+    background: var(--color-bg-subtle, #f1f5f9);
     .c-diff-checker__stat-value { color: var(--color-text-muted, #64748b); font-weight: 600; }
   }
 }
@@ -165,7 +165,7 @@
 .c-diff-checker__stat-value {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-text, #0f172a);
+  color: var(--color-text-primary, #0f172a);
 }
 
 .c-diff-checker__viewer-wrapper {
@@ -197,26 +197,26 @@
 }
 
 .c-diff-checker__row {
-  border-bottom: 1px solid var(--color-border, #f1f5f9);
+  border-bottom: 1px solid var(--color-border-default, #f1f5f9);
 
   &--unchanged {
-    background: var(--color-surface, #ffffff);
-    color: var(--color-text, #0f172a);
+    background: var(--color-bg-surface, #ffffff);
+    color: var(--color-text-primary, #0f172a);
   }
 
   &--added {
-    background: color-mix(in srgb, #16a34a 12%, var(--color-surface, #ffffff));
-    color: var(--color-text, #0f172a);
+    background: color-mix(in srgb, #16a34a 12%, var(--color-bg-surface, #ffffff));
+    color: var(--color-text-primary, #0f172a);
   }
 
   &--removed {
-    background: color-mix(in srgb, #dc2626 12%, var(--color-surface, #ffffff));
-    color: var(--color-text, #0f172a);
+    background: color-mix(in srgb, #dc2626 12%, var(--color-bg-surface, #ffffff));
+    color: var(--color-text-primary, #0f172a);
   }
 
   &--modified {
-    background: color-mix(in srgb, #d97706 12%, var(--color-surface, #ffffff));
-    color: var(--color-text, #0f172a);
+    background: color-mix(in srgb, #d97706 12%, var(--color-bg-surface, #ffffff));
+    color: var(--color-text-primary, #0f172a);
   }
 }
 
@@ -226,9 +226,9 @@
   max-width: 40px;
   text-align: right;
   padding: 2px 8px;
-  background: var(--color-surface-variant, #f8fafc);
+  background: var(--color-bg-subtle, #f8fafc);
   color: var(--color-text-muted, #94a3b8);
-  border-right: 1px solid var(--color-border, #e2e8f0);
+  border-right: 1px solid var(--color-border-default, #e2e8f0);
   user-select: none;
   font-size: 0.6875rem;
 }
@@ -249,7 +249,7 @@
 
   &--left {
     width: calc(50% - 40px);
-    border-right: 1px solid var(--color-border, #cbd5e1);
+    border-right: 1px solid var(--color-border-default, #cbd5e1);
   }
 
   &--right {

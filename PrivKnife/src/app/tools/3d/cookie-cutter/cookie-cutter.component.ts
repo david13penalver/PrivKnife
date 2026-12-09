@@ -99,7 +99,7 @@ import {
                 </app-dropzone>
 
                 @if (hasCustomImage()) {
-                  <div style="padding-top: 10px; border-top: 1px solid var(--color-border);">
+                  <div style="padding-top: 10px; border-top: 1px solid var(--color-border-default);">
                     <div class="g--flex-center" style="justify-content: space-between; font-size: 0.85rem;">
                       <span style="font-weight: 600;">Binarization Threshold:</span>
                       <span style="font-family: monospace;">{{ config().threshold }}</span>
