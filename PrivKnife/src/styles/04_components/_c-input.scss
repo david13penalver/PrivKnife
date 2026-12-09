@@ -180,10 +180,14 @@
   }
 }
 
-/* Direct form controls styled with .c-input instead of .c-input__control */
+/* Direct form controls styled with .c-input or standalone modifier classes */
 input.c-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 textarea.c-input,
-select.c-input {
+select.c-input,
+.c-input--text,
+.c-input--number,
+.c-input--select,
+.c-input--textarea {
   display: block;
   width: 100%;
   min-height: 38px;
@@ -211,6 +215,11 @@ select.c-input {
     background-color: var(--color-bg-subtle);
     cursor: not-allowed;
   }
+}
+
+.c-input--textarea {
+  min-height: 80px;
+  resize: vertical;
 }
 
 /* Minimum WCAG 2.5.8 target sizing for visible native checkboxes, radios & color pickers */

@@ -51,4 +51,29 @@
     color: var(--color-danger);
     border-color: transparent;
   }
+
+  &--info {
+    background-color: var(--color-info-subtle);
+    color: var(--color-info);
+    border-color: transparent;
+  }
+}
+
+[data-theme="dark"],
+body.c-body--dark {
+  .c-badge--success {
+    color: #4ade80;
+  }
+
+  .c-badge--warning {
+    color: #fbbf24;
+  }
+
+  .c-badge--danger {
+    color: #fca5a5;
+  }
+
+  .c-badge--info {
+    color: #38bdf8;
+  }
 }

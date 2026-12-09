@@ -239,6 +239,16 @@ try {
   if (contrastRatio(darkCheck.inputColor, darkCheck.inputBg) < 4.5) {
     failures.push(`[dark-contrast] input contrast < 4.5:1 (${darkCheck.inputColor} on ${darkCheck.inputBg})`);
   }
+  await themePage.goto(baseUrl + '/tools/email-signature-generator', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await themePage.waitForSelector('input.c-input--text', { timeout: 10000 });
+  const sigDarkInput = await themePage.evaluate(() => {
+    const input = document.querySelector('input.c-input--text');
+    const cs = input ? getComputedStyle(input) : null;
+    return { color: cs?.color || '', bg: cs?.backgroundColor || '' };
+  });
+  if (contrastRatio(sigDarkInput.color, sigDarkInput.bg) < 4.5) {
+    failures.push(`[dark-contrast] email-signature .c-input--text contrast < 4.5:1 (${sigDarkInput.color} on ${sigDarkInput.bg})`);
+  }
   await themePage.close();
 
   const summary = {

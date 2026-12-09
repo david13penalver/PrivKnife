@@ -3,6 +3,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
   /* Color Palette - Neutral / Canvas */
   --color-bg-base: #f8fafc;
   --color-bg-surface: #ffffff;
@@ -87,6 +88,7 @@
 /* Dark Theme Overrides */
 [data-theme="dark"],
 body.c-body--dark {
+  color-scheme: dark;
   --color-bg-base: #0b0f17;
   --color-bg-surface: #131b28;
   --color-bg-elevated: #1a2436;
