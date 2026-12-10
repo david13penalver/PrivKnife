@@ -805,6 +805,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '📎',
   },
   {
+    id: 'multiboard-maker',
+    i18nKey: 'multiboardMaker',
+    name: 'Multiboard Tile, Snap & Custom Accessory Generator',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Generate 25mm-pitch Multiboard wall tiles, calibrated snap inserts (captive nuts, magnets, connectors), custom tool hooks, and hanging bins as .STL and .3MF.',
+    keywords: ['multiboard', 'multiboard tile', '25mm grid', 'snap insert', 'hanging bin', 'stl'],
+    status: 'ready',
+    route: '/tools/multiboard-maker',
+    techStack: 'Three.js • 25mm Octagonal Grid • three-bvh-csg • .3MF',
+    icon: '🧩',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

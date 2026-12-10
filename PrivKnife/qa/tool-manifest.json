@@ -324,6 +324,12 @@
     "source": "PrivKnife/src/app/tools/documents/markdown-cheatsheet"
   },
   {
+    "id": "multiboard-maker",
+    "route": "/tools/multiboard-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/multiboard-maker"
+  },
+  {
     "id": "nutrition-label-maker",
     "route": "/tools/nutrition-label-maker",
     "category": "documents",

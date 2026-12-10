@@ -68,4 +68,5 @@ export const enToolLoaders = {
   svgTo3dExtruder: () => import('./en-tools/svgTo3dExtruder'),
   hosePipeAdapterMaker: () => import('./en-tools/hosePipeAdapterMaker'),
   compliantClipClampMaker: () => import('./en-tools/compliantClipClampMaker'),
+  multiboardMaker: () => import('./en-tools/multiboardMaker'),
 };

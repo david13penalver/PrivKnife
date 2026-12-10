@@ -401,4 +401,9 @@ export const enToolCatalog = {
     description:
       'Print material-tuned living-hinge bag clips, exact-diameter broom/pipe snap clamps, and batch zip-tie mounting anchors flat on the bed as .STL and .3MF.',
   },
+  multiboardMaker: {
+    name: 'Multiboard Tile, Snap & Custom Accessory Generator',
+    description:
+      'Generate 25mm-pitch Multiboard wall tiles, calibrated snap inserts (captive nuts, magnets, connectors), custom tool hooks, and hanging bins as .STL and .3MF.',
+  },
 };

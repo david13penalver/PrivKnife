@@ -2364,4 +2364,14 @@ export const toolRoutes: Routes = [
       'compliantClipClampMaker',
     ),
   },
+  {
+    path: 'multiboard-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/multiboard-maker/multiboard-maker.component').then(
+          (m) => m.MultiboardMakerComponent,
+        ),
+      'multiboardMaker',
+    ),
+  },
 ];
