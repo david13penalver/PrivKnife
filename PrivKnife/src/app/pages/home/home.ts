@@ -847,6 +847,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🎲',
   },
   {
+    id: 'display-stand-mini-base-maker',
+    i18nKey: 'displayStandMiniBaseMaker',
+    name: 'Parametric Miniature Base, Display Riser & Collector Stand Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Generate magnetized tabletop miniature bases (batch plates up to 20), collector slab/phone easels, filament-saving tiered display risers, and handheld/controller stands as .STL and .3MF.',
+    keywords: ['miniature base', 'magnet base', 'display riser', 'collector easel', 'controller stand'],
+    status: 'ready',
+    route: '/tools/display-stand-mini-base-maker',
+    techStack: 'Three.js • Vaulted Terraces • Magnet Sockets • .3MF',
+    icon: '🏆',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

@@ -2394,4 +2394,14 @@ export const toolRoutes: Routes = [
       'tabletopCardDiceMaker',
     ),
   },
+  {
+    path: 'display-stand-mini-base-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/display-stand-mini-base-maker/display-stand-mini-base-maker.component').then(
+          (m) => m.DisplayStandMiniBaseMakerComponent,
+        ),
+      'displayStandMiniBaseMaker',
+    ),
+  },
 ];

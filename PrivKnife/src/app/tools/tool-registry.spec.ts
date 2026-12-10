@@ -939,6 +939,12 @@ describe('ToolRegistry (Seam 3: Catalog & Architecture Verification)', () => {
     expect(TOOL_I18N_MAP['tabletop-card-dice-maker']).toBe('tabletopCardDiceMaker');
   });
 
+  it('registers display-stand-mini-base-maker as a lazy, localized 3D tool', () => {
+    expect(getToolById('display-stand-mini-base-maker')).toMatchObject({ category: '3d', isFullyClientSide: true });
+    expect(typeof getToolById('display-stand-mini-base-maker')?.loadComponent).toBe('function');
+    expect(TOOL_I18N_MAP['display-stand-mini-base-maker']).toBe('displayStandMiniBaseMaker');
+  });
+
   describe('Tool Registry Localization (i18n)', () => {
     it('should have an i18n key mapping for every registered tool', () => {
       for (const tool of TOOL_REGISTRY) {

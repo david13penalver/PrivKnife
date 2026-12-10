@@ -416,4 +416,9 @@ export const enToolCatalog = {
     description:
       'Design exact-fit sleeved card deck boxes (MTG, Euro, Tarot, custom), slanted draw/discard shoes, curved-scoop token trays, and support-free dice towers as .STL and .3MF.',
   },
+  displayStandMiniBaseMaker: {
+    name: 'Parametric Miniature Base, Display Riser & Collector Stand Maker',
+    description:
+      'Generate magnetized tabletop miniature bases (batch plates up to 20), collector slab/phone easels, filament-saving tiered display risers, and handheld/controller stands as .STL and .3MF.',
+  },
 };

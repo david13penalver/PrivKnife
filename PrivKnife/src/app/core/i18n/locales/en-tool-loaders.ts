@@ -71,4 +71,5 @@ export const enToolLoaders = {
   multiboardMaker: () => import('./en-tools/multiboardMaker'),
   filamentSwatchMaker: () => import('./en-tools/filamentSwatchMaker'),
   tabletopCardDiceMaker: () => import('./en-tools/tabletopCardDiceMaker'),
+  displayStandMiniBaseMaker: () => import('./en-tools/displayStandMiniBaseMaker'),
 };

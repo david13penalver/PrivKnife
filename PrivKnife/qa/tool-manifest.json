@@ -156,6 +156,12 @@
     "source": "PrivKnife/src/app/tools/dev/diff-checker"
   },
   {
+    "id": "display-stand-mini-base-maker",
+    "route": "/tools/display-stand-mini-base-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/display-stand-mini-base-maker"
+  },
+  {
     "id": "dns-checker",
     "route": "/tools/dns-checker",
     "category": "dev",
