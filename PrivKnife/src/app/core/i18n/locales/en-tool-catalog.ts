@@ -386,4 +386,9 @@ export const enToolCatalog = {
     description:
       'Split oversized .STL, .3MF, and .OBJ models into printer-sized pieces with tolerance-calibrated alignment dowels or dovetail joints locally in your browser.',
   },
+  svgTo3dExtruder: {
+    name: 'SVG & Logo to 3D Embossed Sign, Keychain & Multi-Color Badge Maker',
+    description:
+      'Convert any .SVG logo or vector graphic into multi-color .3MF keychains, magnet badges, flush-inlay coasters, and freestanding 3D signs locally in your browser.',
+  },
 };

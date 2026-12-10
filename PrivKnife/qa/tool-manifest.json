@@ -498,6 +498,12 @@
     "source": "PrivKnife/src/app/tools/dev/svg-optimizer-cleaner"
   },
   {
+    "id": "svg-to-3d-extruder",
+    "route": "/tools/svg-to-3d-extruder",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/svg-to-3d-extruder"
+  },
+  {
     "id": "table-tent-maker",
     "route": "/tools/table-tent-maker",
     "category": "documents",

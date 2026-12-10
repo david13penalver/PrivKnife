@@ -2334,4 +2334,14 @@ export const toolRoutes: Routes = [
       'stlBedSplitter',
     ),
   },
+  {
+    path: 'svg-to-3d-extruder',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/svg-to-3d-extruder/svg-to-3d-extruder.component').then(
+          (m) => m.SvgTo3dExtruderComponent,
+        ),
+      'svgTo3dExtruder',
+    ),
+  },
 ];

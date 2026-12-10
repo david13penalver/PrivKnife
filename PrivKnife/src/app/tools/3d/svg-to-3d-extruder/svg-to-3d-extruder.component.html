@@ -1,0 +1,488 @@
+<div class="l-page">
+  <header class="l-page__header c-header">
+    <div class="c-header__title-group">
+      <h1 class="c-header__title">{{ 'tools.svgTo3dExtruder.name' | translate }}</h1>
+      <p class="c-header__subtitle">{{ 'tools.svgTo3dExtruder.description' | translate }}</p>
+    </div>
+    <app-badge variant="privacy">{{ 'common.privacyBadge' | translate }}</app-badge>
+  </header>
+
+  <div class="l-columns l-columns--2 c-svg-extruder__layout">
+    <!-- Controls Column -->
+    <div class="l-columns__area c-svg-extruder__controls-col">
+      <!-- 1. SVG Artwork Input -->
+      <app-card [title]="'tools.svgTo3dExtruder.inputTitle' | translate">
+        <app-dropzone
+          accept=".svg,image/svg+xml"
+          [maxSizeMb]="5"
+          [title]="'tools.svgTo3dExtruder.dropzoneTitle' | translate"
+          [subtitle]="'tools.svgTo3dExtruder.dropzoneSubtitle' | translate"
+          (filesSelected)="onFilesSelected($event)"
+          (rejected)="onDropzoneRejected($event)"
+        />
+
+        @if (activeFileName()) {
+          <p class="c-svg-extruder__active-file g--margin-top-2">
+            {{ 'tools.svgTo3dExtruder.loadedFile' | translate }}: <strong>{{ activeFileName() }}</strong>
+          </p>
+        }
+
+        <div class="g--margin-top-3">
+          <span class="c-input__label">{{ 'tools.svgTo3dExtruder.startersLabel' | translate }}</span>
+          <div class="c-svg-extruder__presets">
+            @for (preset of starterPresets; track preset.id) {
+              <button
+                type="button"
+                class="c-button c-button--small c-svg-extruder__preset-btn"
+                [class.c-button--primary]="activeStarterId() === preset.id"
+                [class.c-button--outline]="activeStarterId() !== preset.id"
+                (click)="applyStarterPreset(preset)"
+              >
+                {{ ('tools.svgTo3dExtruder.' + preset.i18nKey) | translate }}
+              </button>
+            }
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="togglePastePanel()"
+            >
+              {{ 'tools.svgTo3dExtruder.pasteSvgToggle' | translate }}
+            </button>
+          </div>
+        </div>
+
+        @if (showPastePanel()) {
+          <div class="g--margin-top-3">
+            <label class="c-input__label" for="svgPasteArea">
+              {{ 'tools.svgTo3dExtruder.pasteSvgLabel' | translate }}
+            </label>
+            <textarea
+              id="svgPasteArea"
+              rows="4"
+              class="c-input__control"
+              [value]="pastedSvgText()"
+              (input)="onPasteInput($event)"
+            ></textarea>
+            <div class="g--margin-top-2">
+              <app-button variant="secondary" size="small" (clicked)="applyPastedSvg()">
+                {{ 'tools.svgTo3dExtruder.applySvgBtn' | translate }}
+              </app-button>
+            </div>
+          </div>
+        }
+      </app-card>
+
+      <!-- 2. Fabrication Mode & Backing Geometry -->
+      <app-card class="g--margin-top-4" [title]="'tools.svgTo3dExtruder.modeTitle' | translate">
+        <div class="c-svg-extruder__grid">
+          <div class="c-input">
+            <label class="c-input__label" for="svgModeSelect">
+              {{ 'tools.svgTo3dExtruder.modeLabel' | translate }}
+            </label>
+            <select
+              id="svgModeSelect"
+              class="c-input__control"
+              [value]="options().mode"
+              (change)="onModeChange($event)"
+            >
+              <option value="keychain">{{ 'tools.svgTo3dExtruder.modeKeychain' | translate }}</option>
+              <option value="magnet_badge">{{ 'tools.svgTo3dExtruder.modeMagnetBadge' | translate }}</option>
+              <option value="flush_inlay">{{ 'tools.svgTo3dExtruder.modeFlushInlay' | translate }}</option>
+              <option value="freestanding_logo">{{ 'tools.svgTo3dExtruder.modeFreestanding' | translate }}</option>
+            </select>
+          </div>
+
+          <div class="c-input">
+            <label class="c-input__label" for="targetWidthSlider">
+              {{ 'tools.svgTo3dExtruder.targetWidthLabel' | translate }}:
+              <strong>{{ options().targetWidthMm }} mm</strong>
+            </label>
+            <input
+              id="targetWidthSlider"
+              type="range"
+              class="c-input__slider"
+              min="20"
+              max="240"
+              step="2"
+              [value]="options().targetWidthMm"
+              (input)="onNumberChange('targetWidthMm', $event)"
+            />
+          </div>
+        </div>
+
+        @if (options().mode !== 'freestanding_logo') {
+          <div class="c-svg-extruder__grid g--margin-top-3">
+            <div class="c-input">
+              <label class="c-input__label" for="backingShapeSelect">
+                {{ 'tools.svgTo3dExtruder.backingShapeLabel' | translate }}
+              </label>
+              <select
+                id="backingShapeSelect"
+                class="c-input__control"
+                [value]="options().backingShape"
+                (change)="onShapeChange($event)"
+              >
+                <option value="rounded_rect">{{ 'tools.svgTo3dExtruder.shapeRoundedRect' | translate }}</option>
+                <option value="circle">{{ 'tools.svgTo3dExtruder.shapeCircle' | translate }}</option>
+                <option value="stadium_pill">{{ 'tools.svgTo3dExtruder.shapePill' | translate }}</option>
+                <option value="hexagon">{{ 'tools.svgTo3dExtruder.shapeHexagon' | translate }}</option>
+                <option value="shield">{{ 'tools.svgTo3dExtruder.shapeShield' | translate }}</option>
+              </select>
+            </div>
+
+            <div class="c-input">
+              <label class="c-input__label" for="baseColorInput">
+                {{ 'tools.svgTo3dExtruder.baseColorLabel' | translate }}
+              </label>
+              <input
+                id="baseColorInput"
+                type="color"
+                class="c-input__control"
+                [value]="options().baseColorHex"
+                (input)="onColorChange('baseColorHex', $event)"
+              />
+            </div>
+
+            <div class="c-input">
+              <label class="c-input__label" for="paddingSlider">
+                {{ 'tools.svgTo3dExtruder.paddingLabel' | translate }}:
+                <strong>{{ options().backingPaddingMm }} mm</strong>
+              </label>
+              <input
+                id="paddingSlider"
+                type="range"
+                class="c-input__slider"
+                min="2"
+                max="15"
+                step="1"
+                [value]="options().backingPaddingMm"
+                (input)="onNumberChange('backingPaddingMm', $event)"
+              />
+            </div>
+
+            <div class="c-input">
+              <label class="c-input__label" for="baseThicknessSlider">
+                {{ 'tools.svgTo3dExtruder.baseThicknessLabel' | translate }}:
+                <strong>{{ formatFixed(options().baseThicknessMm, 1) }} mm</strong>
+              </label>
+              <input
+                id="baseThicknessSlider"
+                type="range"
+                class="c-input__slider"
+                min="1.6"
+                max="10"
+                step="0.2"
+                [value]="options().baseThicknessMm"
+                (input)="onNumberChange('baseThicknessMm', $event, true)"
+              />
+            </div>
+          </div>
+        }
+
+        @if (options().mode === 'keychain') {
+          <div class="c-svg-extruder__grid g--margin-top-3">
+            <div class="c-input">
+              <label class="c-input__label" for="keyringPosSelect">
+                {{ 'tools.svgTo3dExtruder.keyringPosLabel' | translate }}
+              </label>
+              <select
+                id="keyringPosSelect"
+                class="c-input__control"
+                [value]="options().keyringPosition"
+                (change)="onKeyringPosChange($event)"
+              >
+                <option value="top_center">{{ 'tools.svgTo3dExtruder.posTopCenter' | translate }}</option>
+                <option value="top_left">{{ 'tools.svgTo3dExtruder.posTopLeft' | translate }}</option>
+              </select>
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="keyringHoleSlider">
+                {{ 'tools.svgTo3dExtruder.keyringHoleLabel' | translate }}:
+                <strong>{{ formatFixed(options().keyringHoleDiameterMm, 1) }} mm</strong>
+              </label>
+              <input
+                id="keyringHoleSlider"
+                type="range"
+                class="c-input__slider"
+                min="3.0"
+                max="6.5"
+                step="0.5"
+                [value]="options().keyringHoleDiameterMm"
+                (input)="onNumberChange('keyringHoleDiameterMm', $event, true)"
+              />
+            </div>
+          </div>
+        }
+
+        @if (options().mode === 'magnet_badge') {
+          <div class="g--margin-top-3">
+            <span class="c-input__label">{{ 'tools.svgTo3dExtruder.magnetPresetsLabel' | translate }}</span>
+            <div class="c-svg-extruder__presets">
+              @for (mag of magnetPresets; track mag.id) {
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="options().magnetDiameterMm === mag.diameterMm && options().magnetThicknessMm === mag.thicknessMm"
+                  [class.c-button--outline]="options().magnetDiameterMm !== mag.diameterMm || options().magnetThicknessMm !== mag.thicknessMm"
+                  (click)="applyMagnetPreset(mag.diameterMm, mag.thicknessMm)"
+                >
+                  {{ mag.label }}
+                </button>
+              }
+            </div>
+            <div class="c-svg-extruder__grid g--margin-top-2">
+              <div class="c-input">
+                <label class="c-input__label" for="mountTypeSelect">
+                  {{ 'tools.svgTo3dExtruder.mountTypeLabel' | translate }}
+                </label>
+                <select
+                  id="mountTypeSelect"
+                  class="c-input__control"
+                  [value]="options().mountType"
+                  (change)="onMountTypeChange($event)"
+                >
+                  <option value="magnet_single">{{ 'tools.svgTo3dExtruder.mountMagnetSingle' | translate }}</option>
+                  <option value="magnet_dual">{{ 'tools.svgTo3dExtruder.mountMagnetDual' | translate }}</option>
+                  <option value="keyhole">{{ 'tools.svgTo3dExtruder.mountKeyhole' | translate }}</option>
+                  <option value="none">{{ 'tools.svgTo3dExtruder.mountNone' | translate }}</option>
+                </select>
+              </div>
+              <div class="c-input">
+                <label class="c-input__label" for="svgClearanceSlider">
+                  {{ 'tools.svgTo3dExtruder.clearanceLabel' | translate }}:
+                  <strong>{{ formatFixed(options().clearanceMm, 2) }} mm</strong>
+                </label>
+                <input
+                  id="svgClearanceSlider"
+                  type="range"
+                  class="c-input__slider"
+                  min="0.10"
+                  max="0.40"
+                  step="0.05"
+                  [value]="options().clearanceMm"
+                  (input)="onNumberChange('clearanceMm', $event, true)"
+                />
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (options().mode === 'flush_inlay') {
+          <div class="c-svg-extruder__grid g--margin-top-3">
+            <div class="c-input">
+              <label class="c-input__label" for="inlayDepthSlider">
+                {{ 'tools.svgTo3dExtruder.inlayDepthLabel' | translate }}:
+                <strong>{{ formatFixed(options().inlayDepthMm, 2) }} mm</strong>
+              </label>
+              <input
+                id="inlayDepthSlider"
+                type="range"
+                class="c-input__slider"
+                min="0.4"
+                max="1.2"
+                step="0.2"
+                [value]="options().inlayDepthMm"
+                (input)="onNumberChange('inlayDepthMm', $event, true)"
+              />
+            </div>
+          </div>
+        }
+
+        @if (options().mode === 'freestanding_logo') {
+          <label class="c-svg-extruder__check g--margin-top-3">
+            <input
+              type="checkbox"
+              [checked]="options().includeBaseBar"
+              (change)="onCheckboxChange('includeBaseBar', $event)"
+            />
+            <span>{{ 'tools.svgTo3dExtruder.includeBaseBarLabel' | translate }}</span>
+          </label>
+        }
+      </app-card>
+
+      <!-- 3. Color Layer Stack -->
+      <app-card class="g--margin-top-4" [title]="'tools.svgTo3dExtruder.layersTitle' | translate">
+        <div class="c-svg-extruder__grid g--margin-bottom-3">
+          <div class="c-input">
+            <label class="c-input__label" for="colorMergeSlider">
+              {{ 'tools.svgTo3dExtruder.mergeThresholdLabel' | translate }}:
+              <strong>{{ options().colorMergeThreshold }}</strong>
+            </label>
+            <input
+              id="colorMergeSlider"
+              type="range"
+              class="c-input__slider"
+              min="0"
+              max="40"
+              step="2"
+              [value]="options().colorMergeThreshold"
+              (input)="onNumberChange('colorMergeThreshold', $event)"
+            />
+          </div>
+          <div class="c-input">
+            <label class="c-input__label" for="svgNozzleSlider">
+              {{ 'tools.svgTo3dExtruder.nozzleLabel' | translate }}:
+              <strong>{{ formatFixed(options().nozzleDiameterMm, 2) }} mm</strong>
+            </label>
+            <input
+              id="svgNozzleSlider"
+              type="range"
+              class="c-input__slider"
+              min="0.2"
+              max="0.8"
+              step="0.1"
+              [value]="options().nozzleDiameterMm"
+              (input)="onNumberChange('nozzleDiameterMm', $event, true)"
+            />
+          </div>
+        </div>
+
+        <div class="c-svg-extruder__layer-list">
+          @for (layer of options().layers; track layer.id) {
+            <div class="c-svg-extruder__layer-row">
+              <label class="c-svg-extruder__check">
+                <input
+                  type="checkbox"
+                  [checked]="layer.visible"
+                  (change)="onLayerVisible(layer.id, $event)"
+                />
+                <span>{{ layer.sourceHex }} ({{ layer.shapeCount }})</span>
+              </label>
+
+              <input
+                type="color"
+                class="c-svg-extruder__layer-color"
+                [attr.aria-label]="layer.id + ' filament color'"
+                [value]="layer.filamentHex"
+                (input)="onLayerColor(layer.id, $event)"
+              />
+
+              @if (options().mode !== 'flush_inlay' && options().mode !== 'freestanding_logo') {
+                <select
+                  class="c-input__control"
+                  [attr.aria-label]="layer.id + ' relief'"
+                  [value]="layer.relief"
+                  (change)="onLayerRelief(layer.id, $event)"
+                >
+                  <option value="embossed">{{ 'tools.svgTo3dExtruder.reliefEmbossed' | translate }}</option>
+                  <option value="debossed">{{ 'tools.svgTo3dExtruder.reliefDebossed' | translate }}</option>
+                  <option value="flush">{{ 'tools.svgTo3dExtruder.reliefFlush' | translate }}</option>
+                </select>
+              }
+
+              @if (options().mode !== 'flush_inlay' && layer.relief !== 'debossed') {
+                <input
+                  type="number"
+                  class="c-input__control c-input--number"
+                  [attr.aria-label]="layer.id + ' height mm'"
+                  min="0.4"
+                  max="15"
+                  step="0.2"
+                  [value]="layer.heightMm"
+                  (input)="onLayerHeight(layer.id, $event)"
+                />
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Viewport & Export Column -->
+    <div class="l-columns__area c-svg-extruder__viewport-col">
+      <app-card [title]="'tools.svgTo3dExtruder.viewportTitle' | translate">
+        <div class="c-svg-extruder__viewport-hud">
+          <button
+            type="button"
+            class="c-svg-extruder__hud-btn"
+            [disabled]="noWebgl()"
+            [attr.aria-pressed]="wireframe()"
+            (click)="toggleWireframe()"
+          >
+            {{ 'tools.svgTo3dExtruder.wireframeToggle' | translate }}
+          </button>
+          <button
+            type="button"
+            class="c-svg-extruder__hud-btn"
+            [disabled]="noWebgl()"
+            [attr.aria-pressed]="bottomView()"
+            (click)="toggleBottomView()"
+          >
+            {{ 'tools.svgTo3dExtruder.flipBottomBtn' | translate }}
+          </button>
+          <button
+            type="button"
+            class="c-svg-extruder__hud-btn"
+            [disabled]="noWebgl()"
+            (click)="resetCamera()"
+          >
+            {{ 'common.resetView' | translate }}
+          </button>
+        </div>
+
+        <div class="c-svg-extruder__viewport-stage" #viewportContainer>
+          @if (noWebgl()) {
+            <p class="c-svg-extruder__fallback">{{ 'tools.svgTo3dExtruder.previewUnavailable' | translate }}</p>
+          }
+        </div>
+
+        @if (isBusy()) {
+          <div class="g--margin-top-3">
+            <app-progress-bar [value]="progress()" [label]="'common.processing' | translate" />
+          </div>
+        }
+
+        @if (errorKey(); as err) {
+          <p class="c-svg-extruder__alert" role="alert">
+            {{ ('tools.svgTo3dExtruder.errors.' + err) | translate }}
+          </p>
+        }
+
+        @if (metrics(); as m) {
+          @if (m.hasTextElementsWarning) {
+            <p class="c-svg-extruder__warn">{{ 'tools.svgTo3dExtruder.textElementsWarning' | translate }}</p>
+          }
+          @if (m.thinFeatureWarning) {
+            <p class="c-svg-extruder__warn">{{ 'tools.svgTo3dExtruder.thinFeatureWarning' | translate }}</p>
+          }
+
+          <dl class="c-svg-extruder__metrics g--margin-top-3">
+            <div>
+              <dt>{{ 'common.dimensions' | translate }}</dt>
+              <dd>{{ m.widthMm }} × {{ m.depthMm }} × {{ m.heightMm }} mm</dd>
+            </div>
+            <div>
+              <dt>{{ 'tools.svgTo3dExtruder.colorsSwapsLabel' | translate }}</dt>
+              <dd>{{ m.activeColorCount }} ({{ m.layerSwapCount }} {{ 'tools.svgTo3dExtruder.swapsUnit' | translate }})</dd>
+            </div>
+            <div>
+              <dt>{{ 'common.estWeight' | translate }}</dt>
+              <dd>{{ m.estimatedWeightG }} g</dd>
+            </div>
+            <div>
+              <dt>{{ 'tools.svgTo3dExtruder.estTimeLabel' | translate }}</dt>
+              <dd>{{ m.estimatedPrintTimeHours }} h</dd>
+            </div>
+          </dl>
+        }
+
+        <div class="c-svg-extruder__exports g--margin-top-3">
+          <app-button
+            variant="primary"
+            [disabled]="!metrics() || isBusy()"
+            (clicked)="download('3mf')"
+          >
+            {{ 'tools.svgTo3dExtruder.export3mfLabel' | translate }}
+          </app-button>
+          <app-button
+            variant="secondary"
+            [disabled]="!metrics() || isBusy()"
+            (clicked)="download('stl')"
+          >
+            {{ 'tools.svgTo3dExtruder.exportStlLabel' | translate }}
+          </app-button>
+        </div>
+      </app-card>
+    </div>
+  </div>
+</div>

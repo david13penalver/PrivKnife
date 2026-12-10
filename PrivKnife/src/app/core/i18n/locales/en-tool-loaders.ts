@@ -65,4 +65,5 @@ export const enToolLoaders = {
   calibrationToleranceSuite: () => import('./en-tools/calibrationToleranceSuite'),
   cableCombClipMaker: () => import('./en-tools/cableCombClipMaker'),
   stlBedSplitter: () => import('./en-tools/stlBedSplitter'),
+  svgTo3dExtruder: () => import('./en-tools/svgTo3dExtruder'),
 };

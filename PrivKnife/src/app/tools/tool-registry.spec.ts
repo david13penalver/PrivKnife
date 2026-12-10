@@ -903,6 +903,12 @@ describe('ToolRegistry (Seam 3: Catalog & Architecture Verification)', () => {
     expect(TOOL_I18N_MAP['stl-bed-splitter']).toBe('stlBedSplitter');
   });
 
+  it('registers svg-to-3d-extruder as a lazy, localized 3D tool', () => {
+    expect(getToolById('svg-to-3d-extruder')).toMatchObject({ category: '3d', isFullyClientSide: true });
+    expect(typeof getToolById('svg-to-3d-extruder')?.loadComponent).toBe('function');
+    expect(TOOL_I18N_MAP['svg-to-3d-extruder']).toBe('svgTo3dExtruder');
+  });
+
   describe('Tool Registry Localization (i18n)', () => {
     it('should have an i18n key mapping for every registered tool', () => {
       for (const tool of TOOL_REGISTRY) {

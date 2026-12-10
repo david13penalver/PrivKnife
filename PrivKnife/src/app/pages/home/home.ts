@@ -763,6 +763,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '✂️',
   },
   {
+    id: 'svg-to-3d-extruder',
+    i18nKey: 'svgTo3dExtruder',
+    name: 'SVG & Logo to 3D Embossed Sign, Keychain & Multi-Color Badge Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Convert any .SVG logo or vector graphic into multi-color .3MF keychains, magnet badges, flush-inlay coasters, and freestanding 3D signs locally in your browser.',
+    keywords: ['svg to 3d', 'svg to 3mf', 'multicolor keychain', 'flush inlay coaster', 'logo stl'],
+    status: 'ready',
+    route: '/tools/svg-to-3d-extruder',
+    techStack: 'DOMPurify • Three.js SVGLoader • three-bvh-csg • .3MF',
+    icon: '🎨',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',
