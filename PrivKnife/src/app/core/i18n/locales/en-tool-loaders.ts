@@ -70,4 +70,5 @@ export const enToolLoaders = {
   compliantClipClampMaker: () => import('./en-tools/compliantClipClampMaker'),
   multiboardMaker: () => import('./en-tools/multiboardMaker'),
   filamentSwatchMaker: () => import('./en-tools/filamentSwatchMaker'),
+  tabletopCardDiceMaker: () => import('./en-tools/tabletopCardDiceMaker'),
 };

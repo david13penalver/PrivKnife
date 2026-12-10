@@ -833,6 +833,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🎨',
   },
   {
+    id: 'tabletop-card-dice-maker',
+    i18nKey: 'tabletopCardDiceMaker',
+    name: 'Parametric Tabletop Card Deck Box, Sleeved Card Tray & Dice Tower Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Design exact-fit sleeved card deck boxes (MTG, Euro, Tarot, custom), slanted draw/discard shoes, curved-scoop token trays, and support-free dice towers as .STL and .3MF.',
+    keywords: ['deck box', 'sleeved cards', 'token tray', 'dice tower', 'board game insert'],
+    status: 'ready',
+    route: '/tools/tabletop-card-dice-maker',
+    techStack: 'Three.js • Sleeve Cavity Solver • 45° Baffles • .3MF',
+    icon: '🎲',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

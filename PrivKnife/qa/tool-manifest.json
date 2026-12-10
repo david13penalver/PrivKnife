@@ -534,6 +534,12 @@
     "source": "PrivKnife/src/app/tools/documents/table-tent-maker"
   },
   {
+    "id": "tabletop-card-dice-maker",
+    "route": "/tools/tabletop-card-dice-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/tabletop-card-dice-maker"
+  },
+  {
     "id": "threaded-tube-pill-organizer",
     "route": "/tools/threaded-tube-pill-organizer",
     "category": "3d",

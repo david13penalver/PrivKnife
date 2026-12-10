@@ -17,6 +17,7 @@ import { hosePipeAdapterMakerTool } from './3d/hose-pipe-adapter-maker';
 import { compliantClipClampMakerTool } from './3d/compliant-clip-clamp-maker';
 import { multiboardMakerTool } from './3d/multiboard-maker';
 import { filamentSwatchMakerTool } from './3d/filament-swatch-maker';
+import { tabletopCardDiceMakerTool } from './3d/tabletop-card-dice-maker';
 import { brailleAdaSignGeneratorTool } from './3d/braille-ada-sign-generator';
 import { cappuccinoStencilMakerTool } from './3d/cappuccino-stencil-maker';
 import { hswInsertAdapterTool } from './3d/hsw-insert-adapter';
@@ -193,6 +194,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   compliantClipClampMakerTool,
   multiboardMakerTool,
   filamentSwatchMakerTool,
+  tabletopCardDiceMakerTool,
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
@@ -355,6 +357,7 @@ export const TOOL_I18N_MAP: Record<string, string> = {
   'compliant-clip-clamp-maker': 'compliantClipClampMaker',
   'multiboard-maker': 'multiboardMaker',
   'filament-swatch-maker': 'filamentSwatchMaker',
+  'tabletop-card-dice-maker': 'tabletopCardDiceMaker',
 };
 
 export function getToolI18nKey(id: string): string | undefined {

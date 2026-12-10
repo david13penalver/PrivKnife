@@ -411,4 +411,9 @@ export const enToolCatalog = {
     description:
       'Generate custom-labeled filament swatch cards (Bambu/Prusa/custom sizes), exact-layer translucency step wedges, swatch display racks, and batch spool clips as .STL and .3MF.',
   },
+  tabletopCardDiceMaker: {
+    name: 'Parametric Tabletop Card Deck Box, Sleeved Card Tray & Dice Tower Maker',
+    description:
+      'Design exact-fit sleeved card deck boxes (MTG, Euro, Tarot, custom), slanted draw/discard shoes, curved-scoop token trays, and support-free dice towers as .STL and .3MF.',
+  },
 };

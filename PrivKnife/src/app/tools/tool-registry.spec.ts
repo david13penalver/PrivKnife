@@ -933,6 +933,12 @@ describe('ToolRegistry (Seam 3: Catalog & Architecture Verification)', () => {
     expect(TOOL_I18N_MAP['filament-swatch-maker']).toBe('filamentSwatchMaker');
   });
 
+  it('registers tabletop-card-dice-maker as a lazy, localized 3D tool', () => {
+    expect(getToolById('tabletop-card-dice-maker')).toMatchObject({ category: '3d', isFullyClientSide: true });
+    expect(typeof getToolById('tabletop-card-dice-maker')?.loadComponent).toBe('function');
+    expect(TOOL_I18N_MAP['tabletop-card-dice-maker']).toBe('tabletopCardDiceMaker');
+  });
+
   describe('Tool Registry Localization (i18n)', () => {
     it('should have an i18n key mapping for every registered tool', () => {
       for (const tool of TOOL_REGISTRY) {

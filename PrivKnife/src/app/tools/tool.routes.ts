@@ -2384,4 +2384,14 @@ export const toolRoutes: Routes = [
       'filamentSwatchMaker',
     ),
   },
+  {
+    path: 'tabletop-card-dice-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/tabletop-card-dice-maker/tabletop-card-dice-maker.component').then(
+          (m) => m.TabletopCardDiceMakerComponent,
+        ),
+      'tabletopCardDiceMaker',
+    ),
+  },
 ];
