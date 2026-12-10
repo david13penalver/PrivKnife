@@ -2354,4 +2354,14 @@ export const toolRoutes: Routes = [
       'hosePipeAdapterMaker',
     ),
   },
+  {
+    path: 'compliant-clip-clamp-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/compliant-clip-clamp-maker/compliant-clip-clamp-maker.component').then(
+          (m) => m.CompliantClipClampMakerComponent,
+        ),
+      'compliantClipClampMaker',
+    ),
+  },
 ];

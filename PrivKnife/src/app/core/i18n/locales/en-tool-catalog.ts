@@ -396,4 +396,9 @@ export const enToolCatalog = {
     description:
       'Generate caliper-exact, support-free vacuum hose reducers, stepped shop-vac adapters, enclosure exhaust flanges, and barbed tubing couplers as .STL and .3MF.',
   },
+  compliantClipClampMaker: {
+    name: 'Parametric Compliant Bag Clip, Broom-Pipe Snap Clamp & Cable-Tie Anchor Maker',
+    description:
+      'Print material-tuned living-hinge bag clips, exact-diameter broom/pipe snap clamps, and batch zip-tie mounting anchors flat on the bed as .STL and .3MF.',
+  },
 };

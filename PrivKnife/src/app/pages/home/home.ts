@@ -791,6 +791,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🔌',
   },
   {
+    id: 'compliant-clip-clamp-maker',
+    i18nKey: 'compliantClipClampMaker',
+    name: 'Parametric Compliant Bag Clip, Broom-Pipe Snap Clamp & Cable-Tie Anchor Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Print material-tuned living-hinge bag clips, exact-diameter broom/pipe snap clamps, and batch zip-tie mounting anchors flat on the bed as .STL and .3MF.',
+    keywords: ['bag clip', 'broom clamp', 'pipe snap clamp', 'zip tie anchor', 'living hinge'],
+    status: 'ready',
+    route: '/tools/compliant-clip-clamp-maker',
+    techStack: 'Three.js • Compliant Flexures • three-bvh-csg • .3MF',
+    icon: '📎',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

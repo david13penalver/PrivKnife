@@ -96,6 +96,12 @@
     "source": "PrivKnife/src/app/tools/dev/color-palette-extractor"
   },
   {
+    "id": "compliant-clip-clamp-maker",
+    "route": "/tools/compliant-clip-clamp-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/compliant-clip-clamp-maker"
+  },
+  {
     "id": "cookie-cutter",
     "route": "/tools/cookie-cutter",
     "category": "3d",
