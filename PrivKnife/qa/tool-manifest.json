@@ -252,6 +252,12 @@
     "source": "PrivKnife/src/app/tools/media/heic-avif-converter"
   },
   {
+    "id": "hose-pipe-adapter-maker",
+    "route": "/tools/hose-pipe-adapter-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/hose-pipe-adapter-maker"
+  },
+  {
     "id": "hsw-insert-adapter",
     "route": "/tools/hsw-insert-adapter",
     "category": "3d",

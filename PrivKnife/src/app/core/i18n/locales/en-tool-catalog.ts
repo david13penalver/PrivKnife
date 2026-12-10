@@ -391,4 +391,9 @@ export const enToolCatalog = {
     description:
       'Convert any .SVG logo or vector graphic into multi-color .3MF keychains, magnet badges, flush-inlay coasters, and freestanding 3D signs locally in your browser.',
   },
+  hosePipeAdapterMaker: {
+    name: 'Parametric Vacuum Hose, Dust-Collector & Pipe Reducer / Adapter Maker',
+    description:
+      'Generate caliper-exact, support-free vacuum hose reducers, stepped shop-vac adapters, enclosure exhaust flanges, and barbed tubing couplers as .STL and .3MF.',
+  },
 };

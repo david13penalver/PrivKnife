@@ -2344,4 +2344,14 @@ export const toolRoutes: Routes = [
       'svgTo3dExtruder',
     ),
   },
+  {
+    path: 'hose-pipe-adapter-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/hose-pipe-adapter-maker/hose-pipe-adapter-maker.component').then(
+          (m) => m.HosePipeAdapterMakerComponent,
+        ),
+      'hosePipeAdapterMaker',
+    ),
+  },
 ];

@@ -777,6 +777,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🎨',
   },
   {
+    id: 'hose-pipe-adapter-maker',
+    i18nKey: 'hosePipeAdapterMaker',
+    name: 'Parametric Vacuum Hose, Dust-Collector & Pipe Reducer / Adapter Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Generate caliper-exact, support-free vacuum hose reducers, stepped shop-vac adapters, enclosure exhaust flanges, and barbed tubing couplers as .STL and .3MF.',
+    keywords: ['vacuum hose adapter', 'shop vac reducer', 'dust collector flange', 'hose barb', 'stl'],
+    status: 'ready',
+    route: '/tools/hose-pipe-adapter-maker',
+    techStack: 'Three.js • Revolved Profiles • three-bvh-csg • .3MF',
+    icon: '🔌',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

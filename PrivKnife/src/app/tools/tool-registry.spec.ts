@@ -909,6 +909,12 @@ describe('ToolRegistry (Seam 3: Catalog & Architecture Verification)', () => {
     expect(TOOL_I18N_MAP['svg-to-3d-extruder']).toBe('svgTo3dExtruder');
   });
 
+  it('registers hose-pipe-adapter-maker as a lazy, localized 3D tool', () => {
+    expect(getToolById('hose-pipe-adapter-maker')).toMatchObject({ category: '3d', isFullyClientSide: true });
+    expect(typeof getToolById('hose-pipe-adapter-maker')?.loadComponent).toBe('function');
+    expect(TOOL_I18N_MAP['hose-pipe-adapter-maker']).toBe('hosePipeAdapterMaker');
+  });
+
   describe('Tool Registry Localization (i18n)', () => {
     it('should have an i18n key mapping for every registered tool', () => {
       for (const tool of TOOL_REGISTRY) {

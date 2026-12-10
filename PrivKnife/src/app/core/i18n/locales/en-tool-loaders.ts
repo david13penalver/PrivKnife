@@ -66,4 +66,5 @@ export const enToolLoaders = {
   cableCombClipMaker: () => import('./en-tools/cableCombClipMaker'),
   stlBedSplitter: () => import('./en-tools/stlBedSplitter'),
   svgTo3dExtruder: () => import('./en-tools/svgTo3dExtruder'),
+  hosePipeAdapterMaker: () => import('./en-tools/hosePipeAdapterMaker'),
 };

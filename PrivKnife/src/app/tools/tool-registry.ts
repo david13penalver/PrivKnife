@@ -13,6 +13,7 @@ import { calibrationToleranceSuiteTool } from './3d/calibration-tolerance-suite'
 import { cableCombClipMakerTool } from './3d/cable-comb-clip-maker';
 import { stlBedSplitterTool } from './3d/stl-bed-splitter';
 import { svgTo3dExtruderTool } from './3d/svg-to-3d-extruder';
+import { hosePipeAdapterMakerTool } from './3d/hose-pipe-adapter-maker';
 import { brailleAdaSignGeneratorTool } from './3d/braille-ada-sign-generator';
 import { cappuccinoStencilMakerTool } from './3d/cappuccino-stencil-maker';
 import { hswInsertAdapterTool } from './3d/hsw-insert-adapter';
@@ -185,6 +186,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   cableCombClipMakerTool,
   stlBedSplitterTool,
   svgTo3dExtruderTool,
+  hosePipeAdapterMakerTool,
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
@@ -343,6 +345,7 @@ export const TOOL_I18N_MAP: Record<string, string> = {
   'cable-comb-clip-maker': 'cableCombClipMaker',
   'stl-bed-splitter': 'stlBedSplitter',
   'svg-to-3d-extruder': 'svgTo3dExtruder',
+  'hose-pipe-adapter-maker': 'hosePipeAdapterMaker',
 };
 
 export function getToolI18nKey(id: string): string | undefined {
