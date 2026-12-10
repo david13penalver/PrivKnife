@@ -1,0 +1,539 @@
+<div class="l-page">
+  <header class="l-page__header c-header">
+    <div class="c-header__title-group">
+      <h1 class="c-header__title">{{ 'tools.stlBedSplitter.name' | translate }}</h1>
+      <p class="c-header__subtitle">{{ 'tools.stlBedSplitter.description' | translate }}</p>
+    </div>
+    <app-badge variant="privacy">{{ 'common.privacyBadge' | translate }}</app-badge>
+  </header>
+
+  <div class="l-columns l-columns--2 c-bed-splitter__layout">
+    <!-- Controls Column -->
+    <div class="l-columns__area c-bed-splitter__controls-col">
+      <!-- 1. Input Mesh & Samples -->
+      <app-card [title]="'tools.stlBedSplitter.inputTitle' | translate">
+        <app-dropzone
+          accept=".stl,.3mf,.obj"
+          [maxSizeMb]="100"
+          [title]="'tools.stlBedSplitter.dropzoneTitle' | translate"
+          [subtitle]="'tools.stlBedSplitter.dropzoneSubtitle' | translate"
+          (filesSelected)="onFilesSelected($event)"
+          (rejected)="onDropzoneRejected($event)"
+        />
+
+        @if (activeFileName()) {
+          <p class="c-bed-splitter__active-file g--margin-top-2">
+            {{ 'tools.stlBedSplitter.loadedFile' | translate }}: <strong>{{ activeFileName() }}</strong>
+          </p>
+        }
+
+        <div class="g--margin-top-3">
+          <span class="c-input__label">{{ 'tools.stlBedSplitter.samplesLabel' | translate }}</span>
+          <div class="c-bed-splitter__presets">
+            @for (sample of samplePresets; track sample.id) {
+              <button
+                type="button"
+                class="c-button c-button--small c-bed-splitter__preset-btn"
+                [class.c-button--primary]="activeSampleId() === sample.id"
+                [class.c-button--outline]="activeSampleId() !== sample.id"
+                (click)="loadSample(sample.id)"
+              >
+                {{ ('tools.stlBedSplitter.' + sample.i18nKey) | translate }} ({{ sample.dimensionsLabel }})
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="c-bed-splitter__grid g--margin-top-3">
+          <div class="c-input">
+            <label class="c-input__label" for="splitterUnits">
+              {{ 'tools.stlBedSplitter.unitsLabel' | translate }}
+            </label>
+            <select
+              id="splitterUnits"
+              class="c-input__control"
+              [value]="options().inputUnits"
+              (change)="onUnitsChange($event)"
+            >
+              <option value="mm">{{ 'tools.stlBedSplitter.unitsMm' | translate }}</option>
+              <option value="in">{{ 'tools.stlBedSplitter.unitsIn' | translate }}</option>
+            </select>
+          </div>
+        </div>
+      </app-card>
+
+      <!-- 2. Split Mode & Build Plate -->
+      <app-card class="g--margin-top-4" [title]="'tools.stlBedSplitter.splitTitle' | translate">
+        <div class="c-bed-splitter__grid">
+          <div class="c-input">
+            <label class="c-input__label" for="splitModeSelect">
+              {{ 'tools.stlBedSplitter.splitModeLabel' | translate }}
+            </label>
+            <select
+              id="splitModeSelect"
+              class="c-input__control"
+              [value]="options().mode"
+              (change)="onModeChange($event)"
+            >
+              <option value="auto_bed_grid">{{ 'tools.stlBedSplitter.modeAutoBed' | translate }}</option>
+              <option value="single_plane">{{ 'tools.stlBedSplitter.modeSinglePlane' | translate }}</option>
+              <option value="custom_grid">{{ 'tools.stlBedSplitter.modeCustomGrid' | translate }}</option>
+            </select>
+          </div>
+
+          <div class="c-input">
+            <label class="c-input__label" for="bedPresetSelect">
+              {{ 'tools.stlBedSplitter.bedPresetLabel' | translate }}
+            </label>
+            <select
+              id="bedPresetSelect"
+              class="c-input__control"
+              [value]="activeBedPresetId()"
+              (change)="onBedPresetSelect($event)"
+            >
+              @for (bed of bedPresets; track bed.id) {
+                <option [value]="bed.id">{{ bed.label }}</option>
+              }
+              <option value="custom">{{ 'tools.stlBedSplitter.customBed' | translate }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="c-bed-splitter__grid g--margin-top-3">
+          <div class="c-input">
+            <label class="c-input__label" for="bedWidthInput">
+              {{ 'tools.stlBedSplitter.bedWidthLabel' | translate }} (mm)
+            </label>
+            <input
+              id="bedWidthInput"
+              type="number"
+              class="c-input__control c-input--number"
+              min="120"
+              max="400"
+              step="1"
+              [value]="options().bedWidthMm"
+              (input)="onNumberChange('bedWidthMm', $event)"
+            />
+          </div>
+          <div class="c-input">
+            <label class="c-input__label" for="bedDepthInput">
+              {{ 'tools.stlBedSplitter.bedDepthLabel' | translate }} (mm)
+            </label>
+            <input
+              id="bedDepthInput"
+              type="number"
+              class="c-input__control c-input--number"
+              min="120"
+              max="400"
+              step="1"
+              [value]="options().bedDepthMm"
+              (input)="onNumberChange('bedDepthMm', $event)"
+            />
+          </div>
+          <div class="c-input">
+            <label class="c-input__label" for="bedHeightInput">
+              {{ 'tools.stlBedSplitter.bedHeightLabel' | translate }} (mm)
+            </label>
+            <input
+              id="bedHeightInput"
+              type="number"
+              class="c-input__control c-input--number"
+              min="120"
+              max="450"
+              step="1"
+              [value]="options().bedHeightMm"
+              (input)="onNumberChange('bedHeightMm', $event)"
+            />
+          </div>
+          <div class="c-input">
+            <label class="c-input__label" for="bedMarginInput">
+              {{ 'tools.stlBedSplitter.bedMarginLabel' | translate }}:
+              <strong>{{ options().bedMarginMm }} mm</strong>
+            </label>
+            <input
+              id="bedMarginInput"
+              type="range"
+              class="c-input__slider"
+              min="5"
+              max="25"
+              step="1"
+              [value]="options().bedMarginMm"
+              (input)="onNumberChange('bedMarginMm', $event)"
+            />
+          </div>
+        </div>
+
+        @if (options().mode === 'single_plane') {
+          <div class="c-bed-splitter__grid g--margin-top-3">
+            <div class="c-input">
+              <label class="c-input__label" for="cutAxisSelect">
+                {{ 'tools.stlBedSplitter.cutAxisLabel' | translate }}
+              </label>
+              <select
+                id="cutAxisSelect"
+                class="c-input__control"
+                [value]="options().cutAxis"
+                (change)="onAxisChange($event)"
+              >
+                <option value="x">X</option>
+                <option value="y">Y</option>
+                <option value="z">Z</option>
+              </select>
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="cutPosSlider">
+                {{ 'tools.stlBedSplitter.cutPosLabel' | translate }}:
+                <strong>{{ formatFixed(options().cutPositionRatio * 100, 0) }}%</strong>
+              </label>
+              <input
+                id="cutPosSlider"
+                type="range"
+                class="c-input__slider"
+                min="0.15"
+                max="0.85"
+                step="0.01"
+                [value]="options().cutPositionRatio"
+                (input)="onNumberChange('cutPositionRatio', $event, true)"
+              />
+            </div>
+          </div>
+        }
+
+        @if (options().mode === 'custom_grid') {
+          <div class="c-bed-splitter__grid g--margin-top-3">
+            <div class="c-input">
+              <label class="c-input__label" for="splitsXInput">
+                {{ 'tools.stlBedSplitter.splitsXLabel' | translate }}:
+                <strong>{{ options().splitsX }}</strong>
+              </label>
+              <input
+                id="splitsXInput"
+                type="range"
+                class="c-input__slider"
+                min="1"
+                max="4"
+                step="1"
+                [value]="options().splitsX"
+                (input)="onNumberChange('splitsX', $event)"
+              />
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="splitsYInput">
+                {{ 'tools.stlBedSplitter.splitsYLabel' | translate }}:
+                <strong>{{ options().splitsY }}</strong>
+              </label>
+              <input
+                id="splitsYInput"
+                type="range"
+                class="c-input__slider"
+                min="1"
+                max="4"
+                step="1"
+                [value]="options().splitsY"
+                (input)="onNumberChange('splitsY', $event)"
+              />
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="splitsZInput">
+                {{ 'tools.stlBedSplitter.splitsZLabel' | translate }}:
+                <strong>{{ options().splitsZ }}</strong>
+              </label>
+              <input
+                id="splitsZInput"
+                type="range"
+                class="c-input__slider"
+                min="1"
+                max="3"
+                step="1"
+                [value]="options().splitsZ"
+                (input)="onNumberChange('splitsZ', $event)"
+              />
+            </div>
+          </div>
+        }
+      </app-card>
+
+      <!-- 3. Alignment Connectors & Tolerances -->
+      <app-card class="g--margin-top-4" [title]="'tools.stlBedSplitter.connectorsTitle' | translate">
+        <div class="c-bed-splitter__grid">
+          <div class="c-input">
+            <label class="c-input__label" for="connectorSelect">
+              {{ 'tools.stlBedSplitter.connectorTypeLabel' | translate }}
+            </label>
+            <select
+              id="connectorSelect"
+              class="c-input__control"
+              [value]="options().connectorType"
+              (change)="onConnectorChange($event)"
+            >
+              <option value="dowels">{{ 'tools.stlBedSplitter.connDowels' | translate }}</option>
+              <option value="dovetail">{{ 'tools.stlBedSplitter.connDovetail' | translate }}</option>
+              <option value="none">{{ 'tools.stlBedSplitter.connNone' | translate }}</option>
+            </select>
+          </div>
+
+          <div class="c-input">
+            <label class="c-input__label" for="clearanceSlider">
+              {{ 'tools.stlBedSplitter.clearanceLabel' | translate }}:
+              <strong>{{ formatFixed(options().clearanceMm, 2) }} mm</strong>
+            </label>
+            <input
+              id="clearanceSlider"
+              type="range"
+              class="c-input__slider"
+              min="0.10"
+              max="0.50"
+              step="0.05"
+              [value]="options().clearanceMm"
+              (input)="onNumberChange('clearanceMm', $event, true)"
+            />
+          </div>
+        </div>
+
+        @if (options().connectorType === 'dowels') {
+          <div class="c-bed-splitter__grid g--margin-top-3">
+            <div class="c-input">
+              <label class="c-input__label" for="dowelProfileSelect">
+                {{ 'tools.stlBedSplitter.dowelProfileLabel' | translate }}
+              </label>
+              <select
+                id="dowelProfileSelect"
+                class="c-input__control"
+                [value]="options().dowelProfile"
+                (change)="onDowelProfileChange($event)"
+              >
+                <option value="octagonal">{{ 'tools.stlBedSplitter.profileOctagonal' | translate }}</option>
+                <option value="cylindrical">{{ 'tools.stlBedSplitter.profileCylindrical' | translate }}</option>
+              </select>
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="dowelDiaSlider">
+                {{ 'tools.stlBedSplitter.dowelDiaLabel' | translate }}:
+                <strong>{{ options().dowelDiameterMm }} mm</strong>
+              </label>
+              <input
+                id="dowelDiaSlider"
+                type="range"
+                class="c-input__slider"
+                min="3"
+                max="12"
+                step="0.5"
+                [value]="options().dowelDiameterMm"
+                (input)="onNumberChange('dowelDiameterMm', $event, true)"
+              />
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="dowelDepthSlider">
+                {{ 'tools.stlBedSplitter.dowelDepthLabel' | translate }}:
+                <strong>{{ options().dowelDepthMm }} mm</strong>
+              </label>
+              <input
+                id="dowelDepthSlider"
+                type="range"
+                class="c-input__slider"
+                min="4"
+                max="18"
+                step="1"
+                [value]="options().dowelDepthMm"
+                (input)="onNumberChange('dowelDepthMm', $event)"
+              />
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="dowelCountSlider">
+                {{ 'tools.stlBedSplitter.dowelCountLabel' | translate }}:
+                <strong>{{ options().dowelCountPerSeam }}</strong>
+              </label>
+              <input
+                id="dowelCountSlider"
+                type="range"
+                class="c-input__slider"
+                min="1"
+                max="4"
+                step="1"
+                [value]="options().dowelCountPerSeam"
+                (input)="onNumberChange('dowelCountPerSeam', $event)"
+              />
+            </div>
+          </div>
+        }
+
+        @if (options().connectorType === 'dovetail') {
+          <div class="c-bed-splitter__grid g--margin-top-3">
+            <div class="c-input">
+              <label class="c-input__label" for="dtWidthSlider">
+                {{ 'tools.stlBedSplitter.dovetailWidthLabel' | translate }}:
+                <strong>{{ options().dovetailWidthMm }} mm</strong>
+              </label>
+              <input
+                id="dtWidthSlider"
+                type="range"
+                class="c-input__slider"
+                min="8"
+                max="24"
+                step="1"
+                [value]="options().dovetailWidthMm"
+                (input)="onNumberChange('dovetailWidthMm', $event)"
+              />
+            </div>
+            <div class="c-input">
+              <label class="c-input__label" for="dtDepthSlider">
+                {{ 'tools.stlBedSplitter.dovetailDepthLabel' | translate }}:
+                <strong>{{ options().dovetailDepthMm }} mm</strong>
+              </label>
+              <input
+                id="dtDepthSlider"
+                type="range"
+                class="c-input__slider"
+                min="4"
+                max="14"
+                step="1"
+                [value]="options().dovetailDepthMm"
+                (input)="onNumberChange('dovetailDepthMm', $event)"
+              />
+            </div>
+          </div>
+        }
+
+        <label class="c-bed-splitter__check g--margin-top-3">
+          <input
+            type="checkbox"
+            [checked]="options().autoGroundParts"
+            (change)="onCheckboxChange('autoGroundParts', $event)"
+          />
+          <span>{{ 'tools.stlBedSplitter.autoGroundLabel' | translate }}</span>
+        </label>
+      </app-card>
+    </div>
+
+    <!-- Viewport & Export Column -->
+    <div class="l-columns__area c-bed-splitter__viewport-col">
+      <app-card [title]="'tools.stlBedSplitter.viewportTitle' | translate">
+        <div class="c-bed-splitter__viewport-hud">
+          <button
+            type="button"
+            class="c-bed-splitter__hud-btn"
+            [disabled]="noWebgl()"
+            [attr.aria-pressed]="wireframe()"
+            (click)="toggleWireframe()"
+          >
+            {{ 'tools.stlBedSplitter.wireframeToggle' | translate }}
+          </button>
+          <button
+            type="button"
+            class="c-bed-splitter__hud-btn"
+            [disabled]="noWebgl()"
+            (click)="resetCamera()"
+          >
+            {{ 'common.resetView' | translate }}
+          </button>
+          <label class="c-bed-splitter__explode">
+            <span>{{ 'tools.stlBedSplitter.explodedGapLabel' | translate }}: {{ options().explodedGapMm }} mm</span>
+            <input
+              type="range"
+              class="c-input__slider"
+              min="0"
+              max="40"
+              step="2"
+              [attr.aria-label]="'tools.stlBedSplitter.explodedGapLabel' | translate"
+              [value]="options().explodedGapMm"
+              (input)="onNumberChange('explodedGapMm', $event)"
+            />
+          </label>
+        </div>
+
+        <div class="c-bed-splitter__viewport-stage" #viewportContainer>
+          @if (noWebgl()) {
+            <p class="c-bed-splitter__fallback">{{ 'tools.stlBedSplitter.previewUnavailable' | translate }}</p>
+          }
+        </div>
+
+        @if (isBusy()) {
+          <div class="g--margin-top-3">
+            <app-progress-bar [value]="progress()" [label]="'common.processing' | translate" />
+          </div>
+        }
+
+        @if (errorKey(); as err) {
+          <p class="c-bed-splitter__alert" role="alert">
+            {{ ('tools.stlBedSplitter.errors.' + err) | translate }}
+          </p>
+        }
+
+        @if (largeMeshWarning()) {
+          <p class="c-bed-splitter__warn">
+            {{ 'tools.stlBedSplitter.largeMeshWarning' | translate }}
+          </p>
+        }
+
+        @if (metrics(); as m) {
+          @if (m.hasNonManifoldWarning) {
+            <p class="c-bed-splitter__warn">
+              {{ 'tools.stlBedSplitter.nonManifoldWarning' | translate }}
+            </p>
+          }
+          @if (m.maxPartsExceededWarning) {
+            <p class="c-bed-splitter__warn">
+              {{ 'tools.stlBedSplitter.maxPartsWarning' | translate }}
+            </p>
+          }
+
+          <dl class="c-bed-splitter__metrics g--margin-top-3">
+            <div>
+              <dt>{{ 'tools.stlBedSplitter.originalSizeLabel' | translate }}</dt>
+              <dd>{{ m.originalWidthMm }} × {{ m.originalDepthMm }} × {{ m.originalHeightMm }} mm</dd>
+            </div>
+            <div>
+              <dt>{{ 'tools.stlBedSplitter.partCountLabel' | translate }}</dt>
+              <dd>{{ m.partCount }} ({{ m.dowelPinCount }} {{ 'tools.stlBedSplitter.pinsUnit' | translate }})</dd>
+            </div>
+            <div>
+              <dt>{{ 'common.estWeight' | translate }}</dt>
+              <dd>{{ m.totalEstimatedWeightG }} g</dd>
+            </div>
+            <div>
+              <dt>{{ 'tools.stlBedSplitter.bedFitLabel' | translate }}</dt>
+              <dd [class.is-ok]="m.allPartsFitBed" [class.is-bad]="!m.allPartsFitBed">
+                {{ (m.allPartsFitBed ? 'tools.stlBedSplitter.allFit' : 'tools.stlBedSplitter.someExceed') | translate }}
+              </dd>
+            </div>
+          </dl>
+
+          <ul class="c-bed-splitter__parts-list">
+            @for (part of m.parts; track part.id) {
+              <li>
+                <span>{{ part.name }} — {{ part.widthMm }}×{{ part.depthMm }}×{{ part.heightMm }} mm</span>
+                <span class="c-bed-splitter__fit-pill" [class.is-ok]="part.fitsTargetBed" [class.is-bad]="!part.fitsTargetBed">
+                  {{ (part.fitsTargetBed ? 'tools.stlBedSplitter.fitsBed' : 'tools.stlBedSplitter.exceedsBed') | translate }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+
+        <div class="c-bed-splitter__exports g--margin-top-3">
+          <app-button
+            variant="primary"
+            [disabled]="!metrics() || isBusy()"
+            (clicked)="download('3mf')"
+          >
+            {{ 'tools.stlBedSplitter.export3mfLabel' | translate }}
+          </app-button>
+          <app-button
+            variant="secondary"
+            [disabled]="!metrics() || isBusy()"
+            (clicked)="download('zip')"
+          >
+            {{ 'tools.stlBedSplitter.exportZipLabel' | translate }}
+          </app-button>
+          <app-button
+            variant="outline"
+            [disabled]="!metrics() || isBusy()"
+            (clicked)="download('stl')"
+          >
+            {{ 'tools.stlBedSplitter.exportStlLabel' | translate }}
+          </app-button>
+        </div>
+      </app-card>
+    </div>
+  </div>
+</div>

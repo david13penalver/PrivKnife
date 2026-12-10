@@ -480,6 +480,12 @@
     "source": "PrivKnife/src/app/tools/audio-video/soundwave-art-maker"
   },
   {
+    "id": "stl-bed-splitter",
+    "route": "/tools/stl-bed-splitter",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/stl-bed-splitter"
+  },
+  {
     "id": "subtitles-shifter",
     "route": "/tools/subtitles-shifter",
     "category": "media",

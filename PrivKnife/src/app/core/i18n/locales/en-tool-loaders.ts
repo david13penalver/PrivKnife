@@ -64,4 +64,5 @@ export const enToolLoaders = {
   jarBottleRackMaker: () => import('./en-tools/jarBottleRackMaker'),
   calibrationToleranceSuite: () => import('./en-tools/calibrationToleranceSuite'),
   cableCombClipMaker: () => import('./en-tools/cableCombClipMaker'),
+  stlBedSplitter: () => import('./en-tools/stlBedSplitter'),
 };

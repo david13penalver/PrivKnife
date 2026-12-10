@@ -11,6 +11,7 @@ import { threadedTubePillOrganizerTool } from './3d/threaded-tube-pill-organizer
 import { jarBottleRackMakerTool } from './3d/jar-bottle-rack-maker';
 import { calibrationToleranceSuiteTool } from './3d/calibration-tolerance-suite';
 import { cableCombClipMakerTool } from './3d/cable-comb-clip-maker';
+import { stlBedSplitterTool } from './3d/stl-bed-splitter';
 import { brailleAdaSignGeneratorTool } from './3d/braille-ada-sign-generator';
 import { cappuccinoStencilMakerTool } from './3d/cappuccino-stencil-maker';
 import { hswInsertAdapterTool } from './3d/hsw-insert-adapter';
@@ -181,6 +182,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   jarBottleRackMakerTool,
   calibrationToleranceSuiteTool,
   cableCombClipMakerTool,
+  stlBedSplitterTool,
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
@@ -337,6 +339,7 @@ export const TOOL_I18N_MAP: Record<string, string> = {
   'jar-bottle-rack-maker': 'jarBottleRackMaker',
   'calibration-tolerance-suite': 'calibrationToleranceSuite',
   'cable-comb-clip-maker': 'cableCombClipMaker',
+  'stl-bed-splitter': 'stlBedSplitter',
 };
 
 export function getToolI18nKey(id: string): string | undefined {

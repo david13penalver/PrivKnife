@@ -749,6 +749,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🧵',
   },
   {
+    id: 'stl-bed-splitter',
+    i18nKey: 'stlBedSplitter',
+    name: 'Large Model Bed Splitter & Alignment Dowel Cutter',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Split oversized .STL, .3MF, and .OBJ models into printer-sized pieces with tolerance-calibrated alignment dowels or dovetail joints locally in your browser.',
+    keywords: ['stl splitter', '3mf splitter', 'alignment dowels', 'dovetail', 'bambu a1 mini'],
+    status: 'ready',
+    route: '/tools/stl-bed-splitter',
+    techStack: 'Three.js • three-bvh-csg • JSZip • STL / 3MF',
+    icon: '✂️',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

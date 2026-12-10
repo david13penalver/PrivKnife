@@ -2324,4 +2324,14 @@ export const toolRoutes: Routes = [
       'calibrationToleranceSuite',
     ),
   },
+  {
+    path: 'stl-bed-splitter',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/stl-bed-splitter/stl-bed-splitter.component').then(
+          (m) => m.StlBedSplitterComponent,
+        ),
+      'stlBedSplitter',
+    ),
+  },
 ];

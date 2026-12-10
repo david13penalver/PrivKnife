@@ -381,4 +381,9 @@ export const enToolCatalog = {
     description:
       'Design wire-gauge-calibrated desk cable combs, snap-together travel USB-C cord winders, and batch wall P-clip arrays with teardrop retention detents as .STL & .3MF.',
   },
+  stlBedSplitter: {
+    name: 'Large Model Bed Splitter & Alignment Dowel Cutter',
+    description:
+      'Split oversized .STL, .3MF, and .OBJ models into printer-sized pieces with tolerance-calibrated alignment dowels or dovetail joints locally in your browser.',
+  },
 };

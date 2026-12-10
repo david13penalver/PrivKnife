@@ -897,6 +897,12 @@ describe('ToolRegistry (Seam 3: Catalog & Architecture Verification)', () => {
     expect(TOOL_I18N_MAP['calibration-tolerance-suite']).toBe('calibrationToleranceSuite');
   });
 
+  it('registers stl-bed-splitter as a lazy, localized 3D tool', () => {
+    expect(getToolById('stl-bed-splitter')).toMatchObject({ category: '3d', isFullyClientSide: true });
+    expect(typeof getToolById('stl-bed-splitter')?.loadComponent).toBe('function');
+    expect(TOOL_I18N_MAP['stl-bed-splitter']).toBe('stlBedSplitter');
+  });
+
   describe('Tool Registry Localization (i18n)', () => {
     it('should have an i18n key mapping for every registered tool', () => {
       for (const tool of TOOL_REGISTRY) {
