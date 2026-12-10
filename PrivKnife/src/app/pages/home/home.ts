@@ -819,6 +819,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🧩',
   },
   {
+    id: 'filament-swatch-maker',
+    i18nKey: 'filamentSwatchMaker',
+    name: 'Parametric Filament Swatch Card, Transparency Wedge & Spool Clip Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Generate custom-labeled filament swatch cards (Bambu/Prusa/custom sizes), exact-layer translucency step wedges, swatch display racks, and batch spool clips as .STL and .3MF.',
+    keywords: ['filament swatch', 'td wedge', 'hueforge', 'spool clip', 'swatch organizer'],
+    status: 'ready',
+    route: '/tools/filament-swatch-maker',
+    techStack: 'Three.js • Exact-Layer Steps • strokeLabel • .3MF',
+    icon: '🎨',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

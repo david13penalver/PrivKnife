@@ -406,4 +406,9 @@ export const enToolCatalog = {
     description:
       'Generate 25mm-pitch Multiboard wall tiles, calibrated snap inserts (captive nuts, magnets, connectors), custom tool hooks, and hanging bins as .STL and .3MF.',
   },
+  filamentSwatchMaker: {
+    name: 'Parametric Filament Swatch Card, Transparency Wedge & Spool Clip Maker',
+    description:
+      'Generate custom-labeled filament swatch cards (Bambu/Prusa/custom sizes), exact-layer translucency step wedges, swatch display racks, and batch spool clips as .STL and .3MF.',
+  },
 };

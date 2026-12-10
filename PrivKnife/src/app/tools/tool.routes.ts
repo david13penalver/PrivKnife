@@ -2374,4 +2374,14 @@ export const toolRoutes: Routes = [
       'multiboardMaker',
     ),
   },
+  {
+    path: 'filament-swatch-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/filament-swatch-maker/filament-swatch-maker.component').then(
+          (m) => m.FilamentSwatchMakerComponent,
+        ),
+      'filamentSwatchMaker',
+    ),
+  },
 ];

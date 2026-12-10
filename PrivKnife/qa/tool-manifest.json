@@ -216,6 +216,12 @@
     "source": "PrivKnife/src/app/tools/privacy/file-encryptor-vault"
   },
   {
+    "id": "filament-swatch-maker",
+    "route": "/tools/filament-swatch-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/filament-swatch-maker"
+  },
+  {
     "id": "floor-plan-furniture-scaler",
     "route": "/tools/floor-plan-furniture-scaler",
     "category": "documents",

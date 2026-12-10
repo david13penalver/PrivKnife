@@ -69,4 +69,5 @@ export const enToolLoaders = {
   hosePipeAdapterMaker: () => import('./en-tools/hosePipeAdapterMaker'),
   compliantClipClampMaker: () => import('./en-tools/compliantClipClampMaker'),
   multiboardMaker: () => import('./en-tools/multiboardMaker'),
+  filamentSwatchMaker: () => import('./en-tools/filamentSwatchMaker'),
 };
