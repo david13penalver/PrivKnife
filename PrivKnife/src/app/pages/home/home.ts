@@ -861,6 +861,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🏆',
   },
   {
+    id: 'plant-stake-label-maker',
+    i18nKey: 'plantStakeLabelMaker',
+    name: 'Parametric Garden Plant Stake, Herb Label & Cable Tag Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Turn a comma-separated list of herbs, plants, or cables into a flat, dual-color .3MF / .STL batch plate of soil stakes, pot-rim clips, or zip-tie wire ID tags.',
+    keywords: ['plant stake', 'herb marker', 'pot clip', 'cable tag', 'zip tie label'],
+    status: 'ready',
+    route: '/tools/plant-stake-label-maker',
+    techStack: 'Three.js • Batch CSV • Nested Packing • .3MF',
+    icon: '🌱',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

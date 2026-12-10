@@ -72,4 +72,5 @@ export const enToolLoaders = {
   filamentSwatchMaker: () => import('./en-tools/filamentSwatchMaker'),
   tabletopCardDiceMaker: () => import('./en-tools/tabletopCardDiceMaker'),
   displayStandMiniBaseMaker: () => import('./en-tools/displayStandMiniBaseMaker'),
+  plantStakeLabelMaker: () => import('./en-tools/plantStakeLabelMaker'),
 };

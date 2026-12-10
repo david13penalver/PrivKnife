@@ -2404,4 +2404,14 @@ export const toolRoutes: Routes = [
       'displayStandMiniBaseMaker',
     ),
   },
+  {
+    path: 'plant-stake-label-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/plant-stake-label-maker/plant-stake-label-maker.component').then(
+          (m) => m.PlantStakeLabelMakerComponent,
+        ),
+      'plantStakeLabelMaker',
+    ),
+  },
 ];

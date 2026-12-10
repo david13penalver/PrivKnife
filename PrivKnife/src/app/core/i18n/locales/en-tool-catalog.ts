@@ -421,4 +421,9 @@ export const enToolCatalog = {
     description:
       'Generate magnetized tabletop miniature bases (batch plates up to 20), collector slab/phone easels, filament-saving tiered display risers, and handheld/controller stands as .STL and .3MF.',
   },
+  plantStakeLabelMaker: {
+    name: 'Parametric Garden Plant Stake, Herb Label & Cable Tag Maker',
+    description:
+      'Turn a comma-separated list of herbs, plants, or cables into a flat, dual-color .3MF / .STL batch plate of soil stakes, pot-rim clips, or zip-tie wire ID tags.',
+  },
 };

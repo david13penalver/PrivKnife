@@ -468,6 +468,12 @@
     "source": "PrivKnife/src/app/tools/privacy/pii-scrubber-anonymizer"
   },
   {
+    "id": "plant-stake-label-maker",
+    "route": "/tools/plant-stake-label-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/plant-stake-label-maker"
+  },
+  {
     "id": "regex-tester-debugger",
     "route": "/tools/regex-tester-debugger",
     "category": "dev",
