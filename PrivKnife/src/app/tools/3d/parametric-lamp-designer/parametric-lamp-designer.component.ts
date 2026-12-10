@@ -6,6 +6,8 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
@@ -15,6 +17,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Badge } from '../../../components/badge/badge';
 import { Card } from '../../../components/card/card';
 import { TranslatePipe } from '../../../core/i18n';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import {
   calculateLampMetrics,
   computeLampMetrics,
@@ -46,7 +52,7 @@ import {
   selector: 'app-parametric-lamp-designer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DecimalPipe, Badge, Card, TranslatePipe],
+  imports: [FormsModule, DecimalPipe, Badge, Card, TranslatePipe, BuildPlateToolbarComponent],
   styleUrl: './parametric-lamp-designer.component.scss',
   template: `
     <div class="c-lamp-designer">
@@ -533,6 +539,7 @@ import {
 
               <!-- WebGL Canvas Container -->
               <div #rendererContainer class="c-lamp-designer__canvas"></div>
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
             </div>
 
             <!-- Print Telemetry & Specifications -->
@@ -666,8 +673,17 @@ export class ParametricLampDesignerComponent implements AfterViewInit, OnDestroy
   private bulbLight?: THREE.PointLight;
   private bulbMesh?: THREE.Mesh;
   private gridHelper?: THREE.GridHelper;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animFrameId?: number;
   private worker?: Worker;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   ngAfterViewInit(): void {
     this.initThree();
@@ -679,6 +695,8 @@ export class ParametricLampDesignerComponent implements AfterViewInit, OnDestroy
     if (this.animFrameId) {
       cancelAnimationFrame(this.animFrameId);
     }
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
     if (this.worker) {
       this.worker.terminate();
       this.worker = undefined;
@@ -912,6 +930,7 @@ export class ParametricLampDesignerComponent implements AfterViewInit, OnDestroy
     this.gridHelper = new THREE.GridHelper(256, 16, 0x38bdf8, 0x334155);
     this.gridHelper.position.y = 0;
     this.scene.add(this.gridHelper);
+    this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'y' });
 
     try {
       this.renderer = new THREE.WebGLRenderer({
@@ -963,8 +982,21 @@ export class ParametricLampDesignerComponent implements AfterViewInit, OnDestroy
       if (this.controls) {
         this.controls.target.set(0, this.config().height * 0.5, 0);
       }
+      this.syncBuildPlate();
     } catch {
       // Handles headless test mode
+    }
+  }
+
+  private syncBuildPlate(): void {
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.shadeMesh ?? null,
+      this.gridHelper ?? null
+    );
+    if (fit) {
+      this.buildPlateFit.set(fit);
     }
   }
 

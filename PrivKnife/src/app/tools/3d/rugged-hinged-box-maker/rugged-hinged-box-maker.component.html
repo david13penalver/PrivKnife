@@ -340,6 +340,7 @@
           role="region"
           aria-label="Interactive 3D Hinged Box Preview"
         ></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-rugged-box__alert" role="alert">

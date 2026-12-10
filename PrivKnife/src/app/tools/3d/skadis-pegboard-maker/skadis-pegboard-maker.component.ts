@@ -6,6 +6,8 @@ import {
   OnInit,
   AfterViewInit,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -13,6 +15,10 @@ import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
 
 import { Card } from '../../../components';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 
 import {
   HolderStyle,
@@ -41,6 +47,7 @@ import {
     FormsModule,
     Card,
     TranslatePipe,
+    BuildPlateToolbarComponent,
   ],
   template: `
     <div class="l-page">
@@ -334,6 +341,8 @@ import {
                 </div>
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <!-- Estimated Physical Metrics -->
               <div class="metrics-grid g--margin-top-4">
                 <div class="metric-card">
@@ -464,7 +473,16 @@ export class SkadisPegboardMakerComponent implements OnInit, AfterViewInit, OnDe
   private renderer: THREE.WebGLRenderer | null = null;
   private holderMeshGroup: THREE.Group | null = null;
   private pegboardMesh: THREE.Mesh | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animationFrameId: number | null = null;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   // Interaction State
   private isDragging = false;
@@ -495,6 +513,9 @@ export class SkadisPegboardMakerComponent implements OnInit, AfterViewInit, OnDe
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
     }
+
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
 
     if (this.holderMeshGroup) {
       this.holderMeshGroup.traverse((obj) => {
@@ -751,6 +772,7 @@ export class SkadisPegboardMakerComponent implements OnInit, AfterViewInit, OnDe
       // Holder Mesh Group
       this.holderMeshGroup = new THREE.Group();
       this.scene.add(this.holderMeshGroup);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'y' });
 
       const animate = () => {
         this.animationFrameId = requestAnimationFrame(animate);
@@ -846,6 +868,24 @@ export class SkadisPegboardMakerComponent implements OnInit, AfterViewInit, OnDe
       this.holderMeshGroup.add(wedgeMesh);
     } else {
       lockingWedgeGeometry.dispose();
+    }
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    if (!this.holderMeshGroup) return;
+    const prevX = this.holderMeshGroup.rotation.x;
+    const prevY = this.holderMeshGroup.rotation.y;
+    const prevZ = this.holderMeshGroup.rotation.z;
+    this.holderMeshGroup.rotation.set(0, 0, 0);
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.holderMeshGroup
+    );
+    this.holderMeshGroup.rotation.set(prevX, prevY, prevZ);
+    if (fit) {
+      this.buildPlateFit.set(fit);
     }
   }
 

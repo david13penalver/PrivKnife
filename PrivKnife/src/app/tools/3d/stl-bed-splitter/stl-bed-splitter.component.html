@@ -446,6 +446,7 @@
             <p class="c-bed-splitter__fallback">{{ 'tools.stlBedSplitter.previewUnavailable' | translate }}</p>
           }
         </div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" [hideSplitterLink]="true" />
 
         @if (isBusy()) {
           <div class="g--margin-top-3">

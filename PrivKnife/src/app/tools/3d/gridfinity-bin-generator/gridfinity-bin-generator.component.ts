@@ -5,6 +5,8 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
@@ -14,6 +16,10 @@ import {
   Badge,
   Card,
 } from '../../../components';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import {
   GridfinityLipStyle,
   GridfinityBinGeneratorOptions,
@@ -42,6 +48,7 @@ import {
     Badge,
     Card,
     TranslatePipe,
+    BuildPlateToolbarComponent,
   ],
   template: `
     <div class="l-page">
@@ -365,6 +372,8 @@ import {
                 </div>
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <!-- Telemetry Metrics -->
               @if (currentMetrics(); as metrics) {
                 <div class="metrics-grid g--margin-top-4">
@@ -463,7 +472,16 @@ export class GridfinityBinGeneratorComponent implements OnInit, OnDestroy {
   private camera: THREE.PerspectiveCamera | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private currentMesh: THREE.Mesh | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animationFrameId: number | null = null;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   // Mouse & Touch rotation orbit state
   private isDragging = false;
@@ -490,6 +508,9 @@ export class GridfinityBinGeneratorComponent implements OnInit, OnDestroy {
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
     }
+
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
 
     if (this.currentMesh) {
       this.currentMesh.geometry.dispose();
@@ -716,6 +737,7 @@ export class GridfinityBinGeneratorComponent implements OnInit, OnDestroy {
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x0f172a);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'z' });
 
       this.camera = new THREE.PerspectiveCamera(45, width / height, 1, 1000);
       this.camera.position.set(0, -90, 100);
@@ -807,6 +829,24 @@ export class GridfinityBinGeneratorComponent implements OnInit, OnDestroy {
       const maxDim = Math.max(metrics.totalWidthMm, metrics.totalLengthMm, metrics.totalHeightMm);
       this.camera.position.set(0, -maxDim * 1.6, maxDim * 1.5);
       this.camera.lookAt(0, 0, metrics.totalHeightMm / 2);
+    }
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    if (!this.currentMesh) return;
+    const prevX = this.currentMesh.rotation.x;
+    const prevY = this.currentMesh.rotation.y;
+    const prevZ = this.currentMesh.rotation.z;
+    this.currentMesh.rotation.set(0, 0, 0);
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.currentMesh
+    );
+    this.currentMesh.rotation.set(prevX, prevY, prevZ);
+    if (fit) {
+      this.buildPlateFit.set(fit);
     }
   }
 

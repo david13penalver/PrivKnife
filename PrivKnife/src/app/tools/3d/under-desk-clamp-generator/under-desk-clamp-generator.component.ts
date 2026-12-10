@@ -6,6 +6,8 @@ import {
   OnInit,
   AfterViewInit,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
@@ -13,6 +15,10 @@ import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
 
 import { Card } from '../../../components';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 
 import {
   AccessoryType,
@@ -41,6 +47,7 @@ import {
     DecimalPipe,
     Card,
     TranslatePipe,
+    BuildPlateToolbarComponent,
   ],
   template: `
     <div class="l-page">
@@ -356,6 +363,8 @@ import {
                 </div>
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <!-- Estimated Metrics -->
               <div class="metrics-grid g--margin-top-4">
                 <div class="metric-card">
@@ -492,7 +501,16 @@ export class UnderDeskClampGeneratorComponent implements OnInit, AfterViewInit, 
   private renderer: THREE.WebGLRenderer | null = null;
   private clampMeshGroup: THREE.Group | null = null;
   private deskPreviewMesh: THREE.Mesh | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animationFrameId: number | null = null;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   // Mouse & Touch interaction state
   private isDragging = false;
@@ -523,6 +541,9 @@ export class UnderDeskClampGeneratorComponent implements OnInit, AfterViewInit, 
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
     }
+
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
 
     if (this.clampMeshGroup) {
       this.clampMeshGroup.traverse((obj) => {
@@ -821,6 +842,7 @@ export class UnderDeskClampGeneratorComponent implements OnInit, AfterViewInit, 
       // Clamp Mesh Group
       this.clampMeshGroup = new THREE.Group();
       this.scene.add(this.clampMeshGroup);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'y' });
 
       const animate = () => {
         this.animationFrameId = requestAnimationFrame(animate);
@@ -942,6 +964,24 @@ export class UnderDeskClampGeneratorComponent implements OnInit, AfterViewInit, 
         options.deskThicknessMm / 2,
         0
       );
+    }
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    if (!this.clampMeshGroup) return;
+    const prevX = this.clampMeshGroup.rotation.x;
+    const prevY = this.clampMeshGroup.rotation.y;
+    const prevZ = this.clampMeshGroup.rotation.z;
+    this.clampMeshGroup.rotation.set(0, 0, 0);
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.clampMeshGroup
+    );
+    this.clampMeshGroup.rotation.set(prevX, prevY, prevZ);
+    if (fit) {
+      this.buildPlateFit.set(fit);
     }
   }
 

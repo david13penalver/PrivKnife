@@ -354,6 +354,7 @@
         </div>
 
         <div #viewportContainer class="c-knob-maker__viewport-stage"></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-knob-maker__alert" role="alert">

@@ -395,6 +395,7 @@
           role="region"
           aria-label="Interactive 3D Fabrication Preview"
         ></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-battery-case__alert" role="alert">

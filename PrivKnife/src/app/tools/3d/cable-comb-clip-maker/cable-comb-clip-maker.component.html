@@ -260,6 +260,7 @@
         </div>
 
         <div #viewportContainer class="c-cable-maker__viewport-stage"></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-cable-maker__alert" role="alert">

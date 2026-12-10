@@ -425,6 +425,7 @@
             <p class="c-svg-extruder__fallback">{{ 'tools.svgTo3dExtruder.previewUnavailable' | translate }}</p>
           }
         </div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (isBusy()) {
           <div class="g--margin-top-3">

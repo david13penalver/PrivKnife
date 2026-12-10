@@ -7,6 +7,8 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +17,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Badge } from '../../../components/badge/badge';
 import { Card } from '../../../components/card/card';
 import { Dropzone } from '../../../components/dropzone/dropzone';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import {
   buildCookieCutterAssembly,
   generateCutterZipBundle,
@@ -37,7 +43,7 @@ import {
   selector: 'app-cookie-cutter',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Badge, Card, Dropzone, TranslatePipe],
+  imports: [FormsModule, Badge, BuildPlateToolbarComponent, Card, Dropzone, TranslatePipe],
   template: `
     <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1280px; padding: 0 16px;">
       <!-- Tool Header & Privacy Indicator -->
@@ -359,6 +365,7 @@ import {
                 🖱️ Left Drag: Rotate &bull; Right Drag: Pan &bull; Scroll: Zoom
               </div>
             </div>
+            <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
             <!-- Export Actions Bar -->
             <div class="g--margin-top-5">
@@ -481,8 +488,17 @@ export class CookieCutterComponent implements AfterViewInit, OnDestroy {
   private controls: OrbitControls | null = null;
   private currentMeshGroup: THREE.Group | null = null;
   private gridHelper: THREE.GridHelper | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
+  private readonly buildPlateProfile = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
   private animFrameId: number | null = null;
   private resizeObserver: ResizeObserver | null = null;
+
+  constructor() {
+    effect(() => {
+      this.syncBuildPlate();
+    });
+  }
 
   ngAfterViewInit(): void {
     this.initThreeScene();
@@ -511,6 +527,8 @@ export class CookieCutterComponent implements AfterViewInit, OnDestroy {
     }
 
     this.disposeThreeGroup(this.currentMeshGroup);
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
   }
 
   // --- Mutators ---
@@ -673,6 +691,8 @@ export class CookieCutterComponent implements AfterViewInit, OnDestroy {
     this.gridHelper = new THREE.GridHelper(160, 32, 0x334155, 0x1e293b);
     this.gridHelper.position.y = -15;
     this.scene.add(this.gridHelper);
+    this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'y' });
+    this.syncBuildPlate();
 
     // Camera
     const aspect = canvas.clientWidth / (canvas.clientHeight || 1);
@@ -782,6 +802,18 @@ export class CookieCutterComponent implements AfterViewInit, OnDestroy {
         stamp.position.set(0, 0, 0);
         break;
     }
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    this.buildPlateFit.set(
+      syncBuildPlateOverlay(
+        this.buildPlateOverlay,
+        this.buildPlateProfile.profile(),
+        this.currentMeshGroup,
+        this.gridHelper
+      )
+    );
   }
 
   private disposeThreeGroup(group: THREE.Group | null): void {

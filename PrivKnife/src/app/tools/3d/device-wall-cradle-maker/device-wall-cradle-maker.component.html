@@ -236,6 +236,7 @@
         </div>
 
         <div #viewportContainer class="c-device-cradle__viewport-stage"></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-device-cradle__alert" role="alert">

@@ -1,11 +1,15 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnDestroy, OnInit,
-  computed, inject, input, signal, viewChild,
+  computed, effect, inject, input, signal, viewChild,
 } from '@angular/core';
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Badge, Button, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
+import { evaluateBuildPlateFit } from './build-plate-fit';
+import { BuildPlateProfileService } from './build-plate-profile.service';
+import { BuildPlateToolbarComponent } from './build-plate-toolbar.component';
+import type { BuildPlateFitResult } from './build-plate-types';
 import { MeshViewport } from './mesh-viewport';
 import type { WorkshopDefinition, WorkshopPreset } from './workshop-config';
 import type { WorkshopFormat, WorkshopMetrics, WorkshopRequest, WorkshopResponse, WorkshopValue } from './workshop-protocol';
@@ -13,7 +17,7 @@ import type { WorkshopFormat, WorkshopMetrics, WorkshopRequest, WorkshopResponse
 @Component({
   selector: 'app-mesh-workshop',
   standalone: true,
-  imports: [Badge, Button, ProgressBar, ReactiveFormsModule, TranslatePipe],
+  imports: [Badge, BuildPlateToolbarComponent, Button, ProgressBar, ReactiveFormsModule, TranslatePipe],
   templateUrl: './workshop.html',
   styleUrl: './workshop.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +28,7 @@ export class MeshWorkshop implements OnInit, AfterViewInit, OnDestroy {
   readonly values = signal(this.form.getRawValue());
   readonly fields = computed(() => this.definition().fields.filter((field) => this.visible(field.modes)));
   readonly metrics = signal<WorkshopMetrics | null>(null);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
   readonly pending = signal<WorkshopRequest['type'] | null>(null);
   readonly progress = signal(0);
   readonly error = signal<string | null>(null);
@@ -32,10 +37,29 @@ export class MeshWorkshop implements OnInit, AfterViewInit, OnDestroy {
   readonly fileSize = signal(0);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('viewport');
   private readonly destroyRef = inject(DestroyRef);
+  private readonly buildPlateProfile = inject(BuildPlateProfileService);
   private readonly createdObjectUrls: string[] = [];
   private worker?: Worker;
   private timer?: ReturnType<typeof setTimeout>;
   private viewport?: MeshViewport;
+
+  constructor() {
+    effect(() => {
+      const profile = this.buildPlateProfile.profile();
+      const m = this.metrics();
+      const dims =
+        m && typeof m['widthMm'] === 'number' && typeof m['depthMm'] === 'number' && typeof m['heightMm'] === 'number'
+          ? { widthMm: m['widthMm'], depthMm: m['depthMm'], heightMm: m['heightMm'] }
+          : null;
+      if (this.viewport) {
+        this.buildPlateFit.set(this.viewport.setBuildPlate(profile, dims));
+      } else if (dims) {
+        this.buildPlateFit.set(evaluateBuildPlateFit(dims, profile));
+      } else {
+        this.buildPlateFit.set(null);
+      }
+    });
+  }
 
   ngOnInit(): void {
     for (const [name, value] of Object.entries(this.definition().initial)) {
@@ -163,6 +187,17 @@ export class MeshWorkshop implements OnInit, AfterViewInit, OnDestroy {
         this.metrics.set(data.metrics);
         if (data.type === 'preview') {
           this.viewport?.setParts(data.parts, this.definition().colors.map((key) => String(options[key])));
+          const profile = this.buildPlateProfile.profile();
+          const m = data.metrics;
+          const dims =
+            typeof m?.['widthMm'] === 'number' && typeof m?.['depthMm'] === 'number' && typeof m?.['heightMm'] === 'number'
+              ? { widthMm: m['widthMm'], depthMm: m['depthMm'], heightMm: m['heightMm'] }
+              : null;
+          if (this.viewport) {
+            this.buildPlateFit.set(this.viewport.setBuildPlate(profile, dims));
+          } else if (dims) {
+            this.buildPlateFit.set(evaluateBuildPlateFit(dims, profile));
+          }
         } else if (type !== 'preview') {
           this.fileSize.set(data.buffer.byteLength);
           try {

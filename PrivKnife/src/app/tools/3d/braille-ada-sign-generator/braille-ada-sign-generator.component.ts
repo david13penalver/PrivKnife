@@ -6,6 +6,8 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -13,6 +15,10 @@ import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
 
 import { Card } from '../../../components';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 
 import {
   BrailleAdaSignGeneratorOptions,
@@ -39,7 +45,7 @@ import {
 @Component({
   selector: 'app-braille-ada-sign-generator',
   standalone: true,
-  imports: [CommonModule, FormsModule, Card, TranslatePipe],
+  imports: [CommonModule, FormsModule, Card, TranslatePipe, BuildPlateToolbarComponent],
   template: `
     <div class="l-page">
       <!-- Header -->
@@ -352,6 +358,8 @@ import {
                 <canvas #previewCanvas class="three-canvas"></canvas>
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <div class="preview-controls-row">
                 <button
                   type="button"
@@ -479,8 +487,17 @@ export class BrailleAdaSignGeneratorComponent implements OnInit, OnDestroy {
   private camera?: THREE.PerspectiveCamera;
   private renderer?: THREE.WebGLRenderer;
   private signGroup?: THREE.Group;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animationFrameId?: number;
   private resizeObserver?: ResizeObserver;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   // Interaction controls
   private isDragging = false;
@@ -513,6 +530,8 @@ export class BrailleAdaSignGeneratorComponent implements OnInit, OnDestroy {
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }
@@ -760,6 +779,7 @@ export class BrailleAdaSignGeneratorComponent implements OnInit, OnDestroy {
       this.signGroup = new THREE.Group();
       this.signGroup.rotation.set(-0.35, 0.45, 0.15);
       this.scene.add(this.signGroup);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'z' });
 
       this.setupCanvasInteractions(canvas);
 
@@ -912,6 +932,24 @@ export class BrailleAdaSignGeneratorComponent implements OnInit, OnDestroy {
     }
 
     this.fitCameraToSign();
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    if (!this.signGroup) return;
+    const prevX = this.signGroup.rotation.x;
+    const prevY = this.signGroup.rotation.y;
+    const prevZ = this.signGroup.rotation.z;
+    this.signGroup.rotation.set(0, 0, 0);
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.signGroup
+    );
+    this.signGroup.rotation.set(prevX, prevY, prevZ);
+    if (fit) {
+      this.buildPlateFit.set(fit);
+    }
   }
 
   private fitCameraToSign(): void {

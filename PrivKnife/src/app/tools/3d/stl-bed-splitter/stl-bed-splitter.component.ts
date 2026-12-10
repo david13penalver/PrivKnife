@@ -6,12 +6,18 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Badge, Button, Card, Dropzone, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import { SAMPLE_MESH_PRESETS } from './test-fixtures';
 import {
   BED_PRESETS,
@@ -40,7 +46,7 @@ import {
 @Component({
   selector: 'app-stl-bed-splitter',
   standalone: true,
-  imports: [Badge, Button, Card, Dropzone, ProgressBar, TranslatePipe],
+  imports: [Badge, BuildPlateToolbarComponent, Button, Card, Dropzone, ProgressBar, TranslatePipe],
   templateUrl: './stl-bed-splitter.component.html',
   styleUrl: './stl-bed-splitter.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +86,9 @@ export class StlBedSplitterComponent implements AfterViewInit, OnDestroy {
   private previewGroup: THREE.Group | null = null;
   private planeGroup: THREE.Group | null = null;
   private gridHelper: THREE.GridHelper | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
+  private readonly buildPlateProfile = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
   private resizeObserver: ResizeObserver | null = null;
 
   private worker: Worker | null = null;
@@ -88,6 +97,12 @@ export class StlBedSplitterComponent implements AfterViewInit, OnDestroy {
   private activeRequestId = 0;
   private resliceTimer: ReturnType<typeof setTimeout> | null = null;
   private lastPlanes: SplitPlanePreview[] = [];
+
+  constructor() {
+    effect(() => {
+      this.syncBuildPlate();
+    });
+  }
 
   ngAfterViewInit(): void {
     this.initThree();
@@ -104,6 +119,8 @@ export class StlBedSplitterComponent implements AfterViewInit, OnDestroy {
     this.fallbackState = null;
     this.revokeAllObjectUrls();
     this.disposeSceneMeshes();
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
 
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -420,6 +437,8 @@ export class StlBedSplitterComponent implements AfterViewInit, OnDestroy {
       this.previewGroup = new THREE.Group();
       this.planeGroup = new THREE.Group();
       this.scene.add(this.previewGroup, this.planeGroup);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'z' });
+      this.syncBuildPlate();
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
@@ -472,7 +491,25 @@ export class StlBedSplitterComponent implements AfterViewInit, OnDestroy {
     this.gridHelper.position.z = -0.1;
     this.scene.add(this.gridHelper);
 
+    this.syncBuildPlate();
     this.resetCamera();
+  }
+
+  private syncBuildPlate(): void {
+    const m = this.metrics();
+    const fallback = m
+      ? { widthMm: m.originalWidthMm, depthMm: m.originalDepthMm, heightMm: m.originalHeightMm }
+      : null;
+    this.buildPlateFit.set(
+      syncBuildPlateOverlay(
+        this.buildPlateOverlay,
+        this.buildPlateProfile.profile(),
+        this.previewGroup,
+        this.gridHelper,
+        fallback
+      )
+    );
+    this.renderScene();
   }
 
   private applyExplodedOffsets(): void {

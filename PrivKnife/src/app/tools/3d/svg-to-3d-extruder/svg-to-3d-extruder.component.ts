@@ -5,12 +5,18 @@ import {
   ElementRef,
   OnDestroy,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Badge, Button, Card, Dropzone, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import { buildDefaultLayerConfigs } from './engine';
 import { extractSvgColorLayers, sanitizeSvgInput } from './svg-parse';
 import { STARTER_SVG_PRESETS, StarterSvgPreset } from './test-fixtures';
@@ -36,7 +42,7 @@ import { handleSvgExtruderWorkerMessage } from './worker';
 @Component({
   selector: 'app-svg-to-3d-extruder',
   standalone: true,
-  imports: [Badge, Button, Card, Dropzone, ProgressBar, TranslatePipe],
+  imports: [Badge, BuildPlateToolbarComponent, Button, Card, Dropzone, ProgressBar, TranslatePipe],
   templateUrl: './svg-to-3d-extruder.component.html',
   styleUrl: './svg-to-3d-extruder.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,12 +76,21 @@ export class SvgTo3dExtruderComponent implements AfterViewInit, OnDestroy {
   private controls: OrbitControls | null = null;
   private previewGroup: THREE.Group | null = null;
   private gridHelper: THREE.GridHelper | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
+  private readonly buildPlateProfile = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
   private resizeObserver: ResizeObserver | null = null;
 
   private worker: Worker | null = null;
   private requestCounter = 0;
   private activeRequestId = 0;
   private rebuildTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(() => {
+      this.syncBuildPlate();
+    });
+  }
 
   ngAfterViewInit(): void {
     this.initThree();
@@ -90,6 +105,8 @@ export class SvgTo3dExtruderComponent implements AfterViewInit, OnDestroy {
     this.terminateWorker();
     this.revokeAllObjectUrls();
     this.disposePreviewGroup();
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
 
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -443,6 +460,8 @@ export class SvgTo3dExtruderComponent implements AfterViewInit, OnDestroy {
 
       this.previewGroup = new THREE.Group();
       this.scene.add(this.previewGroup);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'z' });
+      this.syncBuildPlate();
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
@@ -490,7 +509,23 @@ export class SvgTo3dExtruderComponent implements AfterViewInit, OnDestroy {
     this.gridHelper.position.z = -0.05;
     this.scene.add(this.gridHelper);
 
+    this.syncBuildPlate();
     this.resetCamera();
+  }
+
+  private syncBuildPlate(): void {
+    const m = this.metrics();
+    const fallback = m ? { widthMm: m.widthMm, depthMm: m.depthMm, heightMm: m.heightMm } : null;
+    this.buildPlateFit.set(
+      syncBuildPlateOverlay(
+        this.buildPlateOverlay,
+        this.buildPlateProfile.profile(),
+        this.previewGroup,
+        this.gridHelper,
+        fallback
+      )
+    );
+    this.renderScene();
   }
 
   private disposePreviewGroup(): void {

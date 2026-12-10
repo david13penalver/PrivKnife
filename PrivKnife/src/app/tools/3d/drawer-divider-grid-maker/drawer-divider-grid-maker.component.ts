@@ -5,12 +5,18 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Badge, Card, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import {
   buildDrawerGridFileBase,
   calculateDrawerGridMetrics,
@@ -35,7 +41,7 @@ import {
 @Component({
   selector: 'app-drawer-divider-grid-maker',
   standalone: true,
-  imports: [Badge, Card, ProgressBar, TranslatePipe],
+  imports: [Badge, BuildPlateToolbarComponent, Card, ProgressBar, TranslatePipe],
   templateUrl: './drawer-divider-grid-maker.component.html',
   styleUrl: './drawer-divider-grid-maker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,9 +69,19 @@ export class DrawerDividerGridMakerComponent implements OnInit, OnDestroy {
   private rootGroup: THREE.Group | null = null;
   private assembledGroup: THREE.Group | null = null;
   private flatGroup: THREE.Group | null = null;
+  private gridHelper: THREE.GridHelper | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
+  private readonly buildPlateProfile = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
   private animationFrameId: number | null = null;
   private activeWorker: Worker | null = null;
   private resizeObserver: ResizeObserver | null = null;
+
+  constructor() {
+    effect(() => {
+      this.syncBuildPlate();
+    });
+  }
 
   ngOnInit(): void {
     this.initThree();
@@ -81,6 +97,10 @@ export class DrawerDividerGridMakerComponent implements OnInit, OnDestroy {
     this.terminateActiveWorker();
     this.revokeAllObjectUrls();
     this.disposeRootGroup();
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
+    this.gridHelper?.dispose();
+    this.gridHelper = null;
 
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -403,10 +423,28 @@ export class DrawerDividerGridMakerComponent implements OnInit, OnDestroy {
       this.applyViewVisibility(opts.viewMode);
 
       this.scene.add(root);
+      this.syncBuildPlate();
       this.resetView();
     } finally {
       parts?.dispose();
     }
+  }
+
+  private syncBuildPlate(): void {
+    const activeGroup = this.flatGroup?.visible ? this.flatGroup : this.assembledGroup;
+    const m = this.metrics();
+    const fallback = m
+      ? { widthMm: m.usableWidthMm, depthMm: m.usableDepthMm, heightMm: this.options().dividerHeightMm }
+      : null;
+    this.buildPlateFit.set(
+      syncBuildPlateOverlay(
+        this.buildPlateOverlay,
+        this.buildPlateProfile.profile(),
+        activeGroup,
+        this.gridHelper,
+        fallback
+      )
+    );
   }
 
   private disposeRootGroup(): void {
@@ -470,9 +508,12 @@ export class DrawerDividerGridMakerComponent implements OnInit, OnDestroy {
       scene.add(ambient, key, fill);
 
       this.scene = scene;
+      this.gridHelper = grid;
+      this.buildPlateOverlay = new BuildPlateOverlay(scene, { upAxis: 'z' });
       this.camera = camera;
       this.renderer = renderer;
       this.controls = controls;
+      this.syncBuildPlate();
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {

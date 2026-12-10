@@ -7,6 +7,8 @@ import {
   OnDestroy,
   ViewChild,
   computed,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,6 +16,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Badge } from '../../../components/badge/badge';
 import { Card } from '../../../components/card/card';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import {
   buildNameplateAssembly,
   generateDualColor3mf,
@@ -39,7 +45,7 @@ import {
   selector: 'app-desk-wedge-nameplate',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Badge, Card, TranslatePipe],
+  imports: [FormsModule, Badge, Card, TranslatePipe, BuildPlateToolbarComponent],
   template: `
     <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1280px; padding: 0 16px;">
       <!-- Header & Privacy Indicator -->
@@ -396,6 +402,8 @@ import {
                 }
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <!-- Metrics Info Banner -->
               <div class="g--margin-top-3" style="background: var(--color-bg-subtle); border-radius: 6px; padding: 12px; font-size: 0.85rem;">
                 <div class="l-columns l-columns--4" style="gap: 12px; text-align: center;">
@@ -544,8 +552,18 @@ export class DeskWedgeNameplateComponent implements AfterViewInit, OnDestroy {
   private camera: THREE.PerspectiveCamera | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private controls: OrbitControls | null = null;
+  private gridHelper: THREE.GridHelper | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private currentMeshGroup: THREE.Group | null = null;
   private animFrameId: number | null = null;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   ngAfterViewInit(): void {
     this.initThree();
@@ -556,6 +574,8 @@ export class DeskWedgeNameplateComponent implements AfterViewInit, OnDestroy {
     if (this.animFrameId !== null) {
       cancelAnimationFrame(this.animFrameId);
     }
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
     if (this.controls) {
       this.controls.dispose();
     }
@@ -717,6 +737,8 @@ export class DeskWedgeNameplateComponent implements AfterViewInit, OnDestroy {
       const grid = new THREE.GridHelper(250, 25, 0x475569, 0x334155);
       grid.position.y = -DEFAULT_NAMEPLATE_CONFIG.wedgeHeightMm / 2;
       this.scene.add(grid);
+      this.gridHelper = grid;
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'y' });
 
       const animate = () => {
         this.animFrameId = requestAnimationFrame(animate);
@@ -743,6 +765,19 @@ export class DeskWedgeNameplateComponent implements AfterViewInit, OnDestroy {
     const { combinedGroup } = this.modelAssembly();
     this.currentMeshGroup = combinedGroup.clone(true);
     this.scene.add(this.currentMeshGroup);
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.currentMeshGroup,
+      this.gridHelper
+    );
+    if (fit) {
+      this.buildPlateFit.set(fit);
+    }
   }
 
   private updateMaterialColors(): void {

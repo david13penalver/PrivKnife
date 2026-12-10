@@ -5,6 +5,8 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -12,6 +14,10 @@ import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
 
 import { Card } from '../../../components';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 
 import {
   KeycapExportFormat,
@@ -39,7 +45,7 @@ import {
 @Component({
   selector: 'app-keycap-switch-tester-maker',
   standalone: true,
-  imports: [CommonModule, FormsModule, Card, TranslatePipe],
+  imports: [CommonModule, FormsModule, Card, TranslatePipe, BuildPlateToolbarComponent],
   template: `
     <div class="l-page">
       <!-- Header -->
@@ -373,6 +379,8 @@ import {
                 <canvas #previewCanvas class="three-canvas"></canvas>
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <div class="preview-controls-row">
                 <button
                   type="button"
@@ -489,8 +497,17 @@ export class KeycapSwitchTesterMakerComponent implements OnInit, OnDestroy {
   private camera?: THREE.PerspectiveCamera;
   private renderer?: THREE.WebGLRenderer;
   private objectGroup?: THREE.Group;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animationFrameId?: number;
   private resizeObserver?: ResizeObserver;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   // Interaction controls
   private isDragging = false;
@@ -523,6 +540,8 @@ export class KeycapSwitchTesterMakerComponent implements OnInit, OnDestroy {
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
     }
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
     }
@@ -739,6 +758,7 @@ export class KeycapSwitchTesterMakerComponent implements OnInit, OnDestroy {
       this.objectGroup = new THREE.Group();
       this.objectGroup.rotation.set(-0.55, 0.45, 0.25);
       this.scene.add(this.objectGroup);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'z' });
 
       this.setupCanvasInteractions(canvas);
 
@@ -895,6 +915,24 @@ export class KeycapSwitchTesterMakerComponent implements OnInit, OnDestroy {
     }
 
     this.fitCameraToObject();
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    if (!this.objectGroup) return;
+    const prevX = this.objectGroup.rotation.x;
+    const prevY = this.objectGroup.rotation.y;
+    const prevZ = this.objectGroup.rotation.z;
+    this.objectGroup.rotation.set(0, 0, 0);
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.objectGroup
+    );
+    this.objectGroup.rotation.set(prevX, prevY, prevZ);
+    if (fit) {
+      this.buildPlateFit.set(fit);
+    }
   }
 
   private fitCameraToObject(): void {

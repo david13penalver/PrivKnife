@@ -1,0 +1,98 @@
+<div class="c-build-plate-bar" role="region" [attr.aria-label]="'common.buildPlate.label' | translate">
+  <label class="c-build-plate-bar__field">
+    <span class="c-build-plate-bar__caption">{{ 'common.buildPlate.label' | translate }}</span>
+    <select
+      class="c-input__control c-build-plate-bar__select"
+      [ngModel]="profile().presetId"
+      (ngModelChange)="onPresetChange($event)"
+      [attr.aria-label]="'common.buildPlate.presetAria' | translate"
+    >
+      <option value="none">{{ 'common.buildPlate.none' | translate }}</option>
+      @for (preset of presets; track preset.id) {
+        <option [value]="preset.id">
+          {{ ('common.buildPlate.preset_' + preset.id) | translate }} ({{ preset.widthMm }}×{{ preset.depthMm }})
+        </option>
+      }
+      <option value="custom">{{ 'common.buildPlate.custom' | translate }}</option>
+    </select>
+  </label>
+
+  @if (profile().presetId === 'custom') {
+    <div class="c-build-plate-bar__custom">
+      <label class="c-build-plate-bar__dim">
+        <span>X</span>
+        <input
+          type="number"
+          class="c-input__control c-build-plate-bar__input"
+          min="100"
+          max="500"
+          step="10"
+          [ngModel]="profile().widthMm"
+          (ngModelChange)="onCustomAxisChange('widthMm', $event)"
+          aria-label="Custom bed width X mm"
+        />
+      </label>
+      <label class="c-build-plate-bar__dim">
+        <span>Y</span>
+        <input
+          type="number"
+          class="c-input__control c-build-plate-bar__input"
+          min="100"
+          max="500"
+          step="10"
+          [ngModel]="profile().depthMm"
+          (ngModelChange)="onCustomAxisChange('depthMm', $event)"
+          aria-label="Custom bed depth Y mm"
+        />
+      </label>
+      <label class="c-build-plate-bar__dim">
+        <span>Z</span>
+        <input
+          type="number"
+          class="c-input__control c-build-plate-bar__input"
+          min="100"
+          max="500"
+          step="10"
+          [ngModel]="profile().heightMm"
+          (ngModelChange)="onCustomAxisChange('heightMm', $event)"
+          aria-label="Custom bed height Z mm"
+        />
+      </label>
+    </div>
+  }
+
+  @if (profile().presetId !== 'none') {
+    <label class="c-build-plate-bar__toggle">
+      <input
+        type="checkbox"
+        [ngModel]="profile().showVolumeCage"
+        (ngModelChange)="onVolumeCageChange($event)"
+      />
+      <span>{{ 'common.buildPlate.volumeCage' | translate }}</span>
+    </label>
+
+    @if (fit(); as fitState) {
+      @if (fitState.active) {
+        <span
+          class="c-build-plate-bar__pill"
+          [class.c-build-plate-bar__pill--fit]="fitState.fits"
+          [class.c-build-plate-bar__pill--rotated]="fitState.fits && fitState.fitsRotated90"
+          [class.c-build-plate-bar__pill--overflow]="!fitState.fits"
+          aria-live="polite"
+        >
+          {{ statusMessage() }}
+        </span>
+
+        @if (!fitState.fits && !hideSplitterLink()) {
+          <a
+            class="c-build-plate-bar__split-link"
+            href="/tools/stl-bed-splitter"
+            (click)="openBedSplitter($event)"
+          >
+            {{ 'common.buildPlate.openSplitter' | translate }}
+          </a>
+        }
+      }
+    }
+  }
+</div>

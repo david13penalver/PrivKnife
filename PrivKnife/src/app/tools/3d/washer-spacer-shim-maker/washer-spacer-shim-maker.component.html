@@ -300,6 +300,7 @@
         </div>
 
         <div #viewportContainer class="c-hardware-part__viewport-stage"></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-hardware-part__alert" role="alert">

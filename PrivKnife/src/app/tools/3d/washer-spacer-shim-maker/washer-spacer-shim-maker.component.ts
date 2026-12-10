@@ -5,12 +5,18 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Badge, Card, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import {
   buildHardwareFileBase,
   calculateHardwareMetrics,
@@ -35,7 +41,7 @@ import {
 @Component({
   selector: 'app-washer-spacer-shim-maker',
   standalone: true,
-  imports: [Badge, Card, ProgressBar, TranslatePipe],
+  imports: [Badge, BuildPlateToolbarComponent, Card, ProgressBar, TranslatePipe],
   templateUrl: './washer-spacer-shim-maker.component.html',
   styleUrl: './washer-spacer-shim-maker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,9 +68,19 @@ export class WasherSpacerShimMakerComponent implements OnInit, OnDestroy {
   private renderer: THREE.WebGLRenderer | null = null;
   private controls: OrbitControls | null = null;
   private previewGroup: THREE.Group | null = null;
+  private gridHelper: THREE.GridHelper | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
+  private readonly buildPlateProfile = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
   private animationFrameId: number | null = null;
   private activeWorker: Worker | null = null;
   private resizeObserver: ResizeObserver | null = null;
+
+  constructor() {
+    effect(() => {
+      this.syncBuildPlate();
+    });
+  }
 
   ngOnInit(): void {
     this.initThree();
@@ -80,6 +96,10 @@ export class WasherSpacerShimMakerComponent implements OnInit, OnDestroy {
     this.terminateActiveWorker();
     this.revokeAllObjectUrls();
     this.disposePreviewGroup();
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
+    this.gridHelper?.dispose();
+    this.gridHelper = null;
 
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
@@ -378,10 +398,22 @@ export class WasherSpacerShimMakerComponent implements OnInit, OnDestroy {
 
       this.previewGroup = group;
       this.scene.add(group);
+      this.syncBuildPlate();
       this.resetCamera();
     } finally {
       plate?.dispose();
     }
+  }
+
+  private syncBuildPlate(): void {
+    this.buildPlateFit.set(
+      syncBuildPlateOverlay(
+        this.buildPlateOverlay,
+        this.buildPlateProfile.profile(),
+        this.previewGroup,
+        this.gridHelper
+      )
+    );
   }
 
   private disposePreviewGroup(): void {
@@ -443,9 +475,12 @@ export class WasherSpacerShimMakerComponent implements OnInit, OnDestroy {
       scene.add(ambient, keyLight, fillLight);
 
       this.scene = scene;
+      this.gridHelper = grid;
+      this.buildPlateOverlay = new BuildPlateOverlay(scene, { upAxis: 'z' });
       this.camera = camera;
       this.renderer = renderer;
       this.controls = controls;
+      this.syncBuildPlate();
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {

@@ -5,6 +5,8 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -12,6 +14,10 @@ import { FormsModule } from '@angular/forms';
 import * as THREE from 'three';
 
 import { Card } from '../../../components';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 
 import {
   AestheticStyle,
@@ -40,6 +46,7 @@ import {
     FormsModule,
     Card,
     TranslatePipe,
+    BuildPlateToolbarComponent,
   ],
   template: `
     <div class="l-page">
@@ -355,6 +362,8 @@ import {
                 </div>
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <!-- Estimated Metrics Grid -->
               <div class="metrics-grid g--margin-top-4">
                 <div class="metric-card">
@@ -493,7 +502,16 @@ export class GeometricPlantPotComponent implements OnInit, OnDestroy {
   private camera: THREE.PerspectiveCamera | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private planterMeshGroup: THREE.Group | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animationFrameId: number | null = null;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   // Viewport navigation
   private isDragging = false;
@@ -529,6 +547,9 @@ export class GeometricPlantPotComponent implements OnInit, OnDestroy {
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
     }
+
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
 
     if (this.planterMeshGroup) {
       this.planterMeshGroup.traverse((obj) => {
@@ -762,6 +783,7 @@ export class GeometricPlantPotComponent implements OnInit, OnDestroy {
 
       this.planterMeshGroup = new THREE.Group();
       this.scene.add(this.planterMeshGroup);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'y' });
 
       const animate = () => {
         this.animationFrameId = requestAnimationFrame(animate);
@@ -888,6 +910,24 @@ export class GeometricPlantPotComponent implements OnInit, OnDestroy {
       this.planterMeshGroup.add(saucerMesh);
     } else {
       saucerGeometry.dispose();
+    }
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    if (!this.planterMeshGroup) return;
+    const prevX = this.planterMeshGroup.rotation.x;
+    const prevY = this.planterMeshGroup.rotation.y;
+    const prevZ = this.planterMeshGroup.rotation.z;
+    this.planterMeshGroup.rotation.set(0, 0, 0);
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.planterMeshGroup
+    );
+    this.planterMeshGroup.rotation.set(prevX, prevY, prevZ);
+    if (fit) {
+      this.buildPlateFit.set(fit);
     }
   }
 

@@ -6,6 +6,8 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
+  inject,
   signal,
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
@@ -17,6 +19,10 @@ import {
   Dropzone,
   ProgressBar,
 } from '../../../components';
+import { BuildPlateOverlay, syncBuildPlateOverlay } from '../shared/build-plate-overlay';
+import { BuildPlateProfileService } from '../shared/build-plate-profile.service';
+import { BuildPlateToolbarComponent } from '../shared/build-plate-toolbar.component';
+import type { BuildPlateFitResult } from '../shared/build-plate-types';
 import {
   LithophaneGeometryType,
   LithophaneMakerOptions,
@@ -49,6 +55,7 @@ import {
     Dropzone,
     ProgressBar,
     TranslatePipe,
+    BuildPlateToolbarComponent,
   ],
   template: `
     <div class="l-page">
@@ -380,6 +387,8 @@ import {
                 </div>
               </div>
 
+              <app-build-plate-toolbar [fit]="buildPlateFit()" />
+
               <!-- Telemetry & Metrics -->
               @if (currentMetrics(); as metrics) {
                 <div class="metrics-grid g--margin-top-4">
@@ -497,7 +506,16 @@ export class LithophaneMakerComponent implements OnInit, OnDestroy {
   private backlightLight: THREE.PointLight | null = null;
   private frontLight: THREE.DirectionalLight | null = null;
   private ambientLight: THREE.AmbientLight | null = null;
+  private buildPlateOverlay: BuildPlateOverlay | null = null;
   private animationFrameId: number | null = null;
+
+  private readonly buildPlateService = inject(BuildPlateProfileService);
+  readonly buildPlateFit = signal<BuildPlateFitResult | null>(null);
+
+  private readonly buildPlateSyncEffect = effect(() => {
+    this.buildPlateService.profile();
+    this.syncBuildPlate();
+  });
 
   // Mouse rotation orbit state
   private isDragging = false;
@@ -529,6 +547,9 @@ export class LithophaneMakerComponent implements OnInit, OnDestroy {
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
     }
+
+    this.buildPlateOverlay?.dispose();
+    this.buildPlateOverlay = null;
 
     // Clean up Three.js resources
     if (this.currentMesh) {
@@ -855,6 +876,7 @@ export class LithophaneMakerComponent implements OnInit, OnDestroy {
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x111827);
+      this.buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'y' });
 
       this.camera = new THREE.PerspectiveCamera(45, width / height, 1, 1000);
       this.camera.position.set(0, 0, 180);
@@ -941,6 +963,24 @@ export class LithophaneMakerComponent implements OnInit, OnDestroy {
     if (this.camera) {
       const maxDim = Math.max(options.widthMm, options.heightMm);
       this.camera.position.z = maxDim * 1.8;
+    }
+    this.syncBuildPlate();
+  }
+
+  private syncBuildPlate(): void {
+    if (!this.currentMesh) return;
+    const prevX = this.currentMesh.rotation.x;
+    const prevY = this.currentMesh.rotation.y;
+    const prevZ = this.currentMesh.rotation.z;
+    this.currentMesh.rotation.set(0, 0, 0);
+    const fit = syncBuildPlateOverlay(
+      this.buildPlateOverlay,
+      this.buildPlateService.profile(),
+      this.currentMesh
+    );
+    this.currentMesh.rotation.set(prevX, prevY, prevZ);
+    if (fit) {
+      this.buildPlateFit.set(fit);
     }
   }
 

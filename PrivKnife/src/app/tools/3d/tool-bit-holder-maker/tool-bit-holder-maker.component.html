@@ -241,6 +241,7 @@
         </div>
 
         <div #viewportContainer class="c-tool-rack__viewport-stage"></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-tool-rack__alert" role="alert">

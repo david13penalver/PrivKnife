@@ -1,5 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { evaluateBuildPlateFit } from './build-plate-fit';
+import { BuildPlateOverlay } from './build-plate-overlay';
+import type {
+  BuildPlateFitResult,
+  BuildPlateProfile,
+  ModelDimensionsMm,
+} from './build-plate-types';
 import type { PreviewPart } from './workshop-protocol';
 
 export class MeshViewport {
@@ -10,8 +17,11 @@ export class MeshViewport {
   private readonly controls: OrbitControls;
   private readonly resize: ResizeObserver;
   private readonly bounds = new THREE.Box3();
+  private readonly buildPlateOverlay = new BuildPlateOverlay(this.scene, { upAxis: 'z' });
   private grid?: THREE.GridHelper;
   private wireframe = false;
+  private currentProfile: BuildPlateProfile | null = null;
+  private currentDims: ModelDimensionsMm | null = null;
 
   constructor(host: HTMLElement, label: string) {
     const canvas = document.createElement('canvas');
@@ -63,7 +73,27 @@ export class MeshViewport {
     this.bounds.getCenter(this.grid.position);
     this.grid.position.z = -0.05;
     this.scene.add(this.grid);
+    if (this.currentProfile) {
+      this.setBuildPlate(this.currentProfile, this.currentDims);
+    }
     this.resetView();
+  }
+
+  setBuildPlate(
+    profile: BuildPlateProfile,
+    fallbackDims?: ModelDimensionsMm | null
+  ): BuildPlateFitResult {
+    this.currentProfile = profile;
+    if (fallbackDims !== undefined) this.currentDims = fallbackDims;
+    const target = !this.bounds.isEmpty() ? this.bounds : this.currentDims;
+    const fit = target
+      ? this.buildPlateOverlay.update(profile, target)
+      : evaluateBuildPlateFit({ widthMm: 0, depthMm: 0, heightMm: 0 }, profile);
+    if (this.grid) {
+      this.grid.visible = !fit.active;
+    }
+    this.render();
+    return fit;
   }
 
   resetView(): void {
@@ -99,6 +129,7 @@ export class MeshViewport {
     this.resize.disconnect();
     this.controls.removeEventListener('change', this.render);
     this.controls.dispose();
+    this.buildPlateOverlay.dispose();
     this.clearParts();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

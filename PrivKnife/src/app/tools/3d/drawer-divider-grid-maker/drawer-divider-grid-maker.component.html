@@ -290,6 +290,7 @@
           role="region"
           aria-label="Interactive 3D Drawer Divider Preview"
         ></div>
+        <app-build-plate-toolbar [fit]="buildPlateFit()" />
 
         @if (validationError()) {
           <div class="c-drawer-grid__alert" role="alert">
