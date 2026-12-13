@@ -426,4 +426,9 @@ export const enToolCatalog = {
     description:
       'Turn a comma-separated list of herbs, plants, or cables into a flat, dual-color .3MF / .STL batch plate of soil stakes, pot-rim clips, or zip-tie wire ID tags.',
   },
+  overDoorHookMaker: {
+    name: 'Parametric Over-the-Door Towel, Coat & Cabinet Hook Hanger Maker',
+    description:
+      'Print support-free side-extruded over-the-door towel & coat hooks, double-sided shower glass hangers, flat-pack multi-hook racks, and kitchen cabinet towel bars as .STL and .3MF.',
+  },
 };

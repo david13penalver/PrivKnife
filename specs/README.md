@@ -299,7 +299,7 @@ gantt
 
 ---
 
-### 🧊 Batch 4 — 3D Printing Expansion & Shared Build-Plate Overlay (Specs 157–166)
+### 🧊 Batch 4 — 3D Printing Expansion & Shared Build-Plate Overlay (Specs 157–167)
 
 | # | Spec Folder | Track / Category | Deliverable | Client-Side Tech Stack | Status |
 |---|---|---|---|---|:---:|
@@ -313,6 +313,7 @@ gantt
 | **164** | [164 - Parametric Miniature Base, Display Riser & Collector Stand Maker](164%20-%20Parametric%20Miniature%20Base%2C%20Display%20Riser%20%26%20Collector%20Stand%20Maker/spec.md) · [plan.md](164%20-%20Parametric%20Miniature%20Base%2C%20Display%20Riser%20%26%20Collector%20Stand%20Maker/plan.md) · [tasks.md](164%20-%20Parametric%20Miniature%20Base%2C%20Display%20Riser%20%26%20Collector%20Stand%20Maker/tasks.md) | Track C · 3D Hobby & Showcase | Batch magnetized wargaming bases (`1–20`), collector slab/phone easels, vaulted risers & controller stands (`.stl`/`.3mf`) | Shared `MeshWorkshop`, `revolve()`/`extrude()`, `three-bvh-csg`, Web Workers | [x] |
 | **165** | [165 - Parametric Garden Plant Stake, Herb Label & Cable Tag Maker](165%20-%20Parametric%20Garden%20Plant%20Stake%2C%20Herb%20Label%20%26%20Cable%20Tag%20Maker/spec.md) · [plan.md](165%20-%20Parametric%20Garden%20Plant%20Stake%2C%20Herb%20Label%20%26%20Cable%20Tag%20Maker/plan.md) · [tasks.md](165%20-%20Parametric%20Garden%20Plant%20Stake%2C%20Herb%20Label%20%26%20Cable%20Tag%20Maker/tasks.md) | Track C · 3D Home & Labeling | Batch (`1–12`) dual-color garden T-stakes, seedling spikes, pot-rim clips & zip-tie cable ID tags (`.stl`/`.3mf`) | Shared `MeshWorkshop`, batch CSV parser, nested packer, `strokeLabel`, Web Workers | [x] |
 | **166** | [166 - Shared 3D Viewport Build-Plate Fit Overlay](166%20-%20Shared%203D%20Viewport%20Build-Plate%20Fit%20Overlay/spec.md) · [plan.md](166%20-%20Shared%203D%20Viewport%20Build-Plate%20Fit%20Overlay/plan.md) · [tasks.md](166%20-%20Shared%203D%20Viewport%20Build-Plate%20Fit%20Overlay/tasks.md) | Track D · Shared 3D Platform | Printer bed boundary overlay (`180`–`350mm` + custom), 90°-aware fit pill & local profile across all 36 3D tools | Lazy `BuildPlateOverlay` (`Three.js` Z-up/Y-up), Signal profile service, BEM toolbar | [x] |
+| **167** | [167 - Parametric Over-the-Door Towel, Coat & Cabinet Hook Hanger Maker](167%20-%20Parametric%20Over-the-Door%20Towel%2C%20Coat%20%26%20Cabinet%20Hook%20Hanger%20Maker/spec.md) · [plan.md](167%20-%20Parametric%20Over-the-Door%20Towel%2C%20Coat%20%26%20Cabinet%20Hook%20Hanger%20Maker/plan.md) · [tasks.md](167%20-%20Parametric%20Over-the-Door%20Towel%2C%20Coat%20%26%20Cabinet%20Hook%20Hanger%20Maker/tasks.md) | Track B · 3D Home Hardware | Side-printed support-free over-door towel/coat hooks, double shower glass hangers, flat-pack multi-hook dovetail racks & cabinet towel bars (`.stl`/`.3mf`) | Shared `MeshWorkshop` + `BuildPlateOverlay`, `THREE.Shape`, `three-bvh-csg`, `strokeLabel`, Web Workers | [x] |
 
 ---
 

@@ -20,6 +20,7 @@ import { filamentSwatchMakerTool } from './3d/filament-swatch-maker';
 import { tabletopCardDiceMakerTool } from './3d/tabletop-card-dice-maker';
 import { displayStandMiniBaseMakerTool } from './3d/display-stand-mini-base-maker';
 import { plantStakeLabelMakerTool } from './3d/plant-stake-label-maker';
+import { overDoorHookMakerTool } from './3d/over-door-hook-maker';
 import { brailleAdaSignGeneratorTool } from './3d/braille-ada-sign-generator';
 import { cappuccinoStencilMakerTool } from './3d/cappuccino-stencil-maker';
 import { hswInsertAdapterTool } from './3d/hsw-insert-adapter';
@@ -199,6 +200,7 @@ export const TOOL_REGISTRY: ToolDefinition[] = [
   tabletopCardDiceMakerTool,
   displayStandMiniBaseMakerTool,
   plantStakeLabelMakerTool,
+  overDoorHookMakerTool,
 ];
 
 export function getToolById(id: string): ToolDefinition | undefined {
@@ -364,6 +366,7 @@ export const TOOL_I18N_MAP: Record<string, string> = {
   'tabletop-card-dice-maker': 'tabletopCardDiceMaker',
   'display-stand-mini-base-maker': 'displayStandMiniBaseMaker',
   'plant-stake-label-maker': 'plantStakeLabelMaker',
+  'over-door-hook-maker': 'overDoorHookMaker',
 };
 
 export function getToolI18nKey(id: string): string | undefined {

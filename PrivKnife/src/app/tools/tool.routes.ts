@@ -2414,4 +2414,14 @@ export const toolRoutes: Routes = [
       'plantStakeLabelMaker',
     ),
   },
+  {
+    path: 'over-door-hook-maker',
+    loadComponent: withEnglishToolCatalog(
+      () =>
+        import('./3d/over-door-hook-maker/over-door-hook-maker.component').then(
+          (m) => m.OverDoorHookMakerComponent,
+        ),
+      'overDoorHookMaker',
+    ),
+  },
 ];

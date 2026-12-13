@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import puppeteer from 'puppeteer-core';
 
-export function assertManifest(manifest, expectedCount = 99) {
+export function assertManifest(manifest, expectedCount = 100) {
   if (manifest.length !== expectedCount) throw new Error(`Tool manifest has ${manifest.length} entries; expected ${expectedCount}`);
   const ids = new Set();
   const routes = new Set();

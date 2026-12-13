@@ -875,6 +875,20 @@ const CATALOG_TOOLS: CatalogTool[] = [
     icon: '🌱',
   },
   {
+    id: 'over-door-hook-maker',
+    i18nKey: 'overDoorHookMaker',
+    name: 'Parametric Over-the-Door Towel, Coat & Cabinet Hook Hanger Maker',
+    category: '3d',
+    categoryLabel: '3D Fabrication',
+    description:
+      'Print support-free side-extruded over-the-door towel & coat hooks, double-sided shower glass hangers, flat-pack multi-hook racks, and kitchen cabinet towel bars as .STL and .3MF.',
+    keywords: ['over door hook', 'towel hook', 'shower glass hook', 'cabinet towel bar', 'door hanger'],
+    status: 'ready',
+    route: '/tools/over-door-hook-maker',
+    techStack: 'Three.js • Side-Printed XY • Dovetail Kit • .3MF',
+    icon: '🪝',
+  },
+  {
     id: 'under-desk-clamp-generator',
     i18nKey: 'underDeskClampGenerator',
     name: 'Under-Desk Clamp & Cable Management Generator',

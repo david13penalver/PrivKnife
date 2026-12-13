@@ -73,4 +73,5 @@ export const enToolLoaders = {
   tabletopCardDiceMaker: () => import('./en-tools/tabletopCardDiceMaker'),
   displayStandMiniBaseMaker: () => import('./en-tools/displayStandMiniBaseMaker'),
   plantStakeLabelMaker: () => import('./en-tools/plantStakeLabelMaker'),
+  overDoorHookMaker: () => import('./en-tools/overDoorHookMaker'),
 };

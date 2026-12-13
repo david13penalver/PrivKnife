@@ -426,6 +426,12 @@
     "source": "PrivKnife/src/app/tools/documents/office-html-to-pdf"
   },
   {
+    "id": "over-door-hook-maker",
+    "route": "/tools/over-door-hook-maker",
+    "category": "3d",
+    "source": "PrivKnife/src/app/tools/3d/over-door-hook-maker"
+  },
+  {
     "id": "pdf-repair-metadata",
     "route": "/tools/pdf-repair-metadata",
     "category": "documents",
