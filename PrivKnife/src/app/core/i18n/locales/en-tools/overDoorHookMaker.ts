@@ -53,7 +53,8 @@ export default {
   modeHelp: 'Choose the hanger architecture: a single over-door hook, a double-sided hook for frameless shower glass or room doors, a modular dovetail rack kit, or a low-clearance kitchen cabinet towel bar.',
   materialHelp: 'Sets material strength assumptions for the estimated safe load advisory: PETG offers the best flex toughness for towels, PLA is stiffer, and ASA handles warm bathroom steam.',
   doorThicknessMmHelp: 'Measured thickness of the door slab, shower glass panel, cabinet door, or railing the top saddle slips over (4–120 mm).',
-  doorClearanceMmHelp: 'Extra slip-fit margin added on top of your measured door thickness so the hanger slides on easily without binding or scraping paint (0.4–0.8 mm is typical).',
+  doorClearanceMmHelp:
+    'Extra slip-fit margin added to the U-slot width above the measured door thickness.\nTypical values:\n• 0.3–0.5 mm: Snug fit on smooth glass shower doors or calibrated printers\n• 0.5–0.8 mm: Smooth slip-on fit for standard painted wood doors\n• 1.0–1.5 mm: Loose fit for uneven doors or thicker coats of paint',
   topStrapThicknessMmHelp: 'Thickness of the flat bridge resting on top of the door. Keep around 1.5–2.2 mm if your door has a tight top frame gap so it still latches cleanly.',
   padRecessDepthMmHelp: 'Shallow pocket carved along the inner door-contact faces so adhesive felt or EVA foam strips sit flush and protect paint or tempered glass (0 mm disables pockets).',
   antiRattleTaperHelp: 'Tilts the rear retention leg subtly inward (1.5°) so the hanger hugs the back of the door and does not rattle when the door opens or closes.',

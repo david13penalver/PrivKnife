@@ -2288,7 +2288,8 @@ export const es: TranslationSchema = {
       modeHelp: 'Elige el diseño del colgador: gancho simple de puerta, gancho doble para mampara de ducha o puertas, kit perchero modular con cola de milano o barra baja para paños de armario.',
       materialHelp: 'Ajusta el cálculo de carga segura estimada según el filamento: PETG ofrece la mejor tenacidad, PLA es más rígido y ASA resiste mejor el vapor del baño.',
       doorThicknessMmHelp: 'Grosor real medido de la puerta, cristal de mampara, puerta de armario o barandilla donde encaja el puente superior (4–120 mm).',
-      doorClearanceMmHelp: 'Holgura adicional sobre el grosor de la puerta para que el colgador entre deslizándose con suavidad sin forzar ni rayar la pintura (0,4–0,8 mm habitual).',
+      doorClearanceMmHelp:
+        'Margen adicional en la abertura interior del puente en U sobre el grosor medido de la puerta.\nValores habituales:\n• 0,3–0,5 mm: Ajuste firme para mamparas de cristal liso o impresoras bien calibradas\n• 0,5–0,8 mm: Deslizamiento suave para puertas estándar de madera pintada\n• 1,0–1,5 mm: Ajuste holgado para puertas irregulares o capas gruesas de pintura',
       topStrapThicknessMmHelp: 'Grosor del puente plano que apoya arriba de la puerta. Mantenlo entre 1,5 y 2,2 mm en puertas con poco hueco superior para que cierren sin rozar el marco.',
       padRecessDepthMmHelp: 'Rebaje interior para pegar tiras finas de fieltro o goma EVA al ras y proteger pintura o vidrio templado (0 mm desactiva el rebaje).',
       antiRattleTaperHelp: 'Inclina suavemente la pata trasera hacia dentro (1,5°) para abrazar la puerta y evitar vibraciones o golpes al abrir y cerrar.',

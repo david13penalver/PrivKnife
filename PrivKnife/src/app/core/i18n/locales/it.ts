@@ -2288,7 +2288,8 @@ export const it: TranslationSchema = {
       modeHelp: 'Scegli il formato: gancio singolo sopraporta, gancio doppio per box doccia o porte, kit rastrelliera modulare a coda di rondine o barra portastrofinacci per ante.',
       materialHelp: 'Regola la stima del carico sicuro in base al filamento: PETG offre la migliore tenacità, PLA è più rigido e ASA resiste al vapore del bagno.',
       doorThicknessMmHelp: 'Spessore misurato della porta, vetro doccia, anta della cucina o ringhiera su cui scorre il ponte superiore (4–120 mm).',
-      doorClearanceMmHelp: 'Gioco extra aggiunto allo spessore della porta per infilare il gancio agevolmente senza graffiare la vernice (0,4–0,8 mm consigliato).',
+      doorClearanceMmHelp:
+        'Margine extra aggiunto alla larghezza interna del ponte a U rispetto allo spessore misurato.\nValori tipici:\n• 0,3–0,5 mm: Aderente su box doccia in vetro liscio o stampanti ben calibrate\n• 0,5–0,8 mm: Inserimento fluido per porte standard in legno verniciato\n• 1,0–1,5 mm: Gioco ampio per porte irregolari o strati spessi di vernice',
       topStrapThicknessMmHelp: 'Spessore del ponte superiore sopra la porta. Resta tra 1,5 e 2,2 mm sulle porte con poco spazio dal telaio per chiuderle senza attrito.',
       padRecessDepthMmHelp: 'Sede incassata sulle facce interne per applicare feltrini protettivi a filo e proteggere legno o vetro temperato (0 mm disattiva).',
       antiRattleTaperHelp: 'Inclina leggermente il braccio posteriore verso l’interno (1,5°) per aderire alla porta ed evitare vibrazioni.',

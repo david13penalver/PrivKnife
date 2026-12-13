@@ -2288,7 +2288,8 @@ export const de: TranslationSchema = {
       modeHelp: 'Wähle die Bauform: einzelner Türhaken, doppelseitiger Haken für Duschglas oder Zimmertüren, modulare Schwalbenschwanz-Hakenleiste oder Schranktür-Handtuchstange.',
       materialHelp: 'Steuert die Traglast-Berechnung je Material: PETG bietet höchste Zähigkeit für schwere Handtücher, PLA ist steifer und ASA bleibt bei Bad-Dampf formstabil.',
       doorThicknessMmHelp: 'Gemessene Stärke der Tür, Duschglas-Scheibe, Schranktür oder des Geländers, auf dem der obere Bügel sitzt (4–120 mm).',
-      doorClearanceMmHelp: 'Zusätzliches Spiel auf die Türstärke, damit sich der Haken leicht aufstecken lässt ohne Lack zu zerkratzen (typisch 0,4–0,8 mm).',
+      doorClearanceMmHelp:
+        'Zusätzlicher Spielraum in der Innenweite des U-Bügels über die gemessene Türstärke hinaus.\nRichtwerte:\n• 0,3–0,5 mm: Strammer Sitz für glatte Duschglastüren oder präzise kalibrierte Drucker\n• 0,5–0,8 mm: Leichtes Aufstecken auf normale lackierte Holztüren\n• 1,0–1,5 mm: Lockerer Sitz für unebene Türen oder dicke Lackschichten',
       topStrapThicknessMmHelp: 'Stärke des oberen Stegs über dem Türblatt. Bei knappen Zimmertür-Falzen 1,5–2,2 mm wählen, damit die Tür weiterhin sauber schließt.',
       padRecessDepthMmHelp: 'Flache Aussparung an den Innenseiten zum bündigen Einkleben von Filz- oder Moosgummi-Pads gegen Kratzer (0 mm deaktiviert die Tasche).',
       antiRattleTaperHelp: 'Neigt den hinteren Schenkel leicht um 1,5° nach innen, damit der Haken stramm sitzt und beim Öffnen der Tür nicht klappert.',

@@ -2288,7 +2288,8 @@ export const fr: TranslationSchema = {
       modeHelp: 'Choisissez le type de support : crochet simple, crochet double face pour paroi de douche ou porte, kit patère modulaire à queue d’aronde ou barre à torchon pour placard.',
       materialHelp: 'Adapte l’estimation de charge sûre selon le filament : le PETG offre la meilleure ténacité, le PLA est plus rigide et l’ASA résiste à la vapeur.',
       doorThicknessMmHelp: 'Épaisseur mesurée de la porte, vitre de douche ou façade de placard sur laquelle le pont supérieur vient se poser (4–120 mm).',
-      doorClearanceMmHelp: 'Jeu supplémentaire ajouté à l’épaisseur de la porte pour glisser le crochet facilement sans forcer ni rayer la peinture (0,4–0,8 mm typique).',
+      doorClearanceMmHelp:
+        'Marge ajoutée à la largeur intérieure du pont en U au-delà de l’épaisseur mesurée.\nValeurs types :\n• 0,3–0,5 mm : Ajustement précis pour paroi de douche en verre ou imprimante bien calibrée\n• 0,5–0,8 mm : Glissement fluide pour portes standard en bois peint\n• 1,0–1,5 mm : Jeu large pour portes irrégulières ou peinture épaisse',
       topStrapThicknessMmHelp: 'Épaisseur du pont plat au-dessus de la porte. Restez vers 1,5–2,2 mm pour que les portes ajustées ferment sans frotter le cadre.',
       padRecessDepthMmHelp: 'Logement peu profond sur les faces intérieures pour coller des patins en feutre à fleur et protéger la peinture ou le verre (0 mm pour désactiver).',
       antiRattleTaperHelp: 'Incline légèrement la patte arrière vers l’intérieur (1,5°) afin de maintenir le crochet contre la porte sans claquement.',

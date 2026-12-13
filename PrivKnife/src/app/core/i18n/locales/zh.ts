@@ -2288,7 +2288,8 @@ export const zh: TranslationSchema = {
       modeHelp: '选择挂架结构：单个门背挂钩、无框玻璃/房门双面挂钩、燕尾榫组合多钩排架或橱柜门擦手巾横杆。',
       materialHelp: '按耗材调整安全承重评估：PETG 抗弯韧性最佳，PLA 更硬挺，ASA 更耐浴室湿热。',
       doorThicknessMmHelp: '实测门板、淋浴玻璃、橱柜门或护栏的厚度（4–120 mm）。',
-      doorClearanceMmHelp: '在实测门厚基础上额外预留的滑入配合余量，使挂钩顺滑套入门顶且不刮伤漆面（常见 0.4–0.8 mm）。',
+      doorClearanceMmHelp:
+        '在实测门厚基础上给 U 形槽内宽增加的滑动余量。\n常见参考值：\n• 0.3–0.5 mm：适合光滑淋浴玻璃门或调校精准的打印机（紧配防晃）\n• 0.5–0.8 mm：适合普通刷漆木门顺滑套入\n• 1.0–1.5 mm：适合表面不平或漆层较厚的门板（宽松余量）',
       topStrapThicknessMmHelp: '门顶横跨桥接的厚度。门缝较紧的室内门建议设为 1.5–2.2 mm 以免顶住门框关不上门。',
       padRecessDepthMmHelp: '在门槽内侧面预留的防刮毛毡/EVA胶垫凹槽深度，设为 0 mm 则不开槽。',
       antiRattleTaperHelp: '让背面挂腿向内微倾 1.5°，轻轻夹住门背防止开关门时晃动异响。',
