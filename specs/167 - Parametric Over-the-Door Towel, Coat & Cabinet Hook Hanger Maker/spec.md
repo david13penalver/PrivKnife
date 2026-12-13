@@ -23,12 +23,12 @@ TECHNICAL CONSTRAINTS & STACK:
 1. Pure Client-Side Architecture: Zero backend endpoints, zero telemetry. All door-saddle profiles, reinforced towel hooks, multi-hook dovetail rack kits, cabinet towel loops, and dual-color labels compile strictly inside a local Web Worker.
 2. Core Technologies: PrivKnife's shared `MeshWorkshop` + `MeshViewport` (with built-in Spec 166 Build-Plate Fit Overlay) + `makeWorkshopHandler` (`src/app/tools/3d/shared/`), `three` (`^0.186.1`), `three-bvh-csg` (`^0.0.18`), `extrude()` (`shared/mesh.ts`), `strokeLabel()` (`shared/stroke-label.ts`), and pure-TS binary `.STL` / multi-object `.3MF` serializers.
 3. Side-Printed Maximum Strength Guarantee: Single hooks, double-sided hooks, and flat-pack rack components print FLAT ON THEIR SIDE on the XY bed (`Z = hookWidthMm`) so continuous perimeter filament lines wrap uninterrupted around the top door saddle, vertical drop strap, and curved hook bend — eliminating Z-layer shear fractures and requiring ZERO supports!
-4. Door-Frame Clearance & Scratch Protection Engineering: Independently controls `doorThicknessMm` (`6–65mm`, from frameless glass shower panels and `18mm` kitchen cabinets to `45mm` interior doors and `55mm` exterior doors) AND `topStrapThicknessMm` (`1.2–6.0mm`) so tight-clearance doors still latch cleanly, plus optional recessed felt/EVA pad pockets (`padRecessDepthMm`) and subtle inward spring grip to prevent rattling or paint scuffing.
+4. Door-Frame Clearance & Scratch Protection Engineering: Independently controls `doorThicknessMm` (`4–120mm`, from frameless glass shower panels and `18mm` kitchen cabinets to `45mm` interior doors, `66mm+` security/patio doors, and `120mm` balcony rails) AND `topStrapThicknessMm` (`1.2–6.0mm`) so tight-clearance doors still latch cleanly, plus optional recessed felt/EVA pad pockets (`padRecessDepthMm`) and subtle inward spring grip to prevent rattling or paint scuffing.
 5. Export Deliverables: Single part, multi-copy batch plate (`1–6` hooks), or flat-pack multi-hook door rack kit exported as watertight binary `.STL` and multi-object `.3MF` (with optional dual-color embossed towel/name labels).
 
 KEY FEATURES & USER INTERACTION:
 - Four Everyday Door & Cabinet Hanger Modes:
-  1. **Single Over-the-Door Towel / Coat Hook (`single_hook`)**: Caliper-exact `doorThicknessMm` (`6–65mm`) + `doorClearanceMm`, independent `topStrapThicknessMm` (`1.2–6.0mm`), configurable front drop (`30–180mm`), rear anchor drop (`20–100mm`), hook reach (`20–65mm`), upward tip rise (`10–42mm`), optional secondary upper tier hook (washcloth/hand towel above bath towel), towel-friendly tip style (`rounded`, `bulb_knob`, `angled_lip`), reinforced inner gusset fillets, optional adhesive felt-pad recess, and batch tiling (`1–6` copies).
+  1. **Single Over-the-Door Towel / Coat Hook (`single_hook`)**: Caliper-exact `doorThicknessMm` (`4–120mm`) + `doorClearanceMm`, independent `topStrapThicknessMm` (`1.2–6.0mm`), configurable front drop (`30–180mm`), rear anchor drop (`20–100mm`), hook reach (`20–65mm`), upward tip rise (`10–42mm`), optional secondary upper tier hook (washcloth/hand towel above bath towel), towel-friendly tip style (`rounded`, `bulb_knob`, `angled_lip`), reinforced inner gusset fillets, optional adhesive felt-pad recess, and batch tiling (`1–6` copies).
   2. **Double-Sided Shower Glass & Door Hanger (`double_sided_hook`)**: Symmetrical or asymmetric hooks on BOTH sides of the door or frameless glass enclosure (`6–12mm` glass presets or `35–50mm` bathroom doors) — e.g. bath towel outside + squeegee/washcloth inside — printed flat in one uninterrupted piece with zero supports.
   3. **Modular Multi-Hook Towel & Coat Door Rack (`multi_hook_rack`)**: Flat-pack print-in-parts kit (`2` side-printed over-the-door saddle brackets + `1` rigid horizontal rail + `2–6` slide-on hooks with tolerance-calibrated dovetail sockets) laid out flat on the XY bed so every load-bearing curve has continuous perimeter strength, zero supports, and automatic build-plate fit check via Spec 166's Build-Plate Overlay!
   4. **Over-the-Cabinet Dish-Towel Loop / Bar (`cabinet_towel_bar`)**: Low-clearance (`1.5–2.2mm` top strap) hanger for `16–22mm` kitchen and vanity cabinet doors, transitioning into a rigid cantilevered horizontal towel bar (`70–180mm` wide, `22–48mm` standoff) with end retention lips so dish towels hang open to dry quickly.
@@ -47,7 +47,7 @@ Over-the-door towel and coat hangers are one of the highest-impact practical 3D 
 > "Print exact-fit over-the-door towel hooks, frameless shower glass hangers, kitchen cabinet towel bars, and modular multi-hook door racks flat on the bed with zero supports and continuous-perimeter strength."
 
 ### Core Value Drivers
-1. **Exact Door & Frame Gap Fit**: Decouples `doorThicknessMm` (`6–65mm`) from `topStrapThicknessMm` (`1.2–6.0mm`) so doors close cleanly without binding on the upper jamb.
+1. **Exact Door & Frame Gap Fit**: Decouples `doorThicknessMm` (`4–120mm`) from `topStrapThicknessMm` (`1.2–6.0mm`) so doors close cleanly without binding on the upper jamb.
 2. **Side-Printed Unbreakable Geometry**: Every curved hook and top saddle prints flat in the XY plane (`Z = hookWidthMm`), aligning perimeter walls directly along bending stress paths instead of fragile Z-layers.
 3. **Towel-Safe Ergonomics & Door Protection**: Wide rounded/bulb-knob tips prevent snagging woven terry-cloth loops or leaving sharp creases in coats, while optional felt/EVA pad recesses cushion painted wood or tempered glass.
 
@@ -82,7 +82,7 @@ Over-the-door towel and coat hangers are one of the highest-impact practical 3D 
 
 | Feature / Metric | PrivKnife (`over-door-hook-maker`) | Static Printables/Thingiverse Door Hooks | Retail Metal Over-Door Hooks |
 |---|---|---|---|
-| **Door Thickness Range (`6–65mm`)** | **Caliper-Exact (Glass Shower → Exterior Door)** | Hardcoded 35mm or 45mm | Fixed 45mm (rattles on thinner doors) |
+| **Door Thickness Range (`4–120mm`)** | **Caliper-Exact (Glass Shower → Security Door / Rail)** | Hardcoded 35mm or 45mm | Fixed 45mm (rattles on thinner doors) |
 | **Top Door-Frame Clearance Control** | **Independent `1.2–6.0mm` Top Bridge + Advisory** | Often 5mm+ (prevents door from latching) | Thin stamped steel only |
 | **Multi-Hook Rack & Cabinet Towel Bar** | **4 Modes + Support-Free Flat-Pack Dovetail Kit** | Single hook only | Fixed length & hook count |
 | **Scratch Protection & Dual-Color Labels** | **Built-In Felt-Pad Pocket + Embossed `.3MF` Label** | Manual CAD edit required | Foam stickers fall off |
@@ -165,7 +165,7 @@ export interface OverDoorHookOptions {
   mode: OverDoorHookMode;
   material: HangerMaterial;
   // Door & clearance geometry
-  doorThicknessMm: number;           // 6..65 (glass shower, cabinet, interior, exterior)
+  doorThicknessMm: number;           // 4..120 (glass shower, cabinet, interior, thick/security door)
   doorClearanceMm: number;           // 0.2..1.5
   topStrapThicknessMm: number;       // 1.2..6.0 (critical for door frame closing!)
   padRecessDepthMm: number;          // 0..2.0 (recess for adhesive felt/EVA pad)

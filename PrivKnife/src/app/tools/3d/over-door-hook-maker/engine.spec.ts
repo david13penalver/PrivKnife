@@ -147,4 +147,121 @@ describe('Over-the-Door Towel, Coat & Cabinet Hook Engine (Spec 167 — Seam 1A 
     expect(metrics.frameGapWarning).toBe(0);
     parts.forEach((p) => p.geometry.dispose());
   });
+
+  it('rejects out-of-range door thicknesses (<4mm or >120mm) and handles 66mm + full parametric sweep across all 4 modes', () => {
+    expect(validateOverDoorOptions({ ...BATH_TOWEL_HOOK_FIXTURE, doorThicknessMm: 3 }).valid).toBe(false);
+    expect(validateOverDoorOptions({ ...BATH_TOWEL_HOOK_FIXTURE, doorThicknessMm: 121 }).valid).toBe(false);
+
+    const doorThicknesses = [4, 6, 10, 19, 40, 65, 66, 80, 100, 120];
+    const sweepCases = [
+      ...doorThicknesses.map((doorThicknessMm) => ({
+        ...BATH_TOWEL_HOOK_FIXTURE,
+        doorThicknessMm,
+        strapLabel: '',
+      })),
+      ...doorThicknesses.map((doorThicknessMm) => ({
+        ...SHOWER_GLASS_DOUBLE_HOOK_FIXTURE,
+        doorThicknessMm,
+        copyCount: 1,
+      })),
+      ...doorThicknesses.map((doorThicknessMm) => ({
+        ...MULTI_HOOK_RACK_4_FIXTURE,
+        doorThicknessMm,
+        strapLabel: '',
+      })),
+      ...doorThicknesses.map((doorThicknessMm) => ({
+        ...CABINET_TOWEL_BAR_FIXTURE,
+        doorThicknessMm,
+      })),
+      // Extreme single_hook min bounds + secondaryUpperHook
+      {
+        ...BATH_TOWEL_HOOK_FIXTURE,
+        doorThicknessMm: 4,
+        doorClearanceMm: 0.2,
+        topStrapThicknessMm: 1.2,
+        frontDropMm: 30,
+        backDropMm: 20,
+        hookReachMm: 20,
+        hookTipRiseMm: 10,
+        bodyThicknessMm: 3.5,
+        hookWidthMm: 14,
+        secondaryUpperHook: true,
+        strapLabel: '',
+      },
+      // Extreme single_hook max bounds (120mm + pad recess + 6 copies + angled_lip)
+      {
+        ...BATH_TOWEL_HOOK_FIXTURE,
+        doorThicknessMm: 120,
+        doorClearanceMm: 1.5,
+        topStrapThicknessMm: 6.0,
+        padRecessDepthMm: 2.0,
+        frontDropMm: 180,
+        backDropMm: 100,
+        hookReachMm: 65,
+        hookTipRiseMm: 42,
+        bodyThicknessMm: 9.0,
+        hookWidthMm: 45,
+        tipStyle: 'angled_lip' as const,
+        secondaryUpperHook: true,
+        copyCount: 6,
+        strapLabel: 'BATHROOM TOWEL',
+      },
+      // Extreme double_sided_hook with thick walls, 66mm slab, short drop, and rounded tips
+      {
+        ...SHOWER_GLASS_DOUBLE_HOOK_FIXTURE,
+        doorThicknessMm: 66,
+        frontDropMm: 35,
+        backDropMm: 20,
+        hookReachMm: 20,
+        backHookReachMm: 16,
+        bodyThicknessMm: 9.0,
+        padRecessDepthMm: 2.0,
+        tipStyle: 'rounded' as const,
+        copyCount: 3,
+      },
+      // Tightest multi_hook_rack (140mm rail, 6 hooks, 66mm door) and widest (320mm rail, 120mm door)
+      {
+        ...MULTI_HOOK_RACK_4_FIXTURE,
+        doorThicknessMm: 66,
+        rackLengthMm: 140,
+        hookCount: 6,
+        dovetailClearanceMm: 0.4,
+      },
+      {
+        ...MULTI_HOOK_RACK_4_FIXTURE,
+        doorThicknessMm: 120,
+        rackLengthMm: 320,
+        hookCount: 2,
+        dovetailClearanceMm: 0.15,
+      },
+      // Extreme cabinet_towel_bar (min & max + label)
+      {
+        ...CABINET_TOWEL_BAR_FIXTURE,
+        doorThicknessMm: 4,
+        towelBarLengthMm: 80,
+        towelBarStandOffMm: 24,
+      },
+      {
+        ...CABINET_TOWEL_BAR_FIXTURE,
+        doorThicknessMm: 66,
+        towelBarLengthMm: 220,
+        towelBarStandOffMm: 55,
+        strapLabel: 'KITCHEN',
+      },
+    ];
+
+    for (const opts of sweepCases) {
+      expect(validateOverDoorOptions(opts).valid).toBe(true);
+      const parts = generateOverDoorHookParts(opts);
+      assertFiniteGrounded(parts);
+      assertNonOverlappingXY(parts);
+      for (const part of parts) {
+        expect(computeSignedVolumeMm3(part.geometry)).toBeGreaterThan(0);
+      }
+      const stl = exportToBinaryStl(parts);
+      const tris = new DataView(stl).getUint32(80, true);
+      expect(stl.byteLength).toBe(84 + tris * 50);
+      parts.forEach((p) => p.geometry.dispose());
+    }
+  });
 });

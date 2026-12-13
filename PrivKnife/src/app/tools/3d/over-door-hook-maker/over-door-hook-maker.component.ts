@@ -102,7 +102,7 @@ export class OverDoorHookMakerComponent {
     fields: [
       { key: 'mode', type: 'select', choices: [...SINGLE, ...DOUBLE, ...RACK, ...CABINET] },
       { key: 'material', type: 'select', choices: ['petg', 'pla', 'asa'] },
-      { key: 'doorThicknessMm', type: 'number', min: 6, max: 65, step: 0.5, unit: 'mm', slider: true },
+      { key: 'doorThicknessMm', type: 'number', min: 4, max: 120, step: 0.5, unit: 'mm', slider: true },
       { key: 'doorClearanceMm', type: 'number', min: 0.2, max: 1.5, step: 0.1, unit: 'mm', slider: true },
       { key: 'topStrapThicknessMm', type: 'number', min: 1.2, max: 6.0, step: 0.1, unit: 'mm', slider: true },
       { key: 'padRecessDepthMm', type: 'number', min: 0, max: 2.0, step: 0.2, unit: 'mm', modes: HOOKS },

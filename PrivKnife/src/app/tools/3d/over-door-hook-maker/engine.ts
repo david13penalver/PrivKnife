@@ -49,7 +49,7 @@ export function validateOverDoorOptions(
     return { valid: false, error: 'invalid' };
   }
   if (
-    !within(options.doorThicknessMm, 6, 65) ||
+    !within(options.doorThicknessMm, 4, 120) ||
     !within(options.doorClearanceMm, 0.2, 1.5) ||
     !within(options.topStrapThicknessMm, 1.2, 6.0) ||
     !within(options.padRecessDepthMm, 0, 2.0) ||
@@ -157,16 +157,17 @@ function buildJHookLoop(
   tipStyle: HookTipStyle,
   dir: 1 | -1
 ): Pt[] {
-  const R = Math.max(thick * 0.65, Math.min(reach * 0.42, 13));
+  const R = Math.max(thick * 0.62, Math.min(reach * 0.42, 13));
   const Ro = R + thick / 2;
   const Ri = R - thick / 2;
   const yCenter = -drop + R;
   const c1x = xStrapIn + dir * (thick / 2 + R);
-  const c2x = xStrapOut + dir * (reach - thick / 2 - R);
+  const rawC2x = xStrapOut + dir * (reach - thick / 2 - R);
+  const c2x = dir === 1 ? Math.max(c1x, rawC2x) : Math.min(c1x, rawC2x);
   const yTip = Math.min(-6, -drop + Math.max(R + 3, rise));
 
-  const xTipOut = xStrapOut + dir * reach;
-  const xTipIn = xTipOut - dir * thick;
+  const xTipOut = c2x + dir * Ro;
+  const xTipIn = c2x + dir * Ri;
 
   if (dir === 1) {
     // Down from strap outer/inner transition: outer edge is xStrapIn, turning CCW around bottom to +X tip
@@ -247,14 +248,16 @@ function buildSaddleProfile(
 
   // Optional secondary upper towel/washcloth hook in single_hook mode
   if (options.mode === 'single_hook' && options.secondaryUpperHook && options.frontDropMm >= 55) {
+    const upperT = t * 0.9;
     const upperDrop = Math.max(28, options.frontDropMm * 0.44);
     const upperReach = Math.max(20, options.hookReachMm * 0.72);
     const upperRise = Math.max(10, Math.min(options.hookTipRiseMm * 0.75, upperDrop - 16));
+    const upperR = Math.max(upperT * 0.62, Math.min(upperReach * 0.42, 13));
+    const yTop = Math.min(-3, -upperDrop + upperR + 8);
     const upperPts: Pt[] = [
-      [xfIn, -upperDrop + t + 10],
-      [xfIn, -upperDrop + 12],
-      ...buildJHookLoop(xfIn, xfOut, upperDrop, upperReach, upperRise, t * 0.9, options.tipStyle, 1),
-      [xfOut, -upperDrop + t + 10],
+      [xfIn, yTop],
+      ...buildJHookLoop(xfIn, xfOut, upperDrop, upperReach, upperRise, upperT, options.tipStyle, 1),
+      [xfOut, yTop],
     ];
     const upperGeom = extrude(shapeFromCCW(upperPts), options.hookWidthMm);
     body = booleanMesh(body, upperGeom, 'add');
@@ -262,12 +265,14 @@ function buildSaddleProfile(
 
   // Optional felt pad recess notches on inner door-contact faces
   if (options.padRecessDepthMm > 0) {
-    const padD = Math.min(options.padRecessDepthMm, 2.0);
-    const pocketH = Math.max(12, Math.min(options.frontDropMm, options.backDropMm) - 8);
-    const frontPocket = box(padD + 0.5, pocketH, options.hookWidthMm + 2, xfIn + padD * 0.5 - 0.25, -4 - pocketH / 2, -1);
-    const backPocket = box(padD + 0.5, pocketH, options.hookWidthMm + 2, xrIn - padD * 0.5 + 0.25, -4 - pocketH / 2, -1);
-    body = booleanMesh(body, frontPocket, 'subtract');
-    body = booleanMesh(body, backPocket, 'subtract');
+    const padD = Math.min(options.padRecessDepthMm, t * 0.45);
+    const pocketH = Math.min(options.frontDropMm, options.backDropMm) - 18;
+    if (pocketH >= 6 && padD >= 0.1) {
+      const frontPocket = box(padD + 0.5, pocketH, options.hookWidthMm + 2, xfIn + padD * 0.5 - 0.25, -4 - pocketH / 2, -1);
+      const backPocket = box(padD + 0.5, pocketH, options.hookWidthMm + 2, xrIn - padD * 0.5 + 0.25, -4 - pocketH / 2, -1);
+      body = booleanMesh(body, frontPocket, 'subtract');
+      body = booleanMesh(body, backPocket, 'subtract');
+    }
   }
 
   return body;
@@ -346,6 +351,18 @@ function createFrontStrapLabels(
   return merged;
 }
 
+function computeDovetailWidths(options: OverDoorHookOptions) {
+  const span = Math.max(60, options.rackLengthMm - 32);
+  const baseTailW = Math.min(19, Math.max(8, (span / options.hookCount) * 0.62));
+  const baseNeckW = baseTailW * 0.74;
+  return {
+    femaleNeckW: baseNeckW + options.dovetailClearanceMm * 2,
+    femaleTailW: baseTailW + options.dovetailClearanceMm * 2,
+    maleNeckW: baseNeckW - options.dovetailClearanceMm * 2,
+    maleTailW: baseTailW - options.dovetailClearanceMm * 2,
+  };
+}
+
 function buildDovetailSlotBracket(
   options: OverDoorHookOptions,
   effectiveSlot: number
@@ -372,8 +389,7 @@ function buildDovetailSlotBracket(
   let bracket = extrude(shapeFromCCW(bracketPts), options.hookWidthMm);
 
   // Female dovetail pocket on front drop face (+X) centered vertically around -drop * 0.55
-  const neckW = 14 + options.dovetailClearanceMm * 2;
-  const tailW = 19 + options.dovetailClearanceMm * 2;
+  const { femaleNeckW: neckW, femaleTailW: tailW } = computeDovetailWidths(options);
   const slotDepth = 5.2;
   const cy = -drop * 0.55;
   const pocketPts: Pt[] = [
@@ -393,8 +409,7 @@ function buildDovetailSlotBracket(
 function buildSlideOnDovetailHook(options: OverDoorHookOptions): THREE.BufferGeometry {
   const t = options.bodyThicknessMm;
   const drop = 44;
-  const neckW = 14 - options.dovetailClearanceMm * 2;
-  const tailW = 19 - options.dovetailClearanceMm * 2;
+  const { maleNeckW: neckW, maleTailW: tailW } = computeDovetailWidths(options);
   const tenonDepth = 4.9;
   const xBase = 0;
   const xOut = t;
@@ -429,10 +444,8 @@ function buildMultiHookRackKit(
   const halfW = railW / 2;
   const halfH = railH / 2;
   const tenonH = 4.9;
-  const neckW = 14 + options.dovetailClearanceMm * 2;
-  const tailW = 19 + options.dovetailClearanceMm * 2;
-  const maleNeck = 14 - options.dovetailClearanceMm * 2;
-  const maleTail = 19 - options.dovetailClearanceMm * 2;
+  const { femaleNeckW: neckW, femaleTailW: tailW, maleNeckW: maleNeck, maleTailW: maleTail } =
+    computeDovetailWidths(options);
   const pocketD = 5.2;
 
   const railPts: Pt[] = [];
