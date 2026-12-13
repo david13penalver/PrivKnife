@@ -4,6 +4,7 @@ interface FieldBase {
   key: string;
   label?: string;
   modes?: readonly string[];
+  tooltip?: boolean;
 }
 export type WorkshopField = FieldBase & (
   | { type: 'number'; min: number; max: number; step: number; unit?: string; slider?: boolean }

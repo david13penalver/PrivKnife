@@ -20,10 +20,27 @@
       <div class="c-mesh-workshop__fields">
         @for (field of fields(); track field.key) {
           <div class="c-input">
-            <label class="c-input__label" [for]="'mesh-' + field.key">
-              {{ key(field.label ?? field.key) | translate }}
-              @if (field.type === 'number' && field.unit) { ({{ field.unit }}) }
-            </label>
+            <div class="c-mesh-workshop__label-row">
+              <label class="c-input__label" [for]="'mesh-' + field.key">
+                {{ key(field.label ?? field.key) | translate }}
+                @if (field.type === 'number' && field.unit) { ({{ field.unit }}) }
+              </label>
+              @if (field.tooltip) {
+                <span class="c-mesh-workshop__tooltip" [class.c-mesh-workshop__tooltip--open]="openTooltip() === field.key">
+                  <button
+                    type="button"
+                    class="c-mesh-workshop__info"
+                    [attr.aria-label]="key(field.label ?? field.key) | translate"
+                    [attr.aria-expanded]="openTooltip() === field.key"
+                    [attr.aria-describedby]="'mesh-' + field.key + '-tooltip'"
+                    (click)="toggleTooltip(field.key)"
+                    (keydown.escape)="openTooltip.set(null)">?</button>
+                  <span class="c-mesh-workshop__popover" role="tooltip" [id]="'mesh-' + field.key + '-tooltip'">
+                    {{ key(field.key + 'Help') | translate }}
+                  </span>
+                </span>
+              }
+            </div>
             @switch (field.type) {
               @case ('select') {
                 <select class="c-input__control" [id]="'mesh-' + field.key" [formControl]="form.controls[field.key]">

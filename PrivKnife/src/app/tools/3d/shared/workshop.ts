@@ -35,6 +35,7 @@ export class MeshWorkshop implements OnInit, AfterViewInit, OnDestroy {
   readonly noWebgl = signal(false);
   readonly wireframe = signal(false);
   readonly fileSize = signal(0);
+  readonly openTooltip = signal<string | null>(null);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('viewport');
   private readonly destroyRef = inject(DestroyRef);
   private readonly buildPlateProfile = inject(BuildPlateProfileService);
@@ -117,6 +118,10 @@ export class MeshWorkshop implements OnInit, AfterViewInit, OnDestroy {
   toggleWireframe(): void {
     this.wireframe.update((on) => !on);
     this.viewport?.setWireframe(this.wireframe());
+  }
+
+  toggleTooltip(fieldKey: string): void {
+    this.openTooltip.update((cur) => (cur === fieldKey ? null : fieldKey));
   }
 
   resetView(): void {

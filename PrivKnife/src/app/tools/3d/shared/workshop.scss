@@ -74,6 +74,72 @@
     font-variant-numeric: tabular-nums;
   }
 
+  &__label-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-block-end: 0.25rem;
+
+    .c-input__label {
+      margin-block-end: 0;
+    }
+  }
+
+  &__tooltip {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  &__info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    background: var(--color-bg-surface);
+    color: var(--color-text-secondary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+    }
+  }
+
+  &__popover {
+    display: none;
+    position: absolute;
+    inset-block-end: calc(100% + 0.35rem);
+    inset-inline-start: 0;
+    z-index: 20;
+    inline-size: max-content;
+    max-inline-size: min(21rem, 80vw);
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    font-weight: 400;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  }
+
+  &__tooltip:hover &__popover,
+  &__tooltip:focus-within &__popover,
+  &__tooltip--open &__popover {
+    display: block;
+  }
+
   &__metrics {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));

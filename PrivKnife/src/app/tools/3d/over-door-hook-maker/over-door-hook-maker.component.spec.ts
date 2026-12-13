@@ -30,6 +30,18 @@ it('applies door hanger presets, renders BuildPlateToolbar, and terminates worke
   expect(hints.length).toBe(numberInputs.length);
   expect(fixture.nativeElement.querySelector('#mesh-doorThicknessMm-hint')?.textContent).toContain('4–120 mm');
 
+  const tooltipButtons = fixture.nativeElement.querySelectorAll('.c-mesh-workshop__info') as NodeListOf<HTMLButtonElement>;
+  const tooltips = fixture.nativeElement.querySelectorAll('[role="tooltip"]');
+  expect(tooltipButtons.length).toBe(tooltips.length);
+  expect(tooltipButtons.length).toBeGreaterThan(10);
+  const clearanceTip = fixture.nativeElement.querySelector('#mesh-doorClearanceMm-tooltip')?.textContent ?? '';
+  expect(clearanceTip).toContain('Extra slip-fit margin');
+  expect(clearanceTip).not.toContain('tools.overDoorHookMaker');
+
+  tooltipButtons[0].click();
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('.c-mesh-workshop__tooltip--open')).not.toBeNull();
+
   await new Promise((r) => setTimeout(r, 170));
   expect(workers[0].postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'preview' }));
 
