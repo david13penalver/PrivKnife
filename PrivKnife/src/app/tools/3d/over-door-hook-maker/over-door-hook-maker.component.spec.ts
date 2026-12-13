@@ -23,6 +23,12 @@ it('applies door hanger presets, renders BuildPlateToolbar, and terminates worke
   const fixture = TestBed.createComponent(OverDoorHookMakerComponent);
   fixture.detectChanges();
   expect(fixture.nativeElement.querySelector('app-build-plate-toolbar')).not.toBeNull();
+  expect(fixture.nativeElement.querySelectorAll('input[type="range"]').length).toBe(0);
+
+  const numberInputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
+  const hints = fixture.nativeElement.querySelectorAll('.c-mesh-workshop__hint');
+  expect(hints.length).toBe(numberInputs.length);
+  expect(fixture.nativeElement.querySelector('#mesh-doorThicknessMm-hint')?.textContent).toContain('4–120 mm');
 
   await new Promise((r) => setTimeout(r, 170));
   expect(workers[0].postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'preview' }));

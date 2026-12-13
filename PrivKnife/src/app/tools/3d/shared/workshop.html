@@ -35,7 +35,11 @@
               }
               @case ('number') {
                 <input class="c-input__control c-input--number" type="number" [id]="'mesh-' + field.key"
+                  [attr.aria-describedby]="'mesh-' + field.key + '-hint'"
                   [formControl]="form.controls[field.key]" [min]="field.min" [max]="field.max" [step]="field.step">
+                <small class="c-mesh-workshop__hint" [id]="'mesh-' + field.key + '-hint'">
+                  {{ field.min }}–{{ field.max }}@if (field.unit) { {{ field.unit }} }
+                </small>
                 @if (field.slider) {
                   <input class="c-input__slider" type="range" [attr.aria-label]="key(field.label ?? field.key) | translate"
                     [formControl]="form.controls[field.key]" [min]="field.min" [max]="field.max" [step]="field.step">
