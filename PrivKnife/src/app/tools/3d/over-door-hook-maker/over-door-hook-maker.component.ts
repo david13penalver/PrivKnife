@@ -123,6 +123,7 @@ export class OverDoorHookMakerComponent {
       { key: 'towelBarLengthMm', type: 'number', min: 80, max: 220, step: 5, unit: 'mm', modes: CABINET, tooltip: true },
       { key: 'towelBarStandOffMm', type: 'number', min: 24, max: 55, step: 1, unit: 'mm', modes: CABINET, tooltip: true },
       { key: 'strapLabel', type: 'text', maxLength: 14, tooltip: true },
+      { key: 'labelOffsetMm', type: 'number', min: -60, max: 60, step: 2, unit: 'mm', tooltip: true },
       { key: 'bodyColorHex', type: 'color', tooltip: true },
       { key: 'labelColorHex', type: 'color', tooltip: true },
     ],

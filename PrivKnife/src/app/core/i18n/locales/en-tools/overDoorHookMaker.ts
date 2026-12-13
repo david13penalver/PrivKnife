@@ -37,6 +37,7 @@ export default {
   towelBarLengthMm: 'Horizontal Towel Bar Width',
   towelBarStandOffMm: 'Cabinet Clear Standoff Reach',
   strapLabel: 'Embossed Dual-Color Label',
+  labelOffsetMm: 'Label Position Offset',
   bodyColorHex: 'Hanger Body Color',
   labelColorHex: 'Label Accent Color',
   partCount: 'Parts on Build Plate',
@@ -72,6 +73,7 @@ export default {
   towelBarLengthMmHelp: 'Usable horizontal span of the snap-in dish-towel bar between the two low-clearance cabinet brackets.',
   towelBarStandOffMmHelp: 'How far the horizontal bar stands out from the cabinet face so damp kitchen dish towels drape openly with airflow behind them.',
   strapLabelHelp: 'Optional short text (e.g., BATH, GUEST, TOWELS) embossed onto the hanger or rack rail as a separate second-color object in .3MF exports.',
+  labelOffsetMmHelp: 'Shifts the embossed label toward either end of the hanger strap, rack rail, or towel bar (- shifts lower/left, + shifts higher/right) to keep every letter clear of hooks.',
   bodyColorHexHelp: 'Preview and .3MF material color for the main hanger brackets, hooks, and rail.',
   labelColorHexHelp: 'Preview and .3MF accent filament color for the embossed label text.',
 };

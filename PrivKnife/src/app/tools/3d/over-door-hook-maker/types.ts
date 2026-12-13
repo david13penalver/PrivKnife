@@ -37,6 +37,7 @@ export interface OverDoorHookOptions {
   towelBarStandOffMm: number;
   // Dual-color label & colors
   strapLabel: string;
+  labelOffsetMm: number;
   bodyColorHex: string;
   labelColorHex: string;
 }
@@ -65,6 +66,7 @@ export const DEFAULT_OVER_DOOR_HOOK_OPTIONS: OverDoorHookOptions = {
   towelBarLengthMm: 150,
   towelBarStandOffMm: 34,
   strapLabel: 'BATH',
+  labelOffsetMm: 0,
   bodyColorHex: '#2563EB',
   labelColorHex: '#F8FAFC',
 };

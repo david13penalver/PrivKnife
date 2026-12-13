@@ -264,4 +264,30 @@ describe('Over-the-Door Towel, Coat & Cabinet Hook Engine (Spec 167 — Seam 1A 
       parts.forEach((p) => p.geometry.dispose());
     }
   });
+
+  it('shifts embossed label cleanly via labelOffsetMm in single_hook and multi_hook_rack modes', () => {
+    expect(validateOverDoorOptions({ ...BATH_TOWEL_HOOK_FIXTURE, labelOffsetMm: 80 }).valid).toBe(false);
+
+    const negHook = generateOverDoorHookParts({ ...BATH_TOWEL_HOOK_FIXTURE, labelOffsetMm: -16 });
+    const posHook = generateOverDoorHookParts({ ...BATH_TOWEL_HOOK_FIXTURE, labelOffsetMm: 16 });
+    negHook[1].geometry.computeBoundingBox();
+    posHook[1].geometry.computeBoundingBox();
+    const negY = negHook[1].geometry.boundingBox!.getCenter(new THREE.Vector3()).y;
+    const posY = posHook[1].geometry.boundingBox!.getCenter(new THREE.Vector3()).y;
+    expect(posY - negY).toBeGreaterThan(20);
+    negHook.forEach((p) => p.geometry.dispose());
+    posHook.forEach((p) => p.geometry.dispose());
+
+    const negRack = generateOverDoorHookParts({ ...MULTI_HOOK_RACK_4_FIXTURE, labelOffsetMm: -25 });
+    const posRack = generateOverDoorHookParts({ ...MULTI_HOOK_RACK_4_FIXTURE, labelOffsetMm: 25 });
+    const negLabel = negRack.find((p) => p.name === 'RailLabel')!;
+    const posLabel = posRack.find((p) => p.name === 'RailLabel')!;
+    negLabel.geometry.computeBoundingBox();
+    posLabel.geometry.computeBoundingBox();
+    const negX = negLabel.geometry.boundingBox!.getCenter(new THREE.Vector3()).x;
+    const posX = posLabel.geometry.boundingBox!.getCenter(new THREE.Vector3()).x;
+    expect(posX - negX).toBeGreaterThan(40);
+    negRack.forEach((p) => p.geometry.dispose());
+    posRack.forEach((p) => p.geometry.dispose());
+  });
 });

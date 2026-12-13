@@ -67,7 +67,8 @@ export function validateOverDoorOptions(
     !within(options.rackLengthMm, 140, 320) ||
     !within(options.dovetailClearanceMm, 0.15, 0.4) ||
     !within(options.towelBarLengthMm, 80, 220) ||
-    !within(options.towelBarStandOffMm, 24, 55)
+    !within(options.towelBarStandOffMm, 24, 55) ||
+    !within(options.labelOffsetMm, -60, 60)
   ) {
     return { valid: false, error: 'invalid' };
   }
@@ -214,7 +215,7 @@ function buildSaddleProfile(
   effectiveSlot: number,
   withFrontHook: boolean,
   withBackHook: boolean
-): THREE.BufferGeometry {
+): { geometry: THREE.BufferGeometry; frontFaceX: number } {
   const t = options.bodyThicknessMm;
   const topT = options.topStrapThicknessMm;
   const xrIn = -effectiveSlot / 2;
@@ -275,7 +276,7 @@ function buildSaddleProfile(
     }
   }
 
-  return body;
+  return { geometry: body, frontFaceX: xfOut };
 }
 
 function tilePartsXY(
@@ -283,7 +284,7 @@ function tilePartsXY(
   copyCount: number,
   namePrefix: string,
   material: number
-): MeshPart[] {
+): { parts: MeshPart[]; protoCenter: THREE.Vector3 } {
   prototype.computeBoundingBox();
   const size = prototype.boundingBox!.getSize(new THREE.Vector3());
   const center = prototype.boundingBox!.getCenter(new THREE.Vector3());
@@ -308,39 +309,44 @@ function tilePartsXY(
     });
   }
   prototype.dispose();
-  return parts;
+  return { parts, protoCenter: center };
 }
 
 function createFrontStrapLabels(
   tiledBodies: readonly MeshPart[],
   options: OverDoorHookOptions,
-  effectiveSlot: number
+  frontFaceX: number,
+  protoCenter: THREE.Vector3
 ): THREE.BufferGeometry | null {
   const text = (options.strapLabel ?? '').trim();
   if (!text) return null;
-  const labelH = Math.min(7.5, Math.max(4.0, options.hookWidthMm * 0.42));
-  const maxW = Math.max(16, Math.min(options.frontDropMm * 0.55, 60));
+  const hasSecondary =
+    options.mode === 'single_hook' && options.secondaryUpperHook && options.frontDropMm >= 55;
+  const labelH = Math.min(7.2, Math.max(4.0, options.hookWidthMm * 0.4));
+  const maxW = hasSecondary
+    ? Math.max(16, Math.min(options.frontDropMm * 0.34, 46))
+    : Math.max(16, Math.min(options.frontDropMm * 0.55, 60));
+
+  const protoLabelY = hasSecondary
+    ? -(options.frontDropMm * 0.68)
+    : -(options.frontDropMm * 0.45);
+  const localStrapX = frontFaceX - protoCenter.x;
+  const localLabelY = protoLabelY - protoCenter.y;
 
   const labels: THREE.BufferGeometry[] = [];
   for (const part of tiledBodies) {
     part.geometry.computeBoundingBox();
     const bb = part.geometry.boundingBox!;
-    const center = bb.getCenter(new THREE.Vector3());
-    // Front strap outer face relative to prototype before tiling: xOuterOffset from centerX
-    // For single/double hooks centered around bounding box, find the outer face at +X of strap via known span:
-    const protoHookReach = options.hookReachMm;
-    const strapFrontX =
-      bb.max.x - protoHookReach;
+    const tileCenter = bb.getCenter(new THREE.Vector3());
     const lbl = strokeLabel(text, labelH, maxW, 0.75, 0);
     if (lbl) {
       lbl.rotateZ(Math.PI / 2);
       lbl.rotateY(Math.PI / 2);
-      const yPos = Math.max(bb.min.y + 18, Math.min(bb.max.y - 18, center.y));
-      lbl.translate(
-        Math.min(bb.max.x - 1, Math.max(bb.min.x + effectiveSlot * 0.5, strapFrontX)) - 0.05,
-        yPos,
-        options.hookWidthMm / 2
+      const yPos = Math.max(
+        bb.min.y + 14,
+        Math.min(bb.max.y - 14, tileCenter.y + localLabelY + options.labelOffsetMm)
       );
+      lbl.translate(tileCenter.x + localStrapX - 0.05, yPos, options.hookWidthMm / 2);
       labels.push(lbl);
     }
   }
@@ -513,7 +519,8 @@ function buildMultiHookRackKit(
   if (labelText) {
     const lbl = strokeLabel(labelText, 7.5, Math.max(40, railW * 0.55), 0.9, railThick - 0.05);
     if (lbl) {
-      lbl.translate(0, -1.5, 0);
+      const clampedX = Math.max(-railW * 0.3, Math.min(railW * 0.3, options.labelOffsetMm));
+      lbl.translate(clampedX, -1.5, 0);
       parts.push({ name: 'RailLabel', geometry: lbl, material: 1 });
     }
   }
@@ -604,6 +611,8 @@ function buildCabinetTowelBarKit(
   if (labelText) {
     const lbl = strokeLabel(labelText, 7.0, Math.max(36, barLen * 0.55), 0.85, barHeight - 0.05);
     if (lbl) {
+      const clampedX = Math.max(-barLen * 0.3, Math.min(barLen * 0.3, options.labelOffsetMm));
+      lbl.translate(clampedX, 0, 0);
       parts.push({ name: 'BarLabel', geometry: lbl, material: 1 });
     }
   }
@@ -626,19 +635,19 @@ export function generateOverDoorHookParts(options: OverDoorHookOptions): MeshPar
     return buildCabinetTowelBarKit(options, effectiveDoorSlotMm);
   }
 
-  const proto = buildSaddleProfile(
+  const { geometry: proto, frontFaceX } = buildSaddleProfile(
     options,
     effectiveDoorSlotMm,
     true,
     options.mode === 'double_sided_hook'
   );
-  const tiledBodies = tilePartsXY(
+  const { parts: tiledBodies, protoCenter } = tilePartsXY(
     proto,
     options.copyCount,
     options.mode === 'double_sided_hook' ? 'DoubleHook' : 'Hook',
     0
   );
-  const labelGeom = createFrontStrapLabels(tiledBodies, options, effectiveDoorSlotMm);
+  const labelGeom = createFrontStrapLabels(tiledBodies, options, frontFaceX, protoCenter);
   return labelGeom
     ? [...tiledBodies, { name: 'Label_1', geometry: labelGeom, material: 1 }]
     : tiledBodies;
