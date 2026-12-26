@@ -82,6 +82,7 @@ export interface PdfCompressorDeps {
   reencodeImage?: ImageReencoderFn;
   rasterizePages?: PageRasterizerFn;
   onProgress?: (percent: number, stage: string) => void;
+  shouldCancel?: () => boolean;
 }
 
 export interface PdfCompressorWorkerRequest {

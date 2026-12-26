@@ -151,6 +151,50 @@ export function computeTargetDimensions(
   };
 }
 
+/**
+ * Parses a JPEG byte buffer to determine its color component count (1 = Gray, 3 = YCbCr/RGB, 4 = CMYK).
+ * Returns null if no valid SOF marker is found.
+ */
+export function parseJpegComponentCount(bytes: Uint8Array): number | null {
+  if (!bytes || bytes.byteLength < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    return null;
+  }
+  let offset = 2;
+  while (offset < bytes.byteLength - 1) {
+    if (bytes[offset] !== 0xff) {
+      offset++;
+      continue;
+    }
+    // Skip fill bytes (0xFF)
+    while (offset < bytes.byteLength && bytes[offset] === 0xff) {
+      offset++;
+    }
+    if (offset >= bytes.byteLength) break;
+    const marker = bytes[offset++];
+    // Standalone markers without length field
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      continue;
+    }
+    // Start of scan ends header
+    if (marker === 0xda) {
+      break;
+    }
+    if (offset + 2 > bytes.byteLength) break;
+    const segLen = (bytes[offset] << 8) | bytes[offset + 1];
+    if (segLen < 2 || offset + segLen > bytes.byteLength) break;
+    const isSof =
+      (marker >= 0xc0 && marker <= 0xc3) ||
+      (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) ||
+      (marker >= 0xcd && marker <= 0xcf);
+    if (isSof && offset + 8 <= bytes.byteLength) {
+      return bytes[offset + 7];
+    }
+    offset += segLen;
+  }
+  return null;
+}
+
 function hasPdfSignature(bytes: Uint8Array): boolean {
   const limit = Math.min(bytes.byteLength - 5, 1024);
   for (let i = 0; i <= limit; i++) {
@@ -383,13 +427,13 @@ export const defaultBrowserRasterizer: PageRasterizerFn = async (
       const h = Math.max(1, Math.floor(viewport.height));
 
       let canvas: OffscreenCanvas | HTMLCanvasElement | null = null;
-      if (typeof OffscreenCanvas !== 'undefined') {
-        canvas = new OffscreenCanvas(w, h);
-      } else if (typeof document !== 'undefined') {
+      if (typeof document !== 'undefined') {
         const el = document.createElement('canvas');
         el.width = w;
         el.height = h;
         canvas = el;
+      } else if (typeof OffscreenCanvas !== 'undefined') {
+        canvas = new OffscreenCanvas(w, h);
       }
 
       if (!canvas) {
@@ -437,7 +481,14 @@ export const defaultBrowserRasterizer: PageRasterizerFn = async (
           heightPt: baseViewport.height,
         });
         onProgress?.(pageNum, total);
+        // Yield so main-thread progress updates remain responsive
+        await new Promise<void>((r) => setTimeout(r, 0));
       } finally {
+        try {
+          page.cleanup();
+        } catch {
+          // ignore
+        }
         canvas.width = 0;
         canvas.height = 0;
       }
@@ -459,6 +510,14 @@ async function compressViaRasterization(
   const rasterize = deps.rasterizePages ?? defaultBrowserRasterizer;
   let renderedPages: RasterizedPageImage[];
   try {
+    if (deps.shouldCancel?.()) {
+      return {
+        success: false,
+        files: [],
+        errorCode: 'WORKER_ERROR',
+        error: 'Compression cancelled.',
+      };
+    }
     renderedPages = await rasterize(normalizedBytes, options, (done, total) => {
       const pct = 10 + Math.round((done / Math.max(1, total)) * 75);
       deps.onProgress?.(pct, `Rasterizing page ${done} of ${total}`);
@@ -481,6 +540,15 @@ async function compressViaRasterization(
       files: [],
       errorCode: 'CORRUPT_PDF',
       error: 'Rasterization produced zero pages.',
+    };
+  }
+
+  if (deps.shouldCancel?.()) {
+    return {
+      success: false,
+      files: [],
+      errorCode: 'WORKER_ERROR',
+      error: 'Compression cancelled.',
     };
   }
 
@@ -649,6 +717,14 @@ export async function compressSinglePdf(
   deps.onProgress?.(10, 'Inspecting embedded PDF streams');
 
   for (let idx = 0; idx < imageEntries.length; idx++) {
+    if (deps.shouldCancel?.()) {
+      return {
+        success: false,
+        files: [],
+        errorCode: 'WORKER_ERROR',
+        error: 'Compression cancelled.',
+      };
+    }
     const [ref, stream] = imageEntries[idx];
 
     if (maskRefs.has(ref)) {
@@ -697,10 +773,18 @@ export async function compressSinglePdf(
       nextDict.set(PDFName.of('Width'), PDFNumber.of(target.width));
       nextDict.set(PDFName.of('Height'), PDFNumber.of(target.height));
       nextDict.set(PDFName.of('BitsPerComponent'), PDFNumber.of(8));
-      nextDict.set(
-        PDFName.of('ColorSpace'),
-        PDFName.of(options.convertToGrayscale ? 'DeviceGray' : 'DeviceRGB')
-      );
+      const comps = parseJpegComponentCount(optimizedBytes);
+      const colorSpaceName =
+        comps === 1
+          ? 'DeviceGray'
+          : comps === 4
+            ? 'DeviceCMYK'
+            : comps === 3
+              ? 'DeviceRGB'
+              : options.convertToGrayscale
+                ? 'DeviceGray'
+                : 'DeviceRGB';
+      nextDict.set(PDFName.of('ColorSpace'), PDFName.of(colorSpaceName));
       nextDict.set(PDFName.of('Length'), PDFNumber.of(optimizedBytes.byteLength));
       nextDict.delete(PDFName.of('DecodeParms'));
 
@@ -781,6 +865,14 @@ export async function compressBatchPdfs(
   const total = inputs.length;
 
   for (let i = 0; i < total; i++) {
+    if (deps.shouldCancel?.()) {
+      return {
+        success: false,
+        files: [],
+        errorCode: 'WORKER_ERROR',
+        error: 'Compression cancelled.',
+      };
+    }
     const item = inputs[i];
     const basePct = Math.round((i / total) * 90);
     const spanPct = Math.max(1, Math.round(90 / total));
@@ -788,6 +880,7 @@ export async function compressBatchPdfs(
     const singleRes = await compressSinglePdf(item, options, {
       reencodeImage: deps.reencodeImage,
       rasterizePages: deps.rasterizePages,
+      shouldCancel: deps.shouldCancel,
       onProgress: (subPct, stage) => {
         const mapped = Math.min(90, basePct + Math.round((subPct / 100) * spanPct));
         deps.onProgress?.(mapped, `${item.fileName}: ${stage}`);

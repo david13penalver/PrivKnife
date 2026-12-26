@@ -7,6 +7,7 @@ import {
   compressSinglePdf,
   computeTargetDimensions,
   getPresetOptions,
+  parseJpegComponentCount,
   PRESET_CONFIGS,
   validateOptions,
 } from './engine';
@@ -20,6 +21,7 @@ import {
   createSyntheticImagePdf,
   createSyntheticTextPdf,
   DEFAULT_COMPRESSOR_OPTIONS,
+  MINIMAL_VALID_JPEG,
 } from './test-fixtures';
 
 describe('Client-Side PDF Compressor Engine (Seam 1)', () => {
@@ -432,6 +434,55 @@ describe('Client-Side PDF Compressor Engine (Seam 1)', () => {
       expect(res.success).toBe(false);
       expect(res.errorCode).toBe('CORRUPT_PDF');
       expect(res.error).toContain('corrupt-invoice.pdf');
+    });
+
+    it('detects JPEG channel count accurately and keeps /DeviceRGB for 3-channel grayscale JPEGs', async () => {
+      // MINIMAL_VALID_JPEG has 1 component (grayscale)
+      expect(parseJpegComponentCount(MINIMAL_VALID_JPEG)).toBe(1);
+      expect(parseJpegComponentCount(new Uint8Array([0, 1, 2, 3]))).toBeNull();
+
+      // Build a 3-channel SOF0 JPEG header (numComponents = 3)
+      const rgbJpeg = new Uint8Array(MINIMAL_VALID_JPEG);
+      const sofIdx = rgbJpeg.findIndex((b, i) => b === 0xff && rgbJpeg[i + 1] === 0xc0);
+      expect(sofIdx).toBeGreaterThan(-1);
+      rgbJpeg[sofIdx + 9] = 3;
+      expect(parseJpegComponentCount(rgbJpeg)).toBe(3);
+
+      const paddedRgb = new Uint8Array(1500);
+      paddedRgb.set(rgbJpeg.subarray(0, rgbJpeg.length - 2), 0);
+      paddedRgb[1498] = 0xff;
+      paddedRgb[1499] = 0xd9;
+
+      const srcBytes = await createSyntheticImagePdf({ streamByteSize: 20000 });
+      const res = await compressSinglePdf(
+        { fileName: 'gray-rgb.pdf', bytes: srcBytes },
+        { ...DEFAULT_COMPRESSOR_OPTIONS, convertToGrayscale: true },
+        { reencodeImage: async () => paddedRgb }
+      );
+      expect(res.success).toBe(true);
+      const reloaded = await PDFDocument.load(res.files[0].bytes);
+      const streams = countImageStreams(reloaded);
+      expect(streams[0].colorSpace).toBe('/DeviceRGB');
+    });
+
+    it('aborts batch compression cleanly when shouldCancel returns true', async () => {
+      const docA = await createSyntheticImagePdf({ streamByteSize: 20000 });
+      const docB = await createSyntheticImagePdf({ streamByteSize: 20000 });
+      let calls = 0;
+      const res = await compressBatchPdfs(
+        [
+          { fileName: 'a.pdf', bytes: docA },
+          { fileName: 'b.pdf', bytes: docB },
+        ],
+        DEFAULT_COMPRESSOR_OPTIONS,
+        {
+          reencodeImage: createMockReencoder(1500),
+          shouldCancel: () => ++calls > 1,
+        }
+      );
+      expect(res.success).toBe(false);
+      expect(res.errorCode).toBe('WORKER_ERROR');
+      expect(res.error).toMatch(/cancelled/i);
     });
   });
 });

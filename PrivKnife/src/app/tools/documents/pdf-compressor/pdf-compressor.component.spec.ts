@@ -156,6 +156,38 @@ describe('PdfCompressorComponent (Seam 3: Angular UI, Privacy & Resource Safety)
     expect(component.largeFileWarning()).toBe(false);
   });
 
+  it('tracks stale results on setting change and clears results when removing a queued file', async () => {
+    await component.loadSamplePdf();
+    await component.compressAll();
+    expect(component.results()).toHaveLength(1);
+    expect(component.isResultStale()).toBe(false);
+
+    component.selectPreset('extreme');
+    expect(component.isResultStale()).toBe(true);
+
+    component.toggleGrayscale();
+    expect(component.isResultStale()).toBe(true);
+
+    component.removeQueuedFile(0);
+    expect(component.queuedFiles()).toHaveLength(0);
+    expect(component.results()).toHaveLength(0);
+    expect(component.lastResultSignature()).toBeNull();
+  });
+
+  it('handles cancelCompression and rasterize_pages mode safely without crashing', async () => {
+    await component.loadSamplePdf();
+    component.setMode('rasterize_pages');
+    await component.compressAll();
+    // In jsdom (no canvas 2D), rasterize returns a clean CORRUPT_PDF error instead of crashing
+    expect(component.isProcessing()).toBe(false);
+    expect(component.results()).toHaveLength(0);
+    expect(component.errorMessage()).toBeTruthy();
+
+    component.cancelCompression();
+    expect(component.isProcessing()).toBe(false);
+    expect(component.progressPercent()).toBe(0);
+  });
+
   it('updates UI copy reactively between English and Spanish', async () => {
     await i18nService.setLanguage('en');
     fixture.detectChanges();

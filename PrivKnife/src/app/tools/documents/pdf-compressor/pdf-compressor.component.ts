@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -9,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import {
   Card,
   Dropzone,
@@ -40,6 +42,141 @@ interface QueuedPdfFile {
 }
 
 const LARGE_FILE_THRESHOLD_BYTES = 100 * 1024 * 1024;
+
+/**
+ * Generates a realistic 1-page A4 brochure PDF with a genuine high-res JPEG graphic
+ * encoded via HTML5 Canvas so browser compression and split preview show crisp results.
+ * Returns null if Canvas JPEG encoding is unavailable (e.g., jsdom tests).
+ */
+async function createBrowserVisualSamplePdf(): Promise<Uint8Array | null> {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1400;
+  canvas.height = 900;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  try {
+    // Rich sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 1400, 900);
+    sky.addColorStop(0, '#0f172a');
+    sky.addColorStop(0.45, '#1d4ed8');
+    sky.addColorStop(0.8, '#0ea5e9');
+    sky.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 1400, 900);
+
+    // Sun glow
+    const sun = ctx.createRadialGradient(1080, 230, 15, 1080, 230, 220);
+    sun.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+    sun.addColorStop(0.5, 'rgba(251, 146, 60, 0.45)');
+    sun.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = sun;
+    ctx.beginPath();
+    ctx.arc(1080, 230, 220, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Layered mountains for crisp visual edge comparison
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(0, 900);
+    ctx.lineTo(0, 620);
+    ctx.lineTo(280, 400);
+    ctx.lineTo(540, 580);
+    ctx.lineTo(860, 340);
+    ctx.lineTo(1180, 560);
+    ctx.lineTo(1400, 440);
+    ctx.lineTo(1400, 900);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#0f766e';
+    ctx.beginPath();
+    ctx.moveTo(0, 900);
+    ctx.lineTo(0, 720);
+    ctx.lineTo(360, 540);
+    ctx.lineTo(740, 700);
+    ctx.lineTo(1080, 520);
+    ctx.lineTo(1400, 680);
+    ctx.lineTo(1400, 900);
+    ctx.closePath();
+    ctx.fill();
+
+    // Color swatch bars for visible JPEG & grayscale comparison
+    const swatches = ['#e11d48', '#f59e0b', '#10b981', '#06b6d4', '#6366f1', '#ec4899'];
+    swatches.forEach((color, idx) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(60 + idx * 215, 760, 195, 80);
+    });
+
+    // Subtle photographic noise / grain to make JPEG compression savings realistic
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 2;
+    for (let x = 60; x <= 1340; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, 60);
+      ctx.lineTo(x, 730);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 58px sans-serif';
+    ctx.fillText('PRIVKNIFE BROCHURE', 70, 150);
+    ctx.font = '28px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillText('Client-Side JPEG Downsampling & Visual Fidelity Demo', 70, 200);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.96)
+    );
+    if (!blob || blob.size < 1000) return null;
+
+    const jpgBytes = new Uint8Array(await blob.arrayBuffer());
+    const pdfDoc = await PDFDocument.create();
+    pdfDoc.setTitle('PrivKnife Sample Brochure');
+    pdfDoc.setAuthor('PrivKnife Local Generator');
+    pdfDoc.setSubject('PDF Compression & Image Downsampling Demo');
+    const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const bodyFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const embeddedImg = await pdfDoc.embedJpg(jpgBytes);
+
+    const page = pdfDoc.addPage([595.28, 841.89]);
+    page.drawText('PrivKnife Sample Brochure', {
+      x: 40,
+      y: 790,
+      size: 22,
+      font,
+      color: rgb(0.06, 0.09, 0.16),
+    });
+    page.drawText('100% client-side PDF compression & image downsampling verification page.', {
+      x: 40,
+      y: 765,
+      size: 11,
+      font: bodyFont,
+      color: rgb(0.3, 0.35, 0.42),
+    });
+    page.drawImage(embeddedImg, {
+      x: 40,
+      y: 410,
+      width: 515.28,
+      height: 331.25,
+    });
+    page.drawText('Vector text remains sharp under Smart Stream compression.', {
+      x: 40,
+      y: 375,
+      size: 12,
+      font: bodyFont,
+      color: rgb(0.1, 0.12, 0.18),
+    });
+
+    return await pdfDoc.save({ useObjectStreams: false });
+  } catch {
+    return null;
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
 
 @Component({
   selector: 'app-pdf-compressor',
@@ -89,9 +226,14 @@ export class PdfCompressorComponent implements OnDestroy {
   readonly selectedPreviewIndex = signal<number>(0);
   readonly previewPageNumber = signal<number>(1);
   readonly previewAvailable = signal<boolean>(false);
+  readonly lastResultSignature = signal<string | null>(null);
 
   private activeWorker: Worker | null = null;
   private createdObjectUrls: string[] = [];
+  private activeRequestId = 0;
+  private previewRequestId = 0;
+
+  constructor(private readonly cdr: ChangeDetectorRef) {}
 
   readonly currentOptions = computed<PdfCompressorOptions>(() => ({
     preset: this.preset(),
@@ -103,6 +245,19 @@ export class PdfCompressorComponent implements OnDestroy {
     stripMetadata: this.stripMetadata(),
     removeThumbnails: this.removeThumbnails(),
   }));
+
+  readonly currentOptionsSignature = computed<string>(() =>
+    JSON.stringify({
+      opts: this.currentOptions(),
+      files: this.queuedFiles().map((f) => [f.fileName, f.sizeBytes]),
+    })
+  );
+
+  readonly isResultStale = computed<boolean>(
+    () =>
+      this.results().length > 0 &&
+      this.lastResultSignature() !== this.currentOptionsSignature()
+  );
 
   readonly canCompress = computed<boolean>(
     () => this.queuedFiles().length > 0 && !this.isProcessing()
@@ -133,6 +288,8 @@ export class PdfCompressorComponent implements OnDestroy {
   });
 
   ngOnDestroy(): void {
+    this.activeRequestId += 1;
+    this.previewRequestId += 1;
     this.terminateActiveWorker();
     this.revokeAllObjectUrls();
     this.clearCanvasBuffers();
@@ -227,10 +384,7 @@ export class PdfCompressorComponent implements OnDestroy {
     }
 
     this.queuedFiles.set(validQueue);
-    this.results.set([]);
-    this.bundleZipBlob.set(null);
-    this.selectedPreviewIndex.set(0);
-    this.previewAvailable.set(false);
+    this.clearResultsState();
     this.recomputeLargeFileWarning(validQueue);
   }
 
@@ -238,31 +392,36 @@ export class PdfCompressorComponent implements OnDestroy {
     const next = this.queuedFiles().filter((_, idx) => idx !== index);
     this.queuedFiles.set(next);
     this.recomputeLargeFileWarning(next);
-    if (next.length === 0) {
-      this.results.set([]);
-      this.bundleZipBlob.set(null);
-    }
+    this.clearResultsState();
   }
 
   async loadSamplePdf(): Promise<void> {
     this.errorMessage.set(null);
-    const bytes = await createSyntheticImagePdf({
-      width: 2400,
-      height: 1600,
-      streamByteSize: 32000,
-      pageCount: 1,
-    });
+    const visual = await createBrowserVisualSamplePdf();
+    const bytes =
+      visual ??
+      (await createSyntheticImagePdf({
+        width: 2400,
+        height: 1600,
+        streamByteSize: 32000,
+        pageCount: 1,
+      }));
     const sample: QueuedPdfFile = {
       fileName: 'sample-brochure.pdf',
       sizeBytes: bytes.byteLength,
       bytes,
     };
     this.queuedFiles.set([sample]);
-    this.results.set([]);
-    this.bundleZipBlob.set(null);
-    this.selectedPreviewIndex.set(0);
-    this.previewAvailable.set(false);
+    this.clearResultsState();
     this.largeFileWarning.set(false);
+  }
+
+  cancelCompression(): void {
+    this.activeRequestId += 1;
+    this.terminateActiveWorker();
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
+    this.progressStage.set('');
   }
 
   async compressAll(): Promise<void> {
@@ -270,6 +429,9 @@ export class PdfCompressorComponent implements OnDestroy {
     if (queue.length === 0 || this.isProcessing()) {
       return;
     }
+
+    const requestId = ++this.activeRequestId;
+    const signature = this.currentOptionsSignature();
 
     this.isProcessing.set(true);
     this.errorMessage.set(null);
@@ -282,46 +444,61 @@ export class PdfCompressorComponent implements OnDestroy {
       bytes: item.bytes,
     }));
     const options = this.currentOptions();
+    const onProgress = (pct: number, stage: string) => {
+      if (this.activeRequestId !== requestId) return;
+      this.progressPercent.set(pct);
+      this.progressStage.set(stage);
+    };
+    const shouldCancel = () => this.activeRequestId !== requestId;
 
     try {
       let result: PdfCompressorResult;
 
-      if (typeof Worker !== 'undefined') {
+      // Full Rasterize uses pdfjs-dist (which runs its own worker + HTMLCanvasElement),
+      // so execute on the main thread to avoid nested-worker crashes.
+      if (options.mode === 'rasterize_pages') {
+        result = await compressBatchPdfs(inputs, options, {
+          onProgress,
+          shouldCancel,
+        });
+      } else if (typeof Worker !== 'undefined') {
         try {
-          result = await this.compressWithWorker(inputs, options);
+          result = await this.compressWithWorker(inputs, options, requestId);
         } catch {
+          if (shouldCancel()) return;
           result = await compressBatchPdfs(inputs, options, {
-            onProgress: (pct, stage) => {
-              this.progressPercent.set(pct);
-              this.progressStage.set(stage);
-            },
+            onProgress,
+            shouldCancel,
           });
         }
       } else {
         result = await compressBatchPdfs(inputs, options, {
-          onProgress: (pct, stage) => {
-            this.progressPercent.set(pct);
-            this.progressStage.set(stage);
-          },
+          onProgress,
+          shouldCancel,
         });
       }
 
-      if (!result.success) {
-        this.results.set([]);
-        this.bundleZipBlob.set(null);
+      if (shouldCancel()) return;
+
+      if (!result || !result.success) {
+        this.clearResultsState();
         this.errorMessage.set(
-          result.error || 'Failed to compress the PDF document.'
+          result?.error || 'Failed to compress the PDF document.'
         );
         return;
       }
 
       this.results.set(result.files);
+      this.lastResultSignature.set(signature);
       this.bundleZipBlob.set(result.bundleZipBlob ?? null);
       if (result.bundleZipFileName) {
         this.bundleZipFileName.set(result.bundleZipFileName);
       }
       this.selectedPreviewIndex.set(0);
       this.previewPageNumber.set(1);
+
+      // Flush DOM so @ViewChild('beforeCanvas') and @ViewChild('afterCanvas') exist immediately
+      this.cdr.detectChanges();
 
       const firstQueued = queue[0];
       const firstResult = result.files[0];
@@ -333,11 +510,15 @@ export class PdfCompressorComponent implements OnDestroy {
         );
       }
     } catch (err: unknown) {
+      if (shouldCancel()) return;
+      this.clearResultsState();
       this.errorMessage.set(
         err instanceof Error ? err.message : 'Unexpected compression error.'
       );
     } finally {
-      this.isProcessing.set(false);
+      if (this.activeRequestId === requestId) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
@@ -347,6 +528,7 @@ export class PdfCompressorComponent implements OnDestroy {
     if (!queue[index] || !resList[index]) return;
     this.selectedPreviewIndex.set(index);
     this.previewPageNumber.set(1);
+    this.cdr.detectChanges();
     await this.renderSplitComparison(queue[index].bytes, resList[index].bytes, 1);
   }
 
@@ -383,6 +565,8 @@ export class PdfCompressorComponent implements OnDestroy {
   }
 
   reset(): void {
+    this.activeRequestId += 1;
+    this.previewRequestId += 1;
     this.terminateActiveWorker();
     this.revokeAllObjectUrls();
     this.clearCanvasBuffers();
@@ -391,16 +575,23 @@ export class PdfCompressorComponent implements OnDestroy {
     this.mode.set('smart_stream');
     this.convertToGrayscale.set(false);
     this.queuedFiles.set([]);
-    this.results.set([]);
-    this.bundleZipBlob.set(null);
+    this.clearResultsState();
     this.isProcessing.set(false);
     this.progressPercent.set(0);
     this.progressStage.set('');
     this.errorMessage.set(null);
     this.largeFileWarning.set(false);
+  }
+
+  private clearResultsState(): void {
+    this.previewRequestId += 1;
+    this.results.set([]);
+    this.lastResultSignature.set(null);
+    this.bundleZipBlob.set(null);
     this.selectedPreviewIndex.set(0);
     this.previewPageNumber.set(1);
     this.previewAvailable.set(false);
+    this.clearCanvasBuffers();
   }
 
   private recomputeLargeFileWarning(files: QueuedPdfFile[]): void {
@@ -411,7 +602,8 @@ export class PdfCompressorComponent implements OnDestroy {
 
   private compressWithWorker(
     files: PdfCompressorFileInput[],
-    options: PdfCompressorOptions
+    options: PdfCompressorOptions,
+    requestId: number
   ): Promise<PdfCompressorResult> {
     return new Promise((resolve, reject) => {
       try {
@@ -424,13 +616,23 @@ export class PdfCompressorComponent implements OnDestroy {
           event: MessageEvent<PdfCompressorWorkerResponse>
         ) => {
           const msg = event.data;
+          if (!msg || typeof msg !== 'object') return;
+          if (this.activeRequestId !== requestId) {
+            this.terminateActiveWorker();
+            return;
+          }
           if (msg.type === 'progress') {
             this.progressPercent.set(msg.percent);
             this.progressStage.set(msg.stage);
             return;
           }
+          if (msg.type === 'done' && msg.result) {
+            this.terminateActiveWorker();
+            resolve(msg.result);
+            return;
+          }
           this.terminateActiveWorker();
-          resolve(msg.result);
+          reject(new Error('Invalid worker response payload.'));
         };
 
         worker.onerror = (err) => {
@@ -465,7 +667,12 @@ export class PdfCompressorComponent implements OnDestroy {
     if (typeof document === 'undefined') return;
     const beforeCanvas = this.beforeCanvasRef?.nativeElement;
     const afterCanvas = this.afterCanvasRef?.nativeElement;
-    if (!beforeCanvas || !afterCanvas) return;
+    if (!beforeCanvas || !afterCanvas) {
+      this.previewAvailable.set(false);
+      return;
+    }
+
+    const reqId = ++this.previewRequestId;
 
     try {
       const pdfjsLib = await import('pdfjs-dist');
@@ -477,9 +684,13 @@ export class PdfCompressorComponent implements OnDestroy {
         this.renderPdfPageToCanvas(pdfjsLib, beforeBytes, pageNum, beforeCanvas),
         this.renderPdfPageToCanvas(pdfjsLib, afterBytes, pageNum, afterCanvas),
       ]);
+      if (reqId !== this.previewRequestId) return;
       this.previewAvailable.set(okBefore && okAfter);
+      this.cdr.markForCheck();
     } catch {
+      if (reqId !== this.previewRequestId) return;
       this.previewAvailable.set(false);
+      this.cdr.markForCheck();
     }
   }
 
@@ -494,12 +705,13 @@ export class PdfCompressorComponent implements OnDestroy {
       useWorkerFetch: false,
       useSystemFonts: true,
     });
+    let page: import('pdfjs-dist').PDFPageProxy | null = null;
     try {
       const doc = await loadingTask.promise;
       if (pageNum < 1 || pageNum > doc.numPages) return false;
-      const page = await doc.getPage(pageNum);
+      page = await doc.getPage(pageNum);
       const baseVp = page.getViewport({ scale: 1 });
-      const scale = Math.min(1.5, 420 / Math.max(1, baseVp.width));
+      const scale = Math.min(1.5, 480 / Math.max(1, baseVp.width));
       const viewport = page.getViewport({ scale });
       canvas.width = Math.max(1, Math.floor(viewport.width));
       canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -512,6 +724,11 @@ export class PdfCompressorComponent implements OnDestroy {
     } catch {
       return false;
     } finally {
+      try {
+        page?.cleanup();
+      } catch {
+        // ignore
+      }
       await loadingTask.destroy();
     }
   }

@@ -11,23 +11,23 @@
 
   @if (largeFileWarning()) {
     <div class="c-pdf-compressor__alert c-pdf-compressor__alert--warn g--margin-bottom-4" role="status" aria-live="polite">
-      {{ 'tools.pdfCompressor.largeFileWarning' | translate }}
+      ⚠️ {{ 'tools.pdfCompressor.largeFileWarning' | translate }}
     </div>
   }
 
   @if (errorMessage()) {
     <div class="c-pdf-compressor__alert c-pdf-compressor__alert--error g--margin-bottom-4" role="alert" aria-live="polite">
-      {{ errorMessage() }}
+      ⚠️ {{ errorMessage() }}
     </div>
   }
 
-  <div class="l-columns l-columns--2">
+  <div class="l-columns l-columns--2 c-pdf-compressor__grid">
     <!-- Left Column: Upload & Compression Controls -->
     <div class="l-columns__area">
       <app-card [title]="'tools.pdfCompressor.uploadTitle' | translate" class="g--margin-bottom-4">
         <app-dropzone
           [title]="'tools.pdfCompressor.uploadTitle' | translate"
-          subtitle="Drop one or multiple .pdf files (100% offline processing)"
+          [subtitle]="'tools.pdfCompressor.dropSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="true"
           [maxSizeMb]="500"
@@ -54,9 +54,9 @@
                 </span>
                 <button
                   type="button"
-                  class="c-button c-button--small c-button--outline"
+                  class="c-button c-button--small c-button--outline c-pdf-compressor__remove-btn"
                   (click)="removeQueuedFile($index)"
-                  [attr.aria-label]="'Remove ' + file.fileName"
+                  [attr.aria-label]="('tools.pdfCompressor.removeFileAria' | translate) + ': ' + file.fileName"
                 >
                   ✕
                 </button>
@@ -80,8 +80,8 @@
             [attr.aria-checked]="preset() === 'extreme'"
             (click)="selectPreset('extreme')"
           >
-            <strong>Extreme</strong>
-            <span>96 DPI · 50%</span>
+            <strong>{{ 'tools.pdfCompressor.presetExtreme' | translate }}</strong>
+            <span>{{ 'tools.pdfCompressor.presetExtremeMeta' | translate }}</span>
           </button>
           <button
             type="button"
@@ -91,8 +91,8 @@
             [attr.aria-checked]="preset() === 'recommended'"
             (click)="selectPreset('recommended')"
           >
-            <strong>Recommended</strong>
-            <span>150 DPI · 72%</span>
+            <strong>{{ 'tools.pdfCompressor.presetRecommended' | translate }}</strong>
+            <span>{{ 'tools.pdfCompressor.presetRecommendedMeta' | translate }}</span>
           </button>
           <button
             type="button"
@@ -102,45 +102,47 @@
             [attr.aria-checked]="preset() === 'high_quality'"
             (click)="selectPreset('high_quality')"
           >
-            <strong>High Quality</strong>
-            <span>240 DPI · 86%</span>
+            <strong>{{ 'tools.pdfCompressor.presetHighQuality' | translate }}</strong>
+            <span>{{ 'tools.pdfCompressor.presetHighQualityMeta' | translate }}</span>
           </button>
         </div>
 
         <h3 class="c-pdf-compressor__section-heading">{{ 'tools.pdfCompressor.settingsTitle' | translate }}</h3>
 
         <div class="c-input g--margin-bottom-3">
-          <span class="c-input__label">Compression Engine</span>
-          <div class="c-pdf-compressor__mode-row">
+          <span class="c-input__label">{{ 'tools.pdfCompressor.engineLabel' | translate }}</span>
+          <div class="c-pdf-compressor__mode-row" role="group" [attr.aria-label]="'tools.pdfCompressor.engineLabel' | translate">
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="mode() === 'smart_stream'"
               [class.c-button--primary]="mode() === 'smart_stream'"
               [class.c-button--outline]="mode() !== 'smart_stream'"
               (click)="setMode('smart_stream')"
             >
-              Smart Stream (Keep Text)
+              {{ 'tools.pdfCompressor.engineSmartStream' | translate }}
             </button>
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="mode() === 'rasterize_pages'"
               [class.c-button--primary]="mode() === 'rasterize_pages'"
               [class.c-button--outline]="mode() !== 'rasterize_pages'"
               (click)="setMode('rasterize_pages')"
             >
-              Full Rasterize
+              {{ 'tools.pdfCompressor.engineRasterize' | translate }}
             </button>
           </div>
           @if (mode() === 'rasterize_pages') {
             <p class="c-pdf-compressor__hint">
-              Rasterize mode converts pages to compact JPEG images (text becomes non-selectable).
+              {{ 'tools.pdfCompressor.rasterizeHint' | translate }}
             </p>
           }
         </div>
 
         <div class="c-input g--margin-bottom-3">
           <label class="c-input__label" for="pdf-comp-dpi">
-            Target DPI: <strong>{{ targetDpi() }} DPI</strong>
+            {{ 'tools.pdfCompressor.targetDpiLabel' | translate }} <strong>{{ targetDpi() }} DPI</strong>
           </label>
           <input
             id="pdf-comp-dpi"
@@ -157,7 +159,7 @@
 
         <div class="c-input g--margin-bottom-3">
           <label class="c-input__label" for="pdf-comp-quality">
-            JPEG Quality: <strong>{{ (jpegQuality() * 100).toFixed(0) }}%</strong>
+            {{ 'tools.pdfCompressor.jpegQualityLabel' | translate }} <strong>{{ (jpegQuality() * 100).toFixed(0) }}%</strong>
           </label>
           <input
             id="pdf-comp-quality"
@@ -168,13 +170,13 @@
             step="0.01"
             [ngModel]="jpegQuality()"
             (ngModelChange)="setJpegQuality($event)"
-            [attr.aria-valuetext]="(jpegQuality() * 100).toFixed(0) + '% JPEG quality'"
+            [attr.aria-valuetext]="(jpegQuality() * 100).toFixed(0) + '%'"
           />
         </div>
 
         <div class="c-input g--margin-bottom-3">
           <label class="c-input__label" for="pdf-comp-maxdim">
-            Max Image Edge: <strong>{{ maxImageDimensionPx() }} px</strong>
+            {{ 'tools.pdfCompressor.maxEdgeLabel' | translate }} <strong>{{ maxImageDimensionPx() }} px</strong>
           </label>
           <input
             id="pdf-comp-maxdim"
@@ -190,27 +192,49 @@
         </div>
 
         <div class="c-pdf-compressor__toggles">
-          <label class="c-pdf-compressor__check">
-            <input type="checkbox" [checked]="convertToGrayscale()" (change)="toggleGrayscale()" />
-            <span>Convert images to Grayscale</span>
+          <label class="c-pdf-compressor__check" for="chk-grayscale">
+            <input
+              id="chk-grayscale"
+              type="checkbox"
+              [checked]="convertToGrayscale()"
+              (change)="toggleGrayscale()"
+            />
+            <span>{{ 'tools.pdfCompressor.optGrayscale' | translate }}</span>
           </label>
-          <label class="c-pdf-compressor__check">
-            <input type="checkbox" [checked]="stripMetadata()" (change)="toggleStripMetadata()" />
-            <span>Strip Info & XMP metadata</span>
+          <label class="c-pdf-compressor__check" for="chk-strip-meta">
+            <input
+              id="chk-strip-meta"
+              type="checkbox"
+              [checked]="stripMetadata()"
+              (change)="toggleStripMetadata()"
+            />
+            <span>{{ 'tools.pdfCompressor.optStripMetadata' | translate }}</span>
           </label>
-          <label class="c-pdf-compressor__check">
-            <input type="checkbox" [checked]="removeThumbnails()" (change)="toggleRemoveThumbnails()" />
-            <span>Remove embedded page thumbnails</span>
+          <label class="c-pdf-compressor__check" for="chk-remove-thumbs">
+            <input
+              id="chk-remove-thumbs"
+              type="checkbox"
+              [checked]="removeThumbnails()"
+              (change)="toggleRemoveThumbnails()"
+            />
+            <span>{{ 'tools.pdfCompressor.optRemoveThumbnails' | translate }}</span>
           </label>
         </div>
 
         @if (isProcessing()) {
-          <div class="g--margin-top-4" aria-live="polite">
+          <div class="c-pdf-compressor__progress-row g--margin-top-4" aria-live="polite">
             <app-progress-bar [value]="progressPercent()" [label]="progressStage()" />
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="cancelCompression()"
+            >
+              {{ 'tools.pdfCompressor.cancelBtn' | translate }}
+            </button>
           </div>
         }
 
-        <div card-footer class="l-extremo">
+        <div card-footer class="l-extremo c-pdf-compressor__footer">
           <button
             type="button"
             class="l-extremo__area-izquierda c-button c-button--outline"
@@ -224,28 +248,34 @@
             [disabled]="!canCompress()"
             (click)="compressAll()"
           >
-            {{ 'tools.pdfCompressor.compressBtn' | translate }}
+            {{ (isProcessing() ? 'tools.pdfCompressor.compressingBtn' : 'tools.pdfCompressor.compressBtn') | translate }}
           </button>
         </div>
       </app-card>
     </div>
 
     <!-- Right Column: Savings Metrics & Split Visual Preview -->
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-compressor__preview-col">
       <app-card [title]="'tools.pdfCompressor.previewTitle' | translate">
         @if (results().length > 0) {
+          @if (isResultStale()) {
+            <div class="c-pdf-compressor__alert c-pdf-compressor__alert--warn g--margin-bottom-3" role="status">
+              ⚠️ {{ 'tools.pdfCompressor.staleHint' | translate }}
+            </div>
+          }
+
           <div class="c-pdf-compressor__savings g--margin-bottom-4" aria-live="polite">
             <div class="c-pdf-compressor__savings-stat">
-              <span>Original</span>
+              <span>{{ 'tools.pdfCompressor.statOriginal' | translate }}</span>
               <strong>{{ formatBytes(totalOriginalBytes()) }}</strong>
             </div>
             <div class="c-pdf-compressor__savings-stat">
-              <span>Compressed</span>
+              <span>{{ 'tools.pdfCompressor.statCompressed' | translate }}</span>
               <strong>{{ formatBytes(totalCompressedBytes()) }}</strong>
             </div>
             <div class="c-pdf-compressor__savings-stat c-pdf-compressor__savings-stat--highlight">
-              <span>Saved</span>
-              <strong>-{{ totalSavingsPercent() }}% ({{ formatBytes(totalSavedBytes()) }})</strong>
+              <span>{{ 'tools.pdfCompressor.statSaved' | translate }}</span>
+              <strong>{{ totalSavingsPercent() }}% ({{ formatBytes(totalSavedBytes()) }})</strong>
             </div>
           </div>
 
@@ -263,15 +293,15 @@
                   <strong>{{ res.outputFileName }}</strong>
                   <span>
                     {{ formatBytes(res.metrics.originalBytes) }} → {{ formatBytes(res.metrics.compressedBytes) }}
-                    (-{{ res.metrics.savingsPercent }}% · {{ res.metrics.imagesOptimized }} img)
+                    (-{{ res.metrics.savingsPercent }}% · {{ res.metrics.imagesOptimized }} {{ 'tools.pdfCompressor.imagesUnit' | translate }})
                   </span>
                   @if (res.metrics.usedOriginalFallback) {
-                    <small class="c-pdf-compressor__hint">Already optimal — kept smallest copy</small>
+                    <small class="c-pdf-compressor__hint">{{ 'tools.pdfCompressor.alreadyOptimal' | translate }}</small>
                   }
                 </button>
                 <button
                   type="button"
-                  class="c-button c-button--small c-button--primary"
+                  class="c-button c-button--small c-button--primary c-pdf-compressor__dl-btn"
                   (click)="downloadFile($index)"
                 >
                   {{ 'tools.pdfCompressor.downloadPdf' | translate }}
@@ -282,26 +312,31 @@
 
           @if (activeResult(); as active) {
             <div class="c-pdf-compressor__preview-box" [class.is-hidden]="!previewAvailable()">
-              <div class="l-extremo g--margin-bottom-2">
+              <div class="l-extremo g--margin-bottom-2 c-pdf-compressor__pager">
                 <button
                   type="button"
                   class="l-extremo__area-izquierda c-button c-button--small c-button--outline"
                   [disabled]="previewPageNumber() <= 1"
                   (click)="changePreviewPage(-1)"
                 >
-                  ← Prev
+                  {{ 'tools.pdfCompressor.prevPage' | translate }}
                 </button>
-                <span>Page {{ previewPageNumber() }} / {{ active.metrics.pageCount }}</span>
+                <span class="c-pdf-compressor__page-label">
+                  {{ 'tools.pdfCompressor.pageLabel' | translate }} {{ previewPageNumber() }} / {{ active.metrics.pageCount }}
+                </span>
                 <button
                   type="button"
                   class="l-extremo__area-derecha c-button c-button--small c-button--outline"
                   [disabled]="previewPageNumber() >= active.metrics.pageCount"
                   (click)="changePreviewPage(1)"
                 >
-                  Next →
+                  {{ 'tools.pdfCompressor.nextPage' | translate }}
                 </button>
               </div>
-              <app-split-preview beforeLabel="Original" afterLabel="Compressed">
+              <app-split-preview
+                [beforeLabel]="'tools.pdfCompressor.splitBefore' | translate"
+                [afterLabel]="'tools.pdfCompressor.splitAfter' | translate"
+              >
                 <canvas #beforeCanvas before class="c-pdf-compressor__canvas"></canvas>
                 <canvas #afterCanvas after class="c-pdf-compressor__canvas"></canvas>
               </app-split-preview>
@@ -321,7 +356,7 @@
           }
         } @else {
           <div class="c-pdf-compressor__empty">
-            <p>Drop a PDF or load the sample brochure on the left, then click Compress to inspect file size savings and quality.</p>
+            <p>{{ 'tools.pdfCompressor.emptyHint' | translate }}</p>
           </div>
         }
       </app-card>
