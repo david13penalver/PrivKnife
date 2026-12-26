@@ -29,7 +29,7 @@ import {
         #fileInput
         type="file"
         class="c-dropzone__input"
-        [accept]="accept()"
+        [attr.accept]="accept()"
         [multiple]="multiple()"
         [disabled]="disabled()"
         (change)="onFileInputChange($event)"

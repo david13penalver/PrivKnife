@@ -1,0 +1,456 @@
+<div
+  class="c-rd"
+  [class.c-rd--editing]="loadedDocument() !== null">
+  <!-- Tool Header -->
+  <header class="c-rd__hero">
+    <div class="g--flex-center g--margin-bottom-3">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.pdfRedaction.name' | translate }}</h1>
+    <p class="c-rd__subtitle">
+      {{ 'tools.pdfRedaction.description' | translate }}
+    </p>
+  </header>
+
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div
+      class="c-rd__alert"
+      role="alert"
+      aria-live="assertive">
+      <strong>{{ 'tools.pdfRedaction.errorPrefix' | translate }}</strong>
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Dropzone (if no document loaded) -->
+  @if (!loadedDocument()) {
+    <div class="c-rd__dropzone-wrap">
+      <app-dropzone
+        [title]="'tools.pdfRedaction.dropzoneTitle' | translate"
+        [subtitle]="'tools.pdfRedaction.dropzoneSubtitle' | translate"
+        accept=".pdf,application/pdf"
+        [disabled]="isProcessing()"
+        (filesSelected)="onFilesSelected($event)"
+        (rejected)="onFileRejected($event)" />
+    </div>
+  } @else {
+    <!-- Active Studio Workspace -->
+    <div class="c-rd__workspace">
+      <!-- Primary Canvas Panel -->
+      <div class="c-rd__main">
+        <app-card customClass="c-rd__card">
+          <!-- Top Controls Toolbar -->
+          <div class="c-rd__toolbar">
+            <!-- Row/Group 1: Document & Navigation -->
+            <div class="c-rd__toolbar-group">
+              <span
+                class="c-rd__filename"
+                [title]="loadedDocument()?.name">
+                <span aria-hidden="true">📄</span>
+                {{ loadedDocument()?.name }}
+              </span>
+
+              <div class="c-rd__nav">
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-rd__control-btn"
+                  [disabled]="currentPageIndex() === 0"
+                  (click)="goToPage(currentPageIndex() - 1)">
+                  <span aria-hidden="true">◀</span>
+                  <span>{{ 'tools.pdfRedaction.prevPage' | translate }}</span>
+                </button>
+
+                <div class="c-rd__page-jump">
+                  <span class="c-rd__page-text">
+                    {{ 'tools.pdfRedaction.pageLabel' | translate }}
+                  </span>
+                  <input
+                    type="number"
+                    class="c-rd__page-input"
+                    min="1"
+                    [max]="loadedDocument()?.pageCount || 1"
+                    [value]="currentPageIndex() + 1"
+                    [attr.aria-label]="'tools.pdfRedaction.jumpToPageAria' | translate"
+                    (change)="onPageInputChange($event)" />
+                  <span class="c-rd__page-text">
+                    {{ 'tools.pdfRedaction.ofLabel' | translate }} {{ loadedDocument()?.pageCount }}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-rd__control-btn"
+                  [disabled]="currentPageIndex() >= (loadedDocument()?.pageCount || 1) - 1"
+                  (click)="goToPage(currentPageIndex() + 1)">
+                  <span>{{ 'tools.pdfRedaction.nextPage' | translate }}</span>
+                  <span aria-hidden="true">▶</span>
+                </button>
+              </div>
+
+              <!-- Zoom Controls -->
+              <div class="c-rd__segmented" role="group" aria-label="Zoom controls">
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-rd__zoom-btn"
+                  [attr.aria-label]="'tools.pdfRedaction.zoomOutAria' | translate"
+                  [title]="'tools.pdfRedaction.zoomOutAria' | translate"
+                  [disabled]="zoomLevel() <= minZoom"
+                  (click)="zoomOut()">
+                  −
+                </button>
+                <span class="c-rd__zoom-value">
+                  {{ Math.round(zoomLevel() * 100) }}%
+                </span>
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-rd__zoom-btn"
+                  [attr.aria-label]="'tools.pdfRedaction.zoomInAria' | translate"
+                  [title]="'tools.pdfRedaction.zoomInAria' | translate"
+                  [disabled]="zoomLevel() >= maxZoom"
+                  (click)="zoomIn()">
+                  +
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-rd__control-btn"
+                  [attr.aria-label]="'tools.pdfRedaction.zoomFitAria' | translate"
+                  [title]="'tools.pdfRedaction.zoomFitAria' | translate"
+                  [disabled]="zoomLevel() === 1"
+                  (click)="fitZoom()">
+                  {{ 'tools.pdfRedaction.zoomFit' | translate }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Row/Group 2: Drawing Tools & History Actions -->
+            <div class="c-rd__toolbar-group">
+              <!-- Interaction Mode: Draw / Pan -->
+              <div class="c-rd__segmented" role="group" aria-label="Pointer mode">
+                <button
+                  type="button"
+                  class="c-button c-button--small c-rd__seg-btn"
+                  [class.c-button--primary]="interactionMode() === 'draw'"
+                  [class.c-button--ghost]="interactionMode() !== 'draw'"
+                  [attr.aria-pressed]="interactionMode() === 'draw'"
+                  [title]="'tools.pdfRedaction.modeDrawTitle' | translate"
+                  (click)="setInteractionMode('draw')">
+                  <span aria-hidden="true">✏️</span>
+                  <span>{{ 'tools.pdfRedaction.modeDraw' | translate }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small c-rd__seg-btn"
+                  [class.c-button--primary]="interactionMode() === 'pan'"
+                  [class.c-button--ghost]="interactionMode() !== 'pan'"
+                  [attr.aria-pressed]="interactionMode() === 'pan'"
+                  [title]="'tools.pdfRedaction.modePanTitle' | translate"
+                  (click)="setInteractionMode('pan')">
+                  <span aria-hidden="true">✋</span>
+                  <span>{{ 'tools.pdfRedaction.modePan' | translate }}</span>
+                </button>
+              </div>
+
+              <!-- Blackout / Whiteout Toggle -->
+              <div class="c-rd__segmented" role="group" aria-label="Redaction style">
+                <button
+                  type="button"
+                  class="c-button c-button--small c-rd__seg-btn"
+                  [class.c-button--primary]="activeTool() === 'black'"
+                  [class.c-button--ghost]="activeTool() !== 'black'"
+                  [attr.aria-pressed]="activeTool() === 'black'"
+                  [title]="'tools.pdfRedaction.toolBlackoutTitle' | translate"
+                  (click)="setActiveTool('black'); setInteractionMode('draw')">
+                  <span class="c-rd__swatch c-rd__swatch--black" aria-hidden="true"></span>
+                  <span>{{ 'tools.pdfRedaction.toolBlackout' | translate }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small c-rd__seg-btn"
+                  [class.c-button--primary]="activeTool() === 'white'"
+                  [class.c-button--ghost]="activeTool() !== 'white'"
+                  [attr.aria-pressed]="activeTool() === 'white'"
+                  [title]="'tools.pdfRedaction.toolWhiteoutTitle' | translate"
+                  (click)="setActiveTool('white'); setInteractionMode('draw')">
+                  <span class="c-rd__swatch c-rd__swatch--white" aria-hidden="true"></span>
+                  <span>{{ 'tools.pdfRedaction.toolWhiteout' | translate }}</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="c-button c-button--ghost c-button--small c-rd__control-btn"
+                [disabled]="currentPageRedactions().length === 0"
+                (click)="undoRedaction()">
+                <span aria-hidden="true">↩</span>
+                <span>{{ 'tools.pdfRedaction.undo' | translate }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="c-button c-button--ghost c-button--small c-rd__control-btn"
+                [disabled]="!canRedo()"
+                (click)="redoRedaction()">
+                <span aria-hidden="true">↪</span>
+                <span>{{ 'tools.pdfRedaction.redo' | translate }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="c-button c-button--ghost c-button--small c-rd__control-btn"
+                [disabled]="currentPageRedactions().length === 0"
+                (click)="clearCurrentPageRedactions()">
+                <span aria-hidden="true">🗑️</span>
+                <span>{{ 'tools.pdfRedaction.clearPage' | translate }}</span>
+              </button>
+
+              <app-button
+                variant="outline"
+                size="small"
+                (clicked)="resetDocument()">
+                <span aria-hidden="true">✕</span>
+                {{ 'tools.pdfRedaction.close' | translate }}
+              </app-button>
+
+              <app-button
+                variant="primary"
+                [loading]="isProcessing()"
+                (clicked)="downloadSanitizedPdf()">
+                <span aria-hidden="true">🔒</span>
+                {{ 'tools.pdfRedaction.exportBtn' | translate }} ({{ totalRedactionCount() }})
+              </app-button>
+            </div>
+          </div>
+
+          <!-- Export Progress Bar -->
+          @if (isProcessing()) {
+            <div class="c-rd__progress">
+              <app-progress-bar
+                [value]="exportProgress()"
+                [label]="exportStage() || ('tools.pdfRedaction.exportingLabel' | translate)"
+                [indeterminate]="exportProgress() === 0" />
+              <app-button
+                variant="outline"
+                size="small"
+                (clicked)="cancelCurrentExport()">
+                {{ 'tools.pdfRedaction.cancelExport' | translate }}
+              </app-button>
+            </div>
+          }
+
+          <!-- Status / Options Strip -->
+          <div class="c-rd__status-bar">
+            <span>{{ 'tools.pdfRedaction.stageHint' | translate }}</span>
+            @if (isRenderingPreview()) {
+              <span class="c-rd__rendering">
+                <span aria-hidden="true">⏳</span>
+                {{ 'tools.pdfRedaction.renderingPreview' | translate }}
+              </span>
+            }
+          </div>
+
+          <!-- Encrypted Metadata Notice -->
+          @if (loadedDocument()?.isEncrypted) {
+            <div class="c-rd__notice" role="note">
+              <span aria-hidden="true">ℹ️</span>
+              {{ 'tools.pdfRedaction.encryptedWarning' | translate }}
+            </div>
+          }
+
+          <!-- Redaction Canvas Stage (safe overflow centering with margin: auto) -->
+          <div
+            #stageViewport
+            class="c-rd__stage"
+            [class.c-rd__stage--pan]="interactionMode() === 'pan'">
+            <div
+              #canvasContainer
+              class="c-rd__page"
+              [class.c-rd__page--pan]="interactionMode() === 'pan'"
+              [style.width.px]="currentPageDimensions().displayWidth"
+              [style.height.px]="currentPageDimensions().displayHeight"
+              (pointerdown)="onPointerDown($event)">
+
+              @if (currentPagePreview()) {
+                <img
+                  class="c-rd__preview-img"
+                  [src]="currentPagePreview()"
+                  [alt]="'tools.pdfRedaction.previewAlt' | translate"
+                  draggable="false" />
+              } @else {
+                <div class="c-rd__fallback">
+                  <span class="c-rd__fallback-icon" aria-hidden="true">📑</span>
+                  <strong class="c-rd__fallback-title">
+                    {{ loadedDocument()?.name }}
+                  </strong>
+                  <span class="c-rd__fallback-text">
+                    {{ 'tools.pdfRedaction.fallbackHint' | translate: { page: currentPageIndex() + 1, mode: activeTool() === 'black' ? ('tools.pdfRedaction.toolBlackout' | translate) : ('tools.pdfRedaction.toolWhiteout' | translate) } }}
+                  </span>
+                </div>
+              }
+
+              <!-- Active Dragging Rectangle Preview -->
+              @if (activeDragBox(); as drag) {
+                <div
+                  class="c-rd__drag-box"
+                  [class.c-rd__drag-box--white]="activeTool() === 'white'"
+                  [style.left.px]="drag.x"
+                  [style.top.px]="drag.y"
+                  [style.width.px]="drag.width"
+                  [style.height.px]="drag.height">
+                </div>
+              }
+
+              <!-- Rendered Redaction Boxes for Current Page -->
+              @for (box of currentPageRedactions(); track box.id) {
+                <div
+                  class="c-rd__box"
+                  [class.c-rd__box--white]="box.color === 'white'"
+                  [class.c-rd__box--black]="box.color === 'black'"
+                  [class.c-rd__box--hovered]="hoveredBoxId() === box.id"
+                  [style.left.px]="box.x * displayScale()"
+                  [style.top.px]="(currentPageDimensions().pdfHeight - box.y - box.height) * verticalScale()"
+                  [style.width.px]="box.width * displayScale()"
+                  [style.height.px]="box.height * verticalScale()"
+                  (pointerenter)="hoveredBoxId.set(box.id)"
+                  (pointerleave)="hoveredBoxId.set(null)">
+                  <button
+                    type="button"
+                    class="c-rd__box-remove"
+                    [attr.aria-label]="'tools.pdfRedaction.removeBoxAria' | translate"
+                    [title]="'tools.pdfRedaction.removeBoxAria' | translate"
+                    (pointerdown)="$event.stopPropagation()"
+                    (click)="removeRedactionBox(box.id); $event.stopPropagation()">
+                    ×
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Footer Hint -->
+          <div class="c-rd__stage-footer">
+            <p>{{ 'tools.pdfRedaction.stageFooterHint' | translate }}</p>
+            <p class="c-rd__shortcuts">{{ 'tools.pdfRedaction.shortcutsHint' | translate }}</p>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Right Inspector Sidebar (sticky on desktop & ultrawide, stacked below on mobile/tablet) -->
+      <aside class="c-rd__sidebar" aria-label="Redaction Inspector">
+        <app-card>
+          <h2 class="c-rd__sidebar-title">
+            {{ 'tools.pdfRedaction.sidebarTitle' | translate }}
+          </h2>
+
+          <div class="c-rd__summary-row">
+            <span>{{ 'tools.pdfRedaction.sidebarTotal' | translate }}</span>
+            <strong class="c-rd__summary-count">{{ totalRedactionCount() }}</strong>
+          </div>
+
+          @if (totalRedactionCount() > 0) {
+            <button
+              type="button"
+              class="c-button c-button--outline c-button--small c-rd__clear-all-btn"
+              (click)="clearAllRedactions()">
+              <span aria-hidden="true">🗑️</span>
+              {{ 'tools.pdfRedaction.clearAll' | translate }}
+            </button>
+          }
+
+          <!-- Multi-page quick jump -->
+          @if (pageSummaries().length > 1) {
+            <section class="c-rd__section">
+              <h3 class="c-rd__section-title">
+                {{ 'tools.pdfRedaction.sidebarPages' | translate }}
+              </h3>
+              <div class="c-rd__page-chips">
+                @for (page of pageSummaries(); track page.pageIndex) {
+                  <button
+                    type="button"
+                    class="c-button c-button--chip c-rd__page-chip"
+                    [class.is-active]="page.pageIndex === currentPageIndex()"
+                    (click)="goToPage(page.pageIndex)">
+                    <span>{{ page.displayNumber }}</span>
+                    @if (page.boxCount > 0) {
+                      <span class="c-rd__chip-count">{{ page.boxCount }}</span>
+                    }
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
+          <!-- Current page redaction boxes list -->
+          <section class="c-rd__section">
+            <h3 class="c-rd__section-title">
+              {{ 'tools.pdfRedaction.sidebarBoxesOnPage' | translate }} ({{ currentPageRedactions().length }})
+            </h3>
+            @if (currentPageRedactions().length === 0) {
+              <p class="c-rd__empty-boxes">
+                {{ 'tools.pdfRedaction.sidebarNoBoxes' | translate }}
+              </p>
+            } @else {
+              <ul class="c-rd__box-list">
+                @for (box of currentPageRedactions(); track box.id; let i = $index) {
+                  <li
+                    class="c-rd__box-item"
+                    [class.c-rd__box-item--hovered]="hoveredBoxId() === box.id"
+                    (pointerenter)="hoveredBoxId.set(box.id)"
+                    (pointerleave)="hoveredBoxId.set(null)">
+                    <div class="c-rd__box-item-info">
+                      <span
+                        class="c-rd__swatch"
+                        [class.c-rd__swatch--black]="box.color === 'black'"
+                        [class.c-rd__swatch--white]="box.color === 'white'"
+                        aria-hidden="true"></span>
+                      <div>
+                        <div class="c-rd__box-item-title">
+                          #{{ i + 1 }} · {{ box.color === 'white' ? ('tools.pdfRedaction.sidebarBoxWhite' | translate) : ('tools.pdfRedaction.sidebarBoxBlack' | translate) }}
+                        </div>
+                        <div class="c-rd__box-item-meta">
+                          {{ 'tools.pdfRedaction.sidebarBoxMeta' | translate: { w: Math.round(box.width), h: Math.round(box.height) } }}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      class="c-button c-button--ghost c-button--small c-rd__item-delete"
+                      [attr.aria-label]="'tools.pdfRedaction.removeBoxAria' | translate"
+                      [title]="'tools.pdfRedaction.removeBoxAria' | translate"
+                      (click)="removeRedactionBox(box.id)">
+                      ×
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <!-- Sanitization Guarantees Checklist -->
+          <section class="c-rd__section">
+            <h3 class="c-rd__section-title">
+              {{ 'tools.pdfRedaction.sidebarChecklistTitle' | translate }}
+            </h3>
+            <ul class="c-rd__checklist">
+              <li><span aria-hidden="true">✓</span> {{ 'tools.pdfRedaction.sidebarCheck1' | translate }}</li>
+              <li><span aria-hidden="true">✓</span> {{ 'tools.pdfRedaction.sidebarCheck2' | translate }}</li>
+              <li><span aria-hidden="true">✓</span> {{ 'tools.pdfRedaction.sidebarCheck3' | translate }}</li>
+              <li><span aria-hidden="true">✓</span> {{ 'tools.pdfRedaction.sidebarCheck4' | translate }}</li>
+            </ul>
+          </section>
+        </app-card>
+      </aside>
+    </div>
+  }
+
+  <!-- Educational Privacy Card -->
+  <div class="c-rd__guarantee">
+    <app-card [title]="'tools.pdfRedaction.guaranteeTitle' | translate">
+      <p class="c-rd__guarantee-text">
+        {{ 'tools.pdfRedaction.guaranteeBody' | translate }}
+      </p>
+    </app-card>
+  </div>
+</div>

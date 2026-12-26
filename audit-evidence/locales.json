@@ -1,6 +1,6 @@
 {
-  "englishKeys": 103,
-  "spanishKeys": 1483,
+  "englishKeys": 119,
+  "spanishKeys": 2039,
   "missing": [],
   "identical": [
     {
@@ -10,6 +10,22 @@
     {
       "key": "common.error",
       "text": "Error"
+    },
+    {
+      "key": "common.buildPlate.preset_a1_mini",
+      "text": "Bambu A1 Mini"
+    },
+    {
+      "key": "common.buildPlate.preset_prusa_mk4",
+      "text": "Prusa MK4 / Core One"
+    },
+    {
+      "key": "common.buildPlate.preset_bambu_256",
+      "text": "Bambu P1S / X1C / A1"
+    },
+    {
+      "key": "common.buildPlate.preset_voron_300",
+      "text": "Voron / K1 Max"
     },
     {
       "key": "header.title",

@@ -1,8 +1,10 @@
 export type RedactionColor = 'black' | 'white';
 
+export type RedactionInteractionMode = 'draw' | 'pan';
+
 export interface RedactionBox {
   id: string;
-  x: number; // In PDF points from bottom-left or canvas coords
+  x: number; // In PDF points from bottom-left
   y: number;
   width: number;
   height: number;
@@ -28,6 +30,20 @@ export interface RedactionDocument {
   pageCount: number;
   pages: RedactionPageInfo[];
   buffer: ArrayBuffer;
+  isEncrypted?: boolean;
+}
+
+export interface RedactionPreviewResult {
+  url: string;
+  width: number;
+  height: number;
+  isObjectUrl?: boolean;
+}
+
+export interface RedactionProgressEvent {
+  currentPage: number;
+  totalPages: number;
+  percent: number;
 }
 
 export interface SanitizationOptions {
@@ -40,4 +56,7 @@ export type RedactionWorkerRequest = {
   redactions: PageRedaction[];
 };
 
-export type RedactionWorkerResponse = { bytes: Uint8Array<ArrayBuffer> } | { error: string };
+export type RedactionWorkerResponse =
+  | { type: 'progress'; currentPage: number; totalPages: number; percent: number }
+  | { type: 'complete'; bytes: Uint8Array<ArrayBuffer> }
+  | { type: 'error'; error: string };

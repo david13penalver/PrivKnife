@@ -16,6 +16,7 @@ export const enToolLoaders = {
   passportBiometricPhoto: () => import('./en-tools/passportBiometricPhoto'),
   heicAvifConverter: () => import('./en-tools/heicAvifConverter'),
   pdfSignerStamper: () => import('./en-tools/pdfSignerStamper'),
+  pdfRedaction: () => import('./en-tools/pdfRedaction'),
   facePlateBlur: () => import('./en-tools/facePlateBlur'),
   localOcrTextExtractor: () => import('./en-tools/localOcrTextExtractor'),
   fileEncryptorVault: () => import('./en-tools/fileEncryptorVault'),
