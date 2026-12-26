@@ -40,6 +40,14 @@ function isNodeRuntime(): boolean {
   );
 }
 
+function resolveBrowserAssetUrl(assetPath: string): string {
+  const loc = (globalThis as { location?: { origin?: string } }).location;
+  if (loc?.origin && /^https?:/i.test(loc.origin)) {
+    return new URL(assetPath, loc.origin).href;
+  }
+  return assetPath;
+}
+
 async function getQpdfInstance(): Promise<QpdfRuntimeModule> {
   if (!cachedModulePromise) {
     cachedModulePromise = (async () => {
@@ -64,7 +72,10 @@ async function getQpdfInstance(): Promise<QpdfRuntimeModule> {
       };
 
       try {
-        const imported: any = await import('@neslinesli93/qpdf-wasm');
+        const isNode = isNodeRuntime();
+        const imported: any = isNode
+          ? await import('@neslinesli93/qpdf-wasm')
+          : await import(/* @vite-ignore */ resolveBrowserAssetUrl('/assets/wasm/qpdf.mjs'));
         const factory =
           typeof imported === 'function'
             ? imported
@@ -79,9 +90,9 @@ async function getQpdfInstance(): Promise<QpdfRuntimeModule> {
         const instance: QpdfRuntimeModule = await factory({
           noInitialRun: true,
           locateFile: (fileName: string, scriptDirectory: string) =>
-            isNodeRuntime()
+            isNode
               ? `${scriptDirectory}${fileName}`
-              : `/assets/wasm/${fileName}`,
+              : resolveBrowserAssetUrl(`/assets/wasm/${fileName}`),
         });
         return instance;
       } finally {

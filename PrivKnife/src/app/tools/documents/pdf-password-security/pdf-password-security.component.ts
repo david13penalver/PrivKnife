@@ -11,6 +11,7 @@ import { Card, Dropzone, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
 import {
   evaluatePasswordStrength,
+  generateStrongPassword,
   inspectPdfEncryption,
   protectPdf,
   unlockPdf,
@@ -26,10 +27,29 @@ import {
   PdfPasswordWorkerResponse,
   PdfPrintPermission,
   PdfProtectOptions,
+  PdfSecurityErrorCode,
   PdfSecurityMode,
 } from './types';
 
 const LARGE_FILE_THRESHOLD_BYTES = 100 * 1024 * 1024;
+
+const ERROR_CODE_KEYS: Record<PdfSecurityErrorCode, string> = {
+  INVALID_INPUT: 'tools.pdfPasswordSecurity.errInvalidPdf',
+  INVALID_OPTIONS: 'tools.pdfPasswordSecurity.errInvalidOptions',
+  WRONG_PASSWORD: 'tools.pdfPasswordSecurity.errWrongPassword',
+  ALREADY_UNENCRYPTED: 'tools.pdfPasswordSecurity.errAlreadyUnencrypted',
+  INVALID_PDF: 'tools.pdfPasswordSecurity.errInvalidPdf',
+  WASM_LOAD_ERROR: 'tools.pdfPasswordSecurity.errWasmLoad',
+  WORKER_ERROR: 'tools.pdfPasswordSecurity.errWorkerFailed',
+};
+
+const STRENGTH_GRADE_KEYS: Record<PasswordStrengthReport['grade'], string> = {
+  empty: 'tools.pdfPasswordSecurity.gradeEmpty',
+  weak: 'tools.pdfPasswordSecurity.gradeWeak',
+  fair: 'tools.pdfPasswordSecurity.gradeFair',
+  strong: 'tools.pdfPasswordSecurity.gradeStrong',
+  excellent: 'tools.pdfPasswordSecurity.gradeExcellent',
+};
 
 function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -82,8 +102,10 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
   readonly errorMessage = signal<string | null>(null);
   readonly largeFileWarning = signal<boolean>(false);
   readonly lastResult = signal<PdfPasswordSecurityResult | null>(null);
+  private readonly lastExportSignature = signal<string | null>(null);
 
   private activeWorker: Worker | null = null;
+  private activeWorkerCancel: (() => void) | null = null;
   private createdObjectUrls = new Set<string>();
 
   readonly formattedInputSize = computed(() =>
@@ -114,8 +136,28 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
     allowAccessibility: this.allowAccessibility(),
   }));
 
+  private readonly currentProtectSignature = computed<string>(() =>
+    JSON.stringify({
+      name: this.pdfFileName(),
+      size: this.pdfSizeBytes(),
+      options: this.currentProtectOptions(),
+    })
+  );
+
+  readonly isResultStale = computed<boolean>(() => {
+    const res = this.lastResult();
+    const sig = this.lastExportSignature();
+    return Boolean(
+      res?.success &&
+        res.mode === 'protect' &&
+        sig &&
+        sig !== this.currentProtectSignature()
+    );
+  });
+
   readonly canProtect = computed<boolean>(() => {
     if (!this.pdfBytes() || this.isProcessing()) return false;
+    if (this.encryptionInfo()?.requiresUserPassword) return false;
     if (this.passwordsMismatch()) return false;
     return validateProtectOptions(this.currentProtectOptions());
   });
@@ -131,17 +173,23 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
   });
 
   ngOnDestroy(): void {
-    this.terminateWorker();
+    this.cancelActiveWorker();
     this.revokeAllObjectUrls();
     this.clearSecretSignals();
     this.pdfBytes.set(null);
     this.lastResult.set(null);
+    this.lastExportSignature.set(null);
+  }
+
+  strengthGradeKey(grade: PasswordStrengthReport['grade']): string {
+    return STRENGTH_GRADE_KEYS[grade];
   }
 
   setMode(nextMode: PdfSecurityMode): void {
     this.mode.set(nextMode);
     this.errorMessage.set(null);
     this.lastResult.set(null);
+    this.lastExportSignature.set(null);
   }
 
   setKeyLength(bits: number | string): void {
@@ -160,17 +208,37 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
     this.showUnlockPassword.update((v) => !v);
   }
 
+  applyGeneratedPassword(): void {
+    const pw = generateStrongPassword(20);
+    this.userPassword.set(pw);
+    this.confirmPassword.set(pw);
+    this.showUserPassword.set(true);
+  }
+
+  async useProtectedResultInUnlock(): Promise<void> {
+    const res = this.lastResult();
+    if (!res?.success || res.mode !== 'protect' || !res.bytes) return;
+    const copy = new Uint8Array(res.bytes);
+    const file = new File([copy.buffer as ArrayBuffer], res.fileName, {
+      type: 'application/pdf',
+    });
+    this.setMode('unlock');
+    await this.onFileDropped([file]);
+  }
+
   async onFileDropped(files: File[]): Promise<void> {
     if (!files || files.length === 0) return;
     const file = files[0];
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      this.errorMessage.set('Please select a valid .pdf document.');
+      this.largeFileWarning.set(false);
+      this.errorMessage.set('tools.pdfPasswordSecurity.errInvalidPdf');
       return;
     }
 
     this.errorMessage.set(null);
     this.lastResult.set(null);
+    this.lastExportSignature.set(null);
     this.largeFileWarning.set(file.size > LARGE_FILE_THRESHOLD_BYTES);
 
     try {
@@ -180,15 +248,12 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
       this.pdfFileName.set(file.name);
       this.pdfSizeBytes.set(file.size || bytes.byteLength);
       this.encryptionInfo.set(info);
-    } catch (err: unknown) {
+    } catch {
       this.pdfBytes.set(null);
       this.pdfSizeBytes.set(0);
       this.encryptionInfo.set(null);
-      this.errorMessage.set(
-        err instanceof Error
-          ? err.message
-          : 'Unable to read PDF encryption metadata.'
-      );
+      this.largeFileWarning.set(false);
+      this.errorMessage.set('tools.pdfPasswordSecurity.errInspectFailed');
     }
   }
 
@@ -209,6 +274,8 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
     this.progressStage.set('Initializing QPDF WASM encryption');
     this.errorMessage.set(null);
     this.lastResult.set(null);
+    this.lastExportSignature.set(null);
+    const sig = this.currentProtectSignature();
 
     try {
       const result = await this.runSecurityWorker({
@@ -218,13 +285,19 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
         options: this.currentProtectOptions(),
       });
       this.lastResult.set(result);
-      if (!result.success) {
-        this.errorMessage.set(result.error || 'Failed to encrypt PDF.');
+      if (result.success) {
+        this.lastExportSignature.set(sig);
+      } else {
+        this.errorMessage.set(
+          this.mapErrorCodeKey(result.errorCode, 'tools.pdfPasswordSecurity.errProtectFailed')
+        );
       }
     } catch (err: unknown) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'PDF encryption failed.'
-      );
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        this.errorMessage.set('tools.pdfPasswordSecurity.errCancelled');
+      } else {
+        this.errorMessage.set('tools.pdfPasswordSecurity.errProtectFailed');
+      }
     } finally {
       this.isProcessing.set(false);
     }
@@ -239,6 +312,7 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
     this.progressStage.set('Initializing QPDF WASM decryption');
     this.errorMessage.set(null);
     this.lastResult.set(null);
+    this.lastExportSignature.set(null);
 
     try {
       const result = await this.runSecurityWorker({
@@ -249,15 +323,25 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
       });
       this.lastResult.set(result);
       if (!result.success) {
-        this.errorMessage.set(result.error || 'Failed to unlock PDF.');
+        this.errorMessage.set(
+          this.mapErrorCodeKey(result.errorCode, 'tools.pdfPasswordSecurity.errUnlockFailed')
+        );
       }
     } catch (err: unknown) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'PDF decryption failed.'
-      );
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        this.errorMessage.set('tools.pdfPasswordSecurity.errCancelled');
+      } else {
+        this.errorMessage.set('tools.pdfPasswordSecurity.errUnlockFailed');
+      }
     } finally {
       this.isProcessing.set(false);
     }
+  }
+
+  cancelProcessing(): void {
+    this.cancelActiveWorker();
+    this.isProcessing.set(false);
+    this.errorMessage.set('tools.pdfPasswordSecurity.errCancelled');
   }
 
   downloadResult(): void {
@@ -281,7 +365,7 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
   }
 
   reset(): void {
-    this.terminateWorker();
+    this.cancelActiveWorker();
     this.revokeAllObjectUrls();
     this.clearSecretSignals();
 
@@ -305,6 +389,11 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
     this.errorMessage.set(null);
     this.largeFileWarning.set(false);
     this.lastResult.set(null);
+    this.lastExportSignature.set(null);
+  }
+
+  private mapErrorCodeKey(code: PdfSecurityErrorCode | undefined, fallback: string): string {
+    return code ? ERROR_CODE_KEYS[code] ?? fallback : fallback;
   }
 
   private clearSecretSignals(): void {
@@ -326,7 +415,28 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
   }
 
   private runWorkerInspect(pdfBytes: Uint8Array): Promise<PdfEncryptionInfo> {
+    this.cancelActiveWorker();
     return new Promise((resolve, reject) => {
+      let settled = false;
+      const settleResolve = (info: PdfEncryptionInfo) => {
+        if (settled) return;
+        settled = true;
+        this.activeWorkerCancel = null;
+        this.terminateWorker();
+        resolve(info);
+      };
+      const settleReject = (err: unknown) => {
+        if (settled) return;
+        settled = true;
+        this.activeWorkerCancel = null;
+        this.terminateWorker();
+        reject(err);
+      };
+
+      this.activeWorkerCancel = () => {
+        settleReject(new DOMException('Cancelled by user', 'AbortError'));
+      };
+
       try {
         const worker = new Worker(new URL('./worker', import.meta.url), {
           type: 'module',
@@ -335,26 +445,28 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
 
         worker.onmessage = (event: MessageEvent<PdfPasswordWorkerResponse>) => {
           const msg = event.data;
+          if (!msg || typeof msg !== 'object') return;
           if (msg.type === 'inspect_done') {
-            this.terminateWorker();
             if (msg.info) {
-              resolve(msg.info);
+              settleResolve(msg.info);
             } else {
-              reject(new Error(msg.error || 'Failed to inspect PDF.'));
+              settleReject(new Error(msg.error || 'Failed to inspect PDF.'));
             }
           }
         };
 
         worker.onerror = (err) => {
-          this.terminateWorker();
-          reject(err);
+          settleReject(err);
+        };
+
+        worker.onmessageerror = () => {
+          settleReject(new Error('Worker message error during inspection.'));
         };
 
         const req: PdfPasswordWorkerRequest = { type: 'inspect', pdfBytes };
         worker.postMessage(req);
       } catch (err) {
-        this.terminateWorker();
-        reject(err);
+        settleReject(err);
       }
     });
   }
@@ -365,6 +477,27 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
     if (typeof Worker !== 'undefined') {
       try {
         return await new Promise<PdfPasswordSecurityResult>((resolve, reject) => {
+          this.cancelActiveWorker();
+          let settled = false;
+          const settleResolve = (result: PdfPasswordSecurityResult) => {
+            if (settled) return;
+            settled = true;
+            this.activeWorkerCancel = null;
+            this.terminateWorker();
+            resolve(result);
+          };
+          const settleReject = (err: unknown) => {
+            if (settled) return;
+            settled = true;
+            this.activeWorkerCancel = null;
+            this.terminateWorker();
+            reject(err);
+          };
+
+          this.activeWorkerCancel = () => {
+            settleReject(new DOMException('Cancelled by user', 'AbortError'));
+          };
+
           try {
             const worker = new Worker(new URL('./worker', import.meta.url), {
               type: 'module',
@@ -375,29 +508,34 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
               event: MessageEvent<PdfPasswordWorkerResponse>
             ) => {
               const msg = event.data;
+              if (!msg || typeof msg !== 'object') return;
               if (msg.type === 'progress') {
                 this.progressPercent.set(msg.percent);
                 this.progressStage.set(msg.stage);
                 return;
               }
-              if (msg.type === 'done') {
-                this.terminateWorker();
-                resolve(msg.result);
+              if (msg.type === 'done' && msg.result && typeof msg.result.success === 'boolean') {
+                settleResolve(msg.result);
               }
             };
 
             worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
+              settleReject(err);
+            };
+
+            worker.onmessageerror = () => {
+              settleReject(new Error('Worker message error.'));
             };
 
             worker.postMessage(request);
           } catch (err) {
-            this.terminateWorker();
-            reject(err);
+            settleReject(err);
           }
         });
-      } catch {
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          throw err;
+        }
         // Fallback when Worker runtime is unavailable
       }
     }
@@ -415,6 +553,14 @@ export class PdfPasswordSecurityComponent implements OnDestroy {
     return unlockPdf(request.pdfBytes, request.fileName, request.options, {
       onProgress,
     });
+  }
+
+  private cancelActiveWorker(): void {
+    if (this.activeWorkerCancel) {
+      this.activeWorkerCancel();
+    } else {
+      this.terminateWorker();
+    }
   }
 
   private terminateWorker(): void {

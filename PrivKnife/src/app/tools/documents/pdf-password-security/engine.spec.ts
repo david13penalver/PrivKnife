@@ -5,6 +5,7 @@ import {
   buildSecuredFileName,
   buildUnlockArgv,
   evaluatePasswordStrength,
+  generateStrongPassword,
   inspectPdfEncryption,
   parseQpdfEncryptionOutput,
   protectPdf,
@@ -245,6 +246,18 @@ describe('PDF Password Protector & Unlocker Engine (Seam 1)', () => {
       });
       expect(pngUnlock.success).toBe(false);
       expect(pngUnlock.errorCode).toBe('INVALID_PDF');
+    });
+
+    it('throws immediately on corrupt PDFs during inspectPdfEncryption and generates excellent CSPRNG passwords', async () => {
+      await expect(inspectPdfEncryption(createCorruptPdfBytes())).rejects.toThrow();
+
+      const pw = generateStrongPassword(20);
+      expect(pw).toHaveLength(20);
+      expect(/[a-z]/.test(pw)).toBe(true);
+      expect(/[A-Z]/.test(pw)).toBe(true);
+      expect(/[0-9]/.test(pw)).toBe(true);
+      expect(/[^a-zA-Z0-9]/.test(pw)).toBe(true);
+      expect(evaluatePasswordStrength(pw).grade).toBe('excellent');
     });
   });
 });

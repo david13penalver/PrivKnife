@@ -198,6 +198,42 @@ function generateRandomOwnerPassword(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+export function generateStrongPassword(length = 20): string {
+  const safeLen = Math.max(12, Math.min(64, Math.floor(length || 20)));
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const digits = '23456789';
+  const symbols = '!@#$%^&*()-_=+[]{}';
+  const all = lower + upper + digits + symbols;
+
+  const pickIndex = (max: number): number => {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return buf[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  };
+
+  const chars: string[] = [
+    lower[pickIndex(lower.length)],
+    upper[pickIndex(upper.length)],
+    digits[pickIndex(digits.length)],
+    symbols[pickIndex(symbols.length)],
+  ];
+
+  while (chars.length < safeLen) {
+    chars.push(all[pickIndex(all.length)]);
+  }
+
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = pickIndex(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+
+  return chars.join('');
+}
+
 export async function inspectPdfEncryption(
   pdfBytes: Uint8Array
 ): Promise<PdfEncryptionInfo> {
@@ -212,6 +248,9 @@ export async function inspectPdfEncryption(
   );
 
   const info = parseQpdfEncryptionOutput(res.stdout, res.stderr, res.exitCode);
+  if (res.exitCode !== 0 && res.exitCode !== 3 && !info.requiresUserPassword) {
+    throw new Error('Invalid or corrupted PDF file.');
+  }
 
   if (!info.requiresUserPassword) {
     try {

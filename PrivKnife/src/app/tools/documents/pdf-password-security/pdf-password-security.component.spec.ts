@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../core/i18n';
 import { PdfPasswordSecurityComponent } from './pdf-password-security.component';
-import { createSyntheticPdf } from './test-fixtures';
+import { createCorruptPdfBytes, createSyntheticPdf } from './test-fixtures';
 
 describe('PdfPasswordSecurityComponent (Seam 3: Angular UI, Zero-Knowledge Hygiene & Round-Trip)', () => {
   let component: PdfPasswordSecurityComponent;
@@ -202,5 +202,35 @@ describe('PdfPasswordSecurityComponent (Seam 3: Angular UI, Zero-Knowledge Hygie
 
     createUrlSpy.mockRestore();
     revokeUrlSpy.mockRestore();
+  });
+
+  it('rejects corrupt PDFs on drop, generates strong passwords, tracks stale outputs, and transitions directly to Unlock verification', async () => {
+    const badFile = new File([createCorruptPdfBytes().buffer as ArrayBuffer], 'bad.pdf', {
+      type: 'application/pdf',
+    });
+    await component.onFileDropped([badFile]);
+    expect(component.pdfBytes()).toBeNull();
+    expect(component.largeFileWarning()).toBe(false);
+    expect(component.errorMessage()).toBe('tools.pdfPasswordSecurity.errInspectFailed');
+
+    await component.loadSamplePdf();
+    component.applyGeneratedPassword();
+    expect(component.showUserPassword()).toBe(true);
+    expect(component.userPassword()).toHaveLength(20);
+    expect(component.confirmPassword()).toBe(component.userPassword());
+    expect(component.passwordStrength().grade).toBe('excellent');
+    expect(component.canProtect()).toBe(true);
+
+    await component.processProtect();
+    expect(component.lastResult()?.success).toBe(true);
+    expect(component.isResultStale()).toBe(false);
+
+    component.setKeyLength(128);
+    expect(component.isResultStale()).toBe(true);
+
+    await component.useProtectedResultInUnlock();
+    expect(component.mode()).toBe('unlock');
+    expect(component.encryptionInfo()?.isEncrypted).toBe(true);
+    expect(component.encryptionInfo()?.requiresUserPassword).toBe(true);
   });
 });
