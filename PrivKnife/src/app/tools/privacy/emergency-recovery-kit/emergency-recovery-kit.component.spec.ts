@@ -1,16 +1,25 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { I18nService } from '../../../core/i18n';
+import { stubClipboard } from '../../../core/testing/clipboard-mock';
 import { EmergencyRecoveryKitComponent } from './emergency-recovery-kit.component';
 import { computeTemplateHash } from './engine';
 
 describe('EmergencyRecoveryKitComponent', () => {
   let component: EmergencyRecoveryKitComponent;
   let fixture: ComponentFixture<EmergencyRecoveryKitComponent>;
+  let i18n: I18nService;
+  let clipboardCleanup: (() => void) | undefined;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EmergencyRecoveryKitComponent],
+      providers: [I18nService],
     }).compileComponents();
+
+    i18n = TestBed.inject(I18nService);
+    await i18n.setLanguage('en');
+    await i18n.loadEnglishTools('emergencyRecoveryKit');
 
     fixture = TestBed.createComponent(EmergencyRecoveryKitComponent);
     component = fixture.componentInstance;
@@ -20,6 +29,8 @@ describe('EmergencyRecoveryKitComponent', () => {
   });
 
   afterEach(() => {
+    clipboardCleanup?.();
+    clipboardCleanup = undefined;
     vi.restoreAllMocks();
   });
 
@@ -52,9 +63,11 @@ describe('EmergencyRecoveryKitComponent', () => {
     expect(component.options().seedPhraseWordCount).toBe(24);
   });
 
-  it('should toggle options reactively', () => {
+  it('should toggle options reactively and format paper display label', () => {
+    expect(component.paperFormatDisplay()).toBe('ISO A4');
     component.updateFormat('us_letter');
     expect(component.options().paperFormat).toBe('us_letter');
+    expect(component.paperFormatDisplay()).toBe('US Letter');
 
     component.toggleOption('highContrastMonochrome');
     expect(component.options().highContrastMonochrome).toBe(true);
@@ -63,11 +76,35 @@ describe('EmergencyRecoveryKitComponent', () => {
     expect(component.options().seedPhraseWordCount).toBe(12);
   });
 
-  it('should update real-time SVG preview with checksum', () => {
+  it('should report hasAnySection as false when all 4 vault sections are disabled', () => {
+    expect(component.hasAnySection()).toBe(true);
+    component.toggleOption('includeMasterVaultSection');
+    component.toggleOption('includeTwoFaCodesSection');
+    component.toggleOption('includeSeedPhraseSection');
+    component.toggleOption('includeEmergencyContacts');
+    expect(component.hasAnySection()).toBe(false);
+  });
+
+  it('should update real-time SVG preview with checksum and localize to Spanish', async () => {
     const preview = component.svgPreview();
     expect(preview).toContain('<svg');
     expect(preview).toContain('CONFIDENTIAL EMERGENCY');
     expect(preview).toContain('SHA-256:');
+
+    await i18n.setLanguage('es');
+    fixture.detectChanges();
+    const esPreview = component.svgPreview();
+    expect(esPreview).toContain('Bóveda de contraseña maestra');
+    expect(esPreview).toContain('Frase semilla criptográfica');
+  });
+
+  it('should copy SHA-256 fingerprint safely', async () => {
+    const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+    clipboardCleanup = stubClipboard(writeTextSpy);
+
+    await component.copyFingerprint();
+    expect(writeTextSpy).toHaveBeenCalledWith(component.ephemeralChecksum());
+    expect(component.copiedFingerprint()).toBe(true);
   });
 
   it('should trigger PDF download and immediately revoke Object URL', async () => {
@@ -138,10 +175,8 @@ describe('EmergencyRecoveryKitComponent', () => {
     expect(checksum).toHaveLength(64);
 
     const first8 = checksum.substring(0, 8);
-    // It should not be an 8-character string repeated 8 times
     expect(checksum).not.toBe(first8.repeat(8));
 
-    // Verify it matches computeTemplateHash for current options
     const expectedHash = await computeTemplateHash(component.options());
     expect(checksum).toBe(expectedHash);
   });

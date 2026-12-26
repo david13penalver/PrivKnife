@@ -7,6 +7,8 @@ import {
   generateEmergencyKitSvg,
   generateEmergencyKitPdf,
   escapeXml,
+  wrapTextLines,
+  sanitizePdfWinAnsi,
 } from './engine';
 import {
   DEFAULT_EMERGENCY_KIT_OPTIONS,
@@ -50,10 +52,28 @@ describe('EmergencyRecoveryKit Engine', () => {
     });
   });
 
+  describe('Text Wrapping & PDF WinAnsi Sanitization', () => {
+    it('should wrap long Unicode/CJK/unbroken strings into bounded lines', () => {
+      const lines = wrapTextLines(
+        'José García — café 🔐 日本語テスト مرحبا بالعالم ' + 'A'.repeat(120),
+        40,
+        3
+      );
+      expect(lines.length).toBe(3);
+      for (const line of lines) {
+        expect(Array.from(line).length).toBeLessThanOrEqual(41);
+      }
+    });
+
+    it('should strip unsupported emoji and normalize typography for jsPDF WinAnsi', () => {
+      expect(sanitizePdfWinAnsi('✂️ FOLD • SEAL — café …')).toBe('FOLD | SEAL - café ...');
+    });
+  });
+
   it('should compute cryptographic SHA-256 hash string', async () => {
     const hash = await computeDocumentHash('PrivKnife Emergency Vault Document');
     expect(hash).toBeDefined();
-    expect(hash.length).toBe(64); // 64 hex characters
+    expect(hash.length).toBe(64);
     expect(/^[0-9a-f]{64}$/.test(hash)).toBe(true);
   });
 
@@ -82,7 +102,7 @@ describe('EmergencyRecoveryKit Engine', () => {
     expect(payload).not.toContain('https://');
   });
 
-  it('should generate vector SVG preview with directives and offline QR matrix (DEFECT-59-02)', () => {
+  it('should generate vector SVG preview with directives and real vector QR modules', () => {
     const svg = generateEmergencyKitSvg(
       DEFAULT_EMERGENCY_KIT_OPTIONS,
       'a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0'
@@ -97,21 +117,39 @@ describe('EmergencyRecoveryKit Engine', () => {
     expect(svg).toContain('Emergency Contacts');
     expect(svg).toContain('Directives for Custodian');
     expect(svg).toContain('OFFLINE QR');
+    expect(svg).toContain('<path d="M');
     expect(svg).toContain('Tamper Seal & Fold Guide');
     expect(svg).toContain('SHA-256:');
     expect(svg).toContain('</svg>');
+
+    const noQr = generateEmergencyKitSvg(
+      { ...DEFAULT_EMERGENCY_KIT_OPTIONS, includeOfflineChecksumQr: false },
+      'a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0'
+    );
+    expect(noQr).not.toContain('OFFLINE QR');
   });
 
-  it('should support 12-word seed layout and monochrome style in SVG', () => {
+  it('should wrap long directives into <tspan> lines in SVG', () => {
+    const longText = 'Keep this sealed physical envelope in a fireproof safe at the primary bank branch and deliver only upon verified legal request with two witnesses present.';
+    const svg = generateEmergencyKitSvg(
+      { ...DEFAULT_EMERGENCY_KIT_OPTIONS, additionalInstructions: longText },
+      '1234567890123456789012345678901234567890123456789012345678901234'
+    );
+    expect(svg).toContain('<tspan');
+  });
+
+  it('should renumber enabled sections sequentially and apply monochrome tamper box styling', () => {
     const svg = generateEmergencyKitSvg(
       SAMPLE_CRYPTO_VAULT_OPTIONS,
       '1234567890123456789012345678901234567890123456789012345678901234'
     );
-    expect(svg).toContain('12 Words');
-    expect(svg).not.toContain('Master Password Vault'); // disabled in crypto preset
+    expect(svg).toContain('1. Cryptographic Seed Phrase (12 Words');
+    expect(svg).toContain('2. Emergency Contacts');
+    expect(svg).not.toContain('Master Password Vault');
+    expect(svg).not.toContain('#fffbeb');
   });
 
-  it('should generate vector PDF blob with jsPDF', async () => {
+  it('should generate vector PDF blob with jsPDF even without tamper seals and with Unicode/emoji', async () => {
     const result = await generateEmergencyKitPdf(DEFAULT_EMERGENCY_KIT_OPTIONS);
     expect(result.success).toBe(true);
     expect(result.blob).toBeDefined();
@@ -119,5 +157,14 @@ describe('EmergencyRecoveryKit Engine', () => {
     expect(result.mimeType).toBe('application/pdf');
     expect(result.fileName).toContain('emergency_recovery_kit');
     expect(result.checksumSha256.length).toBe(64);
+
+    const noSeal = await generateEmergencyKitPdf({
+      ...DEFAULT_EMERGENCY_KIT_OPTIONS,
+      kitTitle: 'José García — café 🔐',
+      additionalInstructions: 'Deliver to executor ✂️ immediately.',
+      includeTamperFoldSeals: false,
+    });
+    expect(noSeal.success).toBe(true);
+    expect(noSeal.blob.size).toBeGreaterThan(1000);
   });
 });

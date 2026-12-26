@@ -15,6 +15,28 @@ export interface EmergencyRecoveryKitOptions {
   additionalInstructions: string;
 }
 
+export interface SheetLabels {
+  defaultTitle?: string;
+  defaultCustodian?: string;
+  custodianPrefix?: string;
+  verificationStandard?: string;
+  masterVaultTitle?: string;
+  passwordManagerPrompt?: string;
+  primaryCredentialsPrompt?: string;
+  twoFaTitle?: string;
+  seedPhraseTitle?: string;
+  wordsLabel?: string;
+  emergencyContactsTitle?: string;
+  executorPrompt?: string;
+  nextOfKinPrompt?: string;
+  directivesTitle?: string;
+  tamperFoldLine?: string;
+  tamperBoxTitle?: string;
+  tamperBoxNotice?: string;
+  defaultStorageNotice?: string;
+  footerText?: string;
+}
+
 export interface EmergencyRecoveryKitResult {
   success: boolean;
   blob: Blob;

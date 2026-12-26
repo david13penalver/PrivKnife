@@ -12,8 +12,14 @@
     </div>
   </div>
 
+  @if (errorMessage()) {
+    <div class="c-emergency-kit__error g--margin-bottom-4" role="alert">
+      ⚠️ {{ errorMessage() }}
+    </div>
+  }
+
   <!-- Main Layout -->
-  <div class="l-columns l-columns--2">
+  <div class="l-columns l-columns--2 c-emergency-kit__grid">
     <!-- Controls Column -->
     <div class="l-columns__area c-card c-emergency-kit__controls-card">
       <div class="c-card__header l-extremo">
@@ -25,189 +31,204 @@
       <div class="c-card__body c-emergency-kit__body">
         <!-- Preset Selector -->
         <div class="g--margin-bottom-4">
-          <label class="c-input__label" id="lbl-presets">Vault Templates</label>
+          <label class="c-input__label" id="lbl-presets">{{ 'tools.emergencyRecoveryKit.vaultTemplatesLabel' | translate }}</label>
           <div class="c-emergency-kit__preset-group g--margin-top-1" role="group" aria-labelledby="lbl-presets">
             <button
               type="button"
               class="c-button c-button--small c-emergency-kit__preset-btn"
+              [attr.aria-pressed]="activePreset() === 'comprehensive'"
               [class.c-button--primary]="activePreset() === 'comprehensive'"
               [class.c-button--outline]="activePreset() !== 'comprehensive'"
               (click)="loadPreset('comprehensive')"
             >
-              Comprehensive Succession Kit
+              {{ 'tools.emergencyRecoveryKit.presetComprehensive' | translate }}
             </button>
             <button
               type="button"
               class="c-button c-button--small c-emergency-kit__preset-btn"
+              [attr.aria-pressed]="activePreset() === 'crypto_vault'"
               [class.c-button--primary]="activePreset() === 'crypto_vault'"
               [class.c-button--outline]="activePreset() !== 'crypto_vault'"
               (click)="loadPreset('crypto_vault')"
             >
-              Cold Storage Crypto Sheet
+              {{ 'tools.emergencyRecoveryKit.presetCryptoVault' | translate }}
             </button>
           </div>
         </div>
 
         <!-- Title & Custodian -->
         <div class="g--margin-bottom-4">
-          <label class="c-input__label" for="kit-title-input">Kit Header Title</label>
+          <label class="c-input__label" for="kit-title-input">{{ 'tools.emergencyRecoveryKit.kitTitleLabel' | translate }}</label>
           <input
             id="kit-title-input"
             type="text"
-            class="c-input c-emergency-kit__input"
+            class="c-input__control c-emergency-kit__input"
             [ngModel]="options().kitTitle"
             (ngModelChange)="updateKitTitle($event)"
+            [placeholder]="'tools.emergencyRecoveryKit.kitTitlePlaceholder' | translate"
           />
         </div>
 
         <div class="g--margin-bottom-4">
-          <label class="c-input__label" for="custodian-input">Designated Vault Custodian / Executor</label>
+          <label class="c-input__label" for="custodian-input">{{ 'tools.emergencyRecoveryKit.custodianLabel' | translate }}</label>
           <input
             id="custodian-input"
             type="text"
-            class="c-input c-emergency-kit__input"
+            class="c-input__control c-emergency-kit__input"
             [ngModel]="options().vaultCustodian"
             (ngModelChange)="updateCustodian($event)"
-            placeholder="e.g. Attorney John Doe / Primary Keyholder"
+            [placeholder]="'tools.emergencyRecoveryKit.custodianPlaceholder' | translate"
           />
         </div>
 
         <!-- Paper Format & Seed Count -->
         <div class="l-columns l-columns--2 g--margin-bottom-4 c-emergency-kit__format-row">
           <div class="l-columns__area">
-            <label class="c-input__label" for="format-select">Paper Size Format</label>
+            <label class="c-input__label" for="format-select">{{ 'tools.emergencyRecoveryKit.paperFormatLabel' | translate }}</label>
             <select
               id="format-select"
-              class="c-input c-input--select c-emergency-kit__select"
+              class="c-input__control c-emergency-kit__select"
               [ngModel]="options().paperFormat"
               (ngModelChange)="updateFormat($event)"
             >
-              <option value="a4">ISO A4 (210 × 297 mm)</option>
-              <option value="us_letter">US Letter (8.5 × 11 in)</option>
+              <option value="a4">{{ 'tools.emergencyRecoveryKit.formatA4' | translate }}</option>
+              <option value="us_letter">{{ 'tools.emergencyRecoveryKit.formatUsLetter' | translate }}</option>
             </select>
           </div>
 
           <div class="l-columns__area">
-            <label class="c-input__label" for="word-count-select">Seed Phrase Words</label>
+            <label class="c-input__label" for="word-count-select">{{ 'tools.emergencyRecoveryKit.seedWordsLabel' | translate }}</label>
             <select
               id="word-count-select"
-              class="c-input c-input--select c-emergency-kit__select"
+              class="c-input__control c-emergency-kit__select"
               [ngModel]="options().seedPhraseWordCount"
               (ngModelChange)="updateWordCount($event)"
             >
-              <option [ngValue]="12">12 Words (Standard BIP-39)</option>
-              <option [ngValue]="24">24 Words (High Security BIP-39)</option>
+              <option [ngValue]="12">{{ 'tools.emergencyRecoveryKit.words12' | translate }}</option>
+              <option [ngValue]="24">{{ 'tools.emergencyRecoveryKit.words24' | translate }}</option>
             </select>
           </div>
         </div>
 
         <!-- Included Sections -->
         <div class="g--margin-bottom-4">
-          <span class="c-input__label">Included Vault Sections</span>
+          <span class="c-input__label">{{ 'tools.emergencyRecoveryKit.includedSectionsLabel' | translate }}</span>
           <div class="c-emergency-kit__checkbox-grid g--margin-top-1">
-            <label class="c-emergency-kit__checkbox-label">
+            <label class="c-emergency-kit__checkbox-label" for="chk-master-vault">
               <input
+                id="chk-master-vault"
                 type="checkbox"
                 class="c-emergency-kit__checkbox"
                 [checked]="options().includeMasterVaultSection"
                 (change)="toggleOption('includeMasterVaultSection')"
               />
-              <span>Master Password</span>
+              <span>{{ 'tools.emergencyRecoveryKit.sectionMasterVault' | translate }}</span>
             </label>
 
-            <label class="c-emergency-kit__checkbox-label">
+            <label class="c-emergency-kit__checkbox-label" for="chk-two-fa">
               <input
+                id="chk-two-fa"
                 type="checkbox"
                 class="c-emergency-kit__checkbox"
                 [checked]="options().includeTwoFaCodesSection"
                 (change)="toggleOption('includeTwoFaCodesSection')"
               />
-              <span>2FA Backup Codes</span>
+              <span>{{ 'tools.emergencyRecoveryKit.sectionTwoFa' | translate }}</span>
             </label>
 
-            <label class="c-emergency-kit__checkbox-label">
+            <label class="c-emergency-kit__checkbox-label" for="chk-seed-grid">
               <input
+                id="chk-seed-grid"
                 type="checkbox"
                 class="c-emergency-kit__checkbox"
                 [checked]="options().includeSeedPhraseSection"
                 (change)="toggleOption('includeSeedPhraseSection')"
               />
-              <span>Crypto Seed Grid</span>
+              <span>{{ 'tools.emergencyRecoveryKit.sectionSeedGrid' | translate }}</span>
             </label>
 
-            <label class="c-emergency-kit__checkbox-label">
+            <label class="c-emergency-kit__checkbox-label" for="chk-contacts">
               <input
+                id="chk-contacts"
                 type="checkbox"
                 class="c-emergency-kit__checkbox"
                 [checked]="options().includeEmergencyContacts"
                 (change)="toggleOption('includeEmergencyContacts')"
               />
-              <span>Emergency Contacts</span>
+              <span>{{ 'tools.emergencyRecoveryKit.sectionEmergencyContacts' | translate }}</span>
             </label>
           </div>
+          @if (!hasAnySection()) {
+            <div class="c-emergency-kit__warning g--margin-top-2" role="status">
+              ⚠️ {{ 'tools.emergencyRecoveryKit.noSectionsWarning' | translate }}
+            </div>
+          }
         </div>
 
         <!-- Security & Physical Tamper Controls -->
         <div class="g--margin-bottom-4">
-          <span class="c-input__label">Physical Tamper &amp; Style Options</span>
+          <span class="c-input__label">{{ 'tools.emergencyRecoveryKit.tamperStyleLabel' | translate }}</span>
           <div class="c-emergency-kit__checkbox-grid g--margin-top-1">
-            <label class="c-emergency-kit__checkbox-label">
+            <label class="c-emergency-kit__checkbox-label" for="chk-tamper-seals">
               <input
+                id="chk-tamper-seals"
                 type="checkbox"
                 class="c-emergency-kit__checkbox"
                 [checked]="options().includeTamperFoldSeals"
                 (change)="toggleOption('includeTamperFoldSeals')"
               />
-              <span>Tamper Fold Lines</span>
+              <span>{{ 'tools.emergencyRecoveryKit.optionTamperSeals' | translate }}</span>
             </label>
 
-            <label class="c-emergency-kit__checkbox-label">
+            <label class="c-emergency-kit__checkbox-label" for="chk-checksum-qr">
               <input
+                id="chk-checksum-qr"
                 type="checkbox"
                 class="c-emergency-kit__checkbox"
                 [checked]="options().includeOfflineChecksumQr"
                 (change)="toggleOption('includeOfflineChecksumQr')"
               />
-              <span>Offline Checksum QR</span>
+              <span>{{ 'tools.emergencyRecoveryKit.optionChecksumQr' | translate }}</span>
             </label>
 
-            <label class="c-emergency-kit__checkbox-label">
+            <label class="c-emergency-kit__checkbox-label" for="chk-monochrome">
               <input
+                id="chk-monochrome"
                 type="checkbox"
                 class="c-emergency-kit__checkbox"
                 [checked]="options().highContrastMonochrome"
                 (change)="toggleOption('highContrastMonochrome')"
               />
-              <span>Monochrome Laser Print</span>
+              <span>{{ 'tools.emergencyRecoveryKit.optionMonochrome' | translate }}</span>
             </label>
           </div>
         </div>
 
         <!-- Instructions Textarea -->
         <div class="g--margin-bottom-4">
-          <label class="c-input__label" for="instructions-textarea">Directives for Custodian / Heirs</label>
+          <label class="c-input__label" for="instructions-textarea">{{ 'tools.emergencyRecoveryKit.directivesLabel' | translate }}</label>
           <textarea
             id="instructions-textarea"
-            class="c-input c-emergency-kit__directives-input"
+            class="c-input__control c-emergency-kit__directives-input"
             rows="3"
             [ngModel]="options().additionalInstructions"
             (ngModelChange)="updateInstructions($event)"
-            placeholder="e.g. In case of emergency or incapacitation, deliver this sealed envelope to Attorney..."
+            [placeholder]="'tools.emergencyRecoveryKit.directivesPlaceholder' | translate"
           ></textarea>
         </div>
 
         <!-- Zero Persistence Warning -->
         <div class="c-emergency-kit__zero-notice" role="note">
           <div class="c-emergency-kit__zero-title">
-            🛡️ Zero Cloud Persistence Guarantee:
+            🛡️ {{ 'tools.emergencyRecoveryKit.zeroNoticeTitle' | translate }}
           </div>
           <div class="c-emergency-kit__zero-desc">
-            Credentials are never typed or stored in browser memory. This tool formats a clean, physical template designed to be filled out with archival ink by hand and sealed.
+            {{ 'tools.emergencyRecoveryKit.zeroNoticeDesc' | translate }}
           </div>
         </div>
       </div>
 
-      <div class="c-card__footer l-extremo">
+      <div class="c-card__footer l-extremo c-emergency-kit__footer">
         <div class="l-extremo__area-izquierda">
           <button
             type="button"
@@ -237,7 +258,7 @@
         </div>
         <div class="l-extremo__area-derecha">
           <div class="c-emergency-kit__meta">
-            {{ options().paperFormat.toUpperCase() }} • SHA-256 Offline
+            {{ paperFormatDisplay() }} • {{ 'tools.emergencyRecoveryKit.metaOfflineBadge' | translate }}
           </div>
         </div>
       </div>
@@ -252,20 +273,30 @@
         </div>
 
         <!-- Fingerprint Display -->
-        <div class="c-emergency-kit__fingerprint g--margin-top-3">
-          Fingerprint: {{ ephemeralChecksum() }}
+        <div class="c-emergency-kit__fingerprint-row g--margin-top-3">
+          <div class="c-emergency-kit__fingerprint">
+            {{ 'tools.emergencyRecoveryKit.fingerprintLabel' | translate }} {{ ephemeralChecksum() }}
+          </div>
+          <button
+            type="button"
+            class="c-button c-button--outline c-button--small c-emergency-kit__copy-btn"
+            (click)="copyFingerprint()"
+          >
+            {{ (copiedFingerprint() ? 'tools.emergencyRecoveryKit.copiedFingerprint' : 'tools.emergencyRecoveryKit.copyFingerprint') | translate }}
+          </button>
         </div>
       </div>
 
       <!-- Download Action Bar -->
-      <div class="c-card__footer l-extremo">
+      <div class="c-card__footer l-extremo c-emergency-kit__footer">
         <div class="l-extremo__area-derecha">
           <button
             type="button"
             class="c-button c-button--primary c-emergency-kit__download-btn"
+            [disabled]="isExporting()"
             (click)="downloadPdf()"
           >
-            {{ 'tools.emergencyRecoveryKit.downloadPdf' | translate }}
+            {{ (isExporting() ? 'tools.emergencyRecoveryKit.exportingPdf' : 'tools.emergencyRecoveryKit.downloadPdf') | translate }}
           </button>
         </div>
       </div>
