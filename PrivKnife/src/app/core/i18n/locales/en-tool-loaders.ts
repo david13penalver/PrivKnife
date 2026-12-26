@@ -17,6 +17,7 @@ export const enToolLoaders = {
   heicAvifConverter: () => import('./en-tools/heicAvifConverter'),
   pdfSignerStamper: () => import('./en-tools/pdfSignerStamper'),
   pdfRedaction: () => import('./en-tools/pdfRedaction'),
+  exifStripper: () => import('./en-tools/exifStripper'),
   facePlateBlur: () => import('./en-tools/facePlateBlur'),
   localOcrTextExtractor: () => import('./en-tools/localOcrTextExtractor'),
   fileEncryptorVault: () => import('./en-tools/fileEncryptorVault'),

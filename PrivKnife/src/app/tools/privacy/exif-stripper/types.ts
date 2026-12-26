@@ -16,10 +16,12 @@ export interface GpsCoordinates {
 
 export interface ParsedMetadata {
   hasMetadata: boolean;
-  format: 'jpeg' | 'png' | 'unknown';
+  format: 'jpeg' | 'png' | 'webp' | 'unknown';
   tagCount: number;
+  sensitiveTagCount?: number;
   tags: ExifTag[];
   gpsCoordinates?: GpsCoordinates;
+  orientation?: number;
   fileSize: number;
   fileName: string;
 }
@@ -29,5 +31,6 @@ export interface StrippedResult {
   originalSize: number;
   cleanedSize: number;
   tagsRemovedCount: number;
+  verifiedRemainingTags?: number;
   mimeType: string;
 }

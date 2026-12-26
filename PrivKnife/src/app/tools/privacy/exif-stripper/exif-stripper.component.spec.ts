@@ -139,6 +139,37 @@ describe('ExifStripperComponent (Seam 2: UI & Privacy Boundary)', () => {
 
     expect(component.errorMessage()).not.toBeNull();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain(component.errorMessage()!);
+    expect(compiled.querySelector('[role="alert"]')?.textContent).toContain(
+      component.errorMessage()!
+    );
+  });
+
+  it('should display alert banner on dropzone rejection', () => {
+    component.onFileRejected('File exceeds 100MB limit.');
+    fixture.detectChanges();
+
+    const alert = fixture.nativeElement.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('File exceeds 100MB limit.');
+  });
+
+  it('should load sample GPS photo, filter by category, and verify 0 remaining tags after strip', async () => {
+    await component.loadSamplePhoto();
+    fixture.detectChanges();
+
+    expect(component.metadata()?.gpsCoordinates).toBeDefined();
+    expect(component.filteredTags().length).toBeGreaterThanOrEqual(5);
+
+    component.activeCategory.set('Location');
+    expect(component.filteredTags().every((t) => t.category === 'Location')).toBe(true);
+
+    component.activeCategory.set('Sensitive');
+    expect(component.filteredTags().every((t) => t.isSensitive)).toBe(true);
+
+    component.activeCategory.set('All');
+    await component.stripAndDownload();
+    fixture.detectChanges();
+
+    expect(component.strippedResult()?.verifiedRemainingTags).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('Verified: 0 metadata tags remaining');
   });
 });

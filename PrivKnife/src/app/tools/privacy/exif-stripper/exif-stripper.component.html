@@ -1,0 +1,223 @@
+<div
+  class="c-exif"
+  [class.c-exif--loaded]="selectedFile() !== null">
+  <!-- Tool Header (keeps .l-columns__area p selector intact for i18n tests) -->
+  <div class="l-columns__area c-exif__hero">
+    <div class="g--flex-center g--margin-bottom-3">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.exifStripper.name' | translate }}</h1>
+    <p class="c-exif__subtitle">
+      {{ 'tools.exifStripper.description' | translate }}
+    </p>
+  </div>
+
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="c-exif__alert c-exif__alert--error" role="alert" aria-live="assertive">
+      <strong>{{ 'tools.exifStripper.errorPrefix' | translate }}</strong>
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Step 1: Upload Dropzone -->
+  @if (!selectedFile()) {
+    <div class="c-exif__drop-wrap">
+      <app-dropzone
+        [title]="'tools.exifStripper.dropzoneTitle' | translate"
+        [subtitle]="'tools.exifStripper.dropzoneSubtitle' | translate"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        (filesSelected)="onFilesDropped($event)"
+        (rejected)="onFileRejected($event)" />
+      <div class="c-exif__sample-bar">
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small c-exif__touch-btn"
+          (click)="loadSamplePhoto()">
+          <span aria-hidden="true">📷</span>
+          {{ 'tools.exifStripper.loadSample' | translate }}
+        </button>
+      </div>
+    </div>
+  } @else {
+    <!-- Step 2: Inspection & Sanitization Workspace -->
+    <div class="c-exif__card-wrap">
+      <app-card>
+        <!-- File Summary Header -->
+        <div class="c-exif__summary">
+          <div class="c-exif__file-meta">
+            <h2 class="c-exif__filename" [title]="selectedFile()?.name">
+              {{ selectedFile()?.name }}
+            </h2>
+            <span class="c-exif__file-sub">
+              {{ 'tools.exifStripper.previewMeta' | translate: { format: (metadata()?.format || '').toUpperCase(), size: formattedOriginalSize() } }}
+            </span>
+          </div>
+          <div class="c-exif__status-badge">
+            @if (strippedResult()) {
+              <app-badge variant="success">
+                {{ 'tools.exifStripper.badgeCleaned' | translate }}
+              </app-badge>
+            } @else if (metadata()?.hasMetadata) {
+              <app-badge variant="danger">
+                {{ 'tools.exifStripper.badgeBefore' | translate: { count: metadata()?.tagCount || 0 } }}
+              </app-badge>
+            } @else {
+              <app-badge variant="neutral">
+                {{ 'tools.exifStripper.badgeNone' | translate }}
+              </app-badge>
+            }
+          </div>
+        </div>
+
+        <!-- GPS Exposure Warning (before cleaning) -->
+        @if (metadata()?.gpsCoordinates && !strippedResult()) {
+          <div class="c-exif__alert c-exif__alert--gps" role="note">
+            <div class="c-exif__gps-title">
+              <span aria-hidden="true">📍</span>
+              <strong>{{ 'tools.exifStripper.gpsAlertTitle' | translate }}</strong>
+            </div>
+            <p class="c-exif__gps-body">
+              {{ 'tools.exifStripper.gpsAlertBody' | translate: { coords: metadata()?.gpsCoordinates?.formatted || '' } }}
+            </p>
+          </div>
+        }
+
+        <!-- Post-Strip Verification Banner -->
+        @if (strippedResult()) {
+          <div class="c-exif__alert c-exif__alert--success" role="status" aria-live="polite">
+            <strong>✓ {{ 'tools.exifStripper.verifiedBanner' | translate }}</strong>
+            @if (savedBytesText()) {
+              <span class="c-exif__saved">{{ savedBytesText() }}</span>
+            }
+          </div>
+        }
+
+        <!-- Orientation Notice -->
+        @if (metadata()?.orientation && metadata()!.orientation !== 1 && !strippedResult()) {
+          <div class="c-exif__alert c-exif__alert--warn" role="note">
+            <span aria-hidden="true">ℹ️</span>
+            {{ 'tools.exifStripper.orientationNotice' | translate: { value: orientationLabel() } }}
+          </div>
+        }
+
+        <!-- Asymmetric Studio Grid -->
+        <div class="c-exif__workspace">
+          <!-- Left: Framed Preview Card -->
+          <div class="c-exif__preview-col">
+            <div class="c-exif__preview-stage">
+              @if (previewUrl()) {
+                <img
+                  class="c-exif__preview-img"
+                  [src]="previewUrl()"
+                  [alt]="selectedFile()?.name || 'Image preview'" />
+              }
+            </div>
+            <div class="c-exif__preview-caption">
+              {{ 'tools.exifStripper.previewOriginalLabel' | translate }}
+            </div>
+          </div>
+
+          <!-- Right: Metadata Inspector -->
+          <div class="c-exif__inspector">
+            <div class="c-exif__inspector-head">
+              <h3 class="c-exif__section-title">
+                @if (strippedResult()) {
+                  {{ 'tools.exifStripper.purgedTitle' | translate: { count: metadata()?.tagCount || 0 } }}
+                } @else {
+                  {{ 'tools.exifStripper.detectedTitle' | translate }}
+                }
+              </h3>
+            </div>
+
+            @if (metadata()?.tags && metadata()!.tags.length > 0) {
+              <!-- Category Filter Chips -->
+              <div class="c-exif__filters" role="group" aria-label="Filter metadata tags">
+                @for (cat of availableCategories(); track cat.id) {
+                  <button
+                    type="button"
+                    class="c-button c-button--chip c-exif__chip"
+                    [class.is-active]="activeCategory() === cat.id"
+                    [attr.aria-pressed]="activeCategory() === cat.id"
+                    (click)="activeCategory.set(cat.id)">
+                    {{ cat.label }} ({{ cat.count }})
+                  </button>
+                }
+              </div>
+
+              <div class="c-exif__table-wrap">
+                <table class="c-exif__table">
+                  <tbody>
+                    @for (tag of filteredTags(); track $index) {
+                      <tr class="c-exif__row" [class.c-exif__row--purged]="strippedResult() !== null">
+                        <td class="c-exif__cell-key">
+                          <span class="c-exif__tag-name">{{ tag.name }}</span>
+                          @if (strippedResult()) {
+                            <span class="c-exif__pill c-exif__pill--purged">
+                              {{ 'tools.exifStripper.purgedTag' | translate }}
+                            </span>
+                          } @else if (tag.isSensitive) {
+                            <span class="c-exif__pill c-exif__pill--sensitive">
+                              {{ 'tools.exifStripper.sensitiveTag' | translate }}
+                            </span>
+                          }
+                        </td>
+                        <td class="c-exif__cell-val">{{ tag.value }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="c-exif__empty-msg">
+                {{ 'tools.exifStripper.emptyTags' | translate }}
+              </p>
+            }
+          </div>
+        </div>
+
+        @if (isProcessing()) {
+          <div class="c-exif__progress">
+            <app-progress-bar [indeterminate]="true" />
+          </div>
+        }
+
+        <!-- Action Bar -->
+        <div class="c-exif__actions">
+          <app-button variant="outline" (clicked)="reset()">
+            {{ 'tools.exifStripper.chooseAnother' | translate }}
+          </app-button>
+
+          <div class="c-exif__primary-action">
+            @if (cleanedDownloadUrl()) {
+              <a
+                [href]="cleanedDownloadUrl()"
+                [download]="cleanedFileName()"
+                class="c-button c-button--primary">
+                {{ 'tools.exifStripper.downloadBtn' | translate: { size: formattedCleanedSize() } }}
+              </a>
+            } @else {
+              <app-button
+                variant="primary"
+                [loading]="isProcessing()"
+                (clicked)="stripAndDownload()">
+                {{ 'tools.exifStripper.stripBtn' | translate }}
+              </app-button>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+  }
+
+  <!-- Educational Privacy Card -->
+  <div class="c-exif__why">
+    <app-card [title]="'tools.exifStripper.whyTitle' | translate">
+      <p class="c-exif__why-text">
+        {{ 'tools.exifStripper.whyBody' | translate }}
+      </p>
+    </app-card>
+  </div>
+</div>
