@@ -24,6 +24,47 @@ export interface ParsedPageRangeResult {
   error?: string;
 }
 
+export function isPageRangeSyntaxValid(expression: string): boolean {
+  const raw = String(expression ?? '').trim().toLowerCase();
+  if (!raw || raw === 'all' || raw === 'odd' || raw === 'even') {
+    return true;
+  }
+
+  const segments = raw.split(',');
+  for (const segmentRaw of segments) {
+    const seg = segmentRaw.trim();
+    if (!seg) {
+      return false;
+    }
+
+    if (/^\d+$/.test(seg)) {
+      if (Number(seg) < 1) {
+        return false;
+      }
+      continue;
+    }
+
+    const rangeMatch = seg.match(/^(\d+)\s*-\s*(\d+|end)$/);
+    if (!rangeMatch) {
+      return false;
+    }
+
+    const start = Number(rangeMatch[1]);
+    if (start < 1) {
+      return false;
+    }
+
+    if (rangeMatch[2] !== 'end') {
+      const end = Number(rangeMatch[2]);
+      if (end < 1 || start > end) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
 export function parsePageRange(
   expression: string,
   totalPages: number
@@ -703,22 +744,48 @@ function drawNumberingOnPage(
   return sanitized.replacedCount;
 }
 
+export function detectWatermarkImageMime(
+  bytes: Uint8Array
+): 'image/png' | 'image/jpeg' | null {
+  if (!bytes || bytes.byteLength < 3) {
+    return null;
+  }
+  const isPng =
+    bytes.byteLength >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a;
+  if (isPng) {
+    return 'image/png';
+  }
+  const isJpeg =
+    bytes.byteLength >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff;
+  if (isJpeg) {
+    return 'image/jpeg';
+  }
+  return null;
+}
+
 async function embedWatermarkImage(
   pdfDoc: PDFDocument,
   bytes: Uint8Array,
-  mimeType?: 'image/png' | 'image/jpeg'
+  _mimeType?: 'image/png' | 'image/jpeg'
 ): Promise<PDFImage> {
-  const normalized = bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes);
-  const isPng =
-    mimeType === 'image/png' ||
-    (normalized[0] === 0x89 && normalized[1] === 0x50 && normalized[2] === 0x4e && normalized[3] === 0x47);
-  const isJpeg =
-    mimeType === 'image/jpeg' || (normalized[0] === 0xff && normalized[1] === 0xd8);
+  const normalized = new Uint8Array(bytes);
+  const detectedMime = detectWatermarkImageMime(normalized);
 
-  if (isPng) {
+  if (detectedMime === 'image/png') {
     return pdfDoc.embedPng(normalized);
   }
-  if (isJpeg) {
+  if (detectedMime === 'image/jpeg') {
     return pdfDoc.embedJpg(normalized);
   }
   throw new Error('Unsupported watermark image format. Expected PNG or JPEG.');
@@ -896,6 +963,7 @@ export async function applyWatermarkAndNumbering(
     let targetPage: PDFPage;
     if (useUnderlayRebuild) {
       targetPage = workDoc.addPage([mediaBox.width, mediaBox.height]);
+      targetPage.setMediaBox(mediaBox.x, mediaBox.y, mediaBox.width, mediaBox.height);
       targetPage.setCropBox(cropBox.x, cropBox.y, cropBox.width, cropBox.height);
       if (rotDeg !== 0) {
         targetPage.setRotation(degrees(rotDeg));

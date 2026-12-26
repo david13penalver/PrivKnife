@@ -3,7 +3,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup } from '@angular/forms';
 import { map } from 'rxjs';
 import { PdfExportJob } from '../../../core/pdf/pdf-export-job';
-import { formatStampLabel, mirrorAnchorForFacingPage, parsePageRange } from './engine';
+import {
+  computeTiledPositions,
+  formatStampLabel,
+  isPageRangeSyntaxValid,
+  mirrorAnchorForFacingPage,
+  parsePageRange,
+  sanitizeWinAnsiText,
+} from './engine';
 import { DEFAULT_WATERMARK_OPTIONS } from './test-fixtures';
 import type { PdfWatermarkNumberingOptions, PdfWatermarkWorkerRequest, PdfWatermarkNumberingResult, AnchorPosition, NumberingAnchor, PdfStandardFontChoice } from './types';
 
@@ -27,6 +34,18 @@ export const NUMBERING_ANCHORS: NumberingAnchor[] = [
   'bottom-center',
   'bottom-right',
 ];
+
+export function toCssFontFamily(choice: PdfStandardFontChoice): string {
+  switch (choice) {
+    case 'times':
+      return "'Times New Roman', Times, Georgia, serif";
+    case 'courier':
+      return "'Courier New', Courier, monospace";
+    case 'helvetica':
+    default:
+      return "'Helvetica Neue', Helvetica, Arial, sans-serif";
+  }
+}
 
 @Injectable()
 export class PdfWatermarkNumberingViewModel {
@@ -79,7 +98,9 @@ export class PdfWatermarkNumberingViewModel {
   readonly documentLoaded = signal<boolean>(false);
   readonly totalPages = signal<number>(0);
   readonly currentPreviewPage = signal<number>(1);
+  readonly pageVisualSizes = signal<Array<{ width: number; height: number }>>([]);
   readonly pageRange = computed(() => this.values().pageRange);
+  private readonly lastExportSignature = signal<string | null>(null);
 
   // Watermark signals
   readonly activeTab = signal<'watermark' | 'numbering'>('watermark');
@@ -153,11 +174,109 @@ export class PdfWatermarkNumberingViewModel {
     },
   }));
 
+  readonly previewPageSize = computed<{ width: number; height: number }>(
+    () => this.pageVisualSizes()[this.currentPreviewPage() - 1] ?? { width: 595.28, height: 841.89 }
+  );
+
+  readonly previewAspectRatio = computed<string>(() => {
+    const size = this.previewPageSize();
+    return `${size.width} / ${size.height}`;
+  });
+
+  readonly previewWatermarkFontFamilyCss = computed<string>(() =>
+    toCssFontFamily(this.watermarkFontFamily())
+  );
+
+  readonly previewNumberingFontFamilyCss = computed<string>(() =>
+    toCssFontFamily(this.numberingFontFamily())
+  );
+
+  readonly previewWatermarkFontSizeCqw = computed<string>(
+    () => `${(this.watermarkFontSizePt() / Math.max(1, this.previewPageSize().width)) * 100}cqw`
+  );
+
+  readonly previewNumberingFontSizeCqw = computed<string>(
+    () => `${(this.numberingFontSizePt() / Math.max(1, this.previewPageSize().width)) * 100}cqw`
+  );
+
+  readonly previewWatermarkMarginXPct = computed<number>(
+    () => Math.min(40, (this.watermarkMarginPt() / Math.max(1, this.previewPageSize().width)) * 100)
+  );
+
+  readonly previewWatermarkMarginYPct = computed<number>(
+    () => Math.min(40, (this.watermarkMarginPt() / Math.max(1, this.previewPageSize().height)) * 100)
+  );
+
+  readonly previewNumberingMarginXPct = computed<number>(
+    () => Math.min(40, (this.numberingMarginPt() / Math.max(1, this.previewPageSize().width)) * 100)
+  );
+
+  readonly previewNumberingMarginYPct = computed<number>(
+    () => Math.min(40, (this.numberingMarginPt() / Math.max(1, this.previewPageSize().height)) * 100)
+  );
+
+  readonly previewTiledPositions = computed<Array<{ leftPct: number; topPct: number }>>(() => {
+    if (!this.watermarkEnabled() || this.watermarkLayout() !== 'tiled') {
+      return [];
+    }
+    const size = this.previewPageSize();
+    const centers = computeTiledPositions(
+      { x: 0, y: 0, width: size.width, height: size.height },
+      this.watermarkTileGapPt()
+    );
+    return centers.map((pt) => ({
+      leftPct: (pt.centerX / Math.max(1, size.width)) * 100,
+      topPct: ((size.height - pt.centerY) / Math.max(1, size.height)) * 100,
+    }));
+  });
+
   readonly previewRangeValid = computed<boolean>(() => {
     const total = this.totalPages();
-    if (total <= 0) return true;
+    if (total <= 0) return isPageRangeSyntaxValid(this.pageRange());
     return parsePageRange(this.pageRange(), total).valid;
   });
+
+  readonly watermarkNeedsText = computed<boolean>(
+    () => this.watermarkEnabled() && this.watermarkKind() === 'text' && !this.watermarkText().trim()
+  );
+
+  readonly watermarkNeedsImage = computed<boolean>(
+    () => this.watermarkEnabled() && this.watermarkKind() === 'image' && !this.logoImageBytes()
+  );
+
+  readonly numberingNeedsTemplate = computed<boolean>(
+    () => this.numberingEnabled() && !this.numberingTemplate().trim()
+  );
+
+  readonly previewWinAnsiSubstitutions = computed<number>(() => {
+    let count = 0;
+    if (this.watermarkEnabled() && this.watermarkKind() === 'text') {
+      count += sanitizeWinAnsiText(this.watermarkText()).replacedCount;
+    }
+    if (this.numberingEnabled()) {
+      const sample = this.previewNumberingLabel() || this.numberingTemplate();
+      count += sanitizeWinAnsiText(sample).replacedCount;
+    }
+    return count;
+  });
+
+  readonly currentExportSignature = computed<string>(() =>
+    JSON.stringify({
+      fileName: this.fileName(),
+      totalPages: this.totalPages(),
+      logoFileName: this.logoFileName(),
+      logoLen: this.logoImageBytes()?.byteLength ?? 0,
+      form: this.values(),
+    })
+  );
+
+  readonly isResultStale = computed<boolean>(() =>
+    Boolean(
+      this.lastResult()?.success &&
+        this.lastExportSignature() &&
+        this.lastExportSignature() !== this.currentExportSignature()
+    )
+  );
 
   readonly isPreviewPageInTargetRange = computed<boolean>(() => {
     const total = this.totalPages();
@@ -199,7 +318,11 @@ export class PdfWatermarkNumberingViewModel {
     () =>
       this.documentLoaded() &&
       !this.isProcessing() &&
-      (this.watermarkEnabled() || this.numberingEnabled())
+      (this.watermarkEnabled() || this.numberingEnabled()) &&
+      this.previewRangeValid() &&
+      !this.watermarkNeedsText() &&
+      !this.watermarkNeedsImage() &&
+      !this.numberingNeedsTemplate()
   );
 
   setActiveTab(tab: 'watermark' | 'numbering'): void {
@@ -260,6 +383,12 @@ export class PdfWatermarkNumberingViewModel {
     this.form.controls.watermarkLayer.setValue(layer);
   }
 
+  setWatermarkMarginPt(pt: number): void {
+    const parsed = Number(pt);
+    const clamped = Math.min(300, Math.max(0, Math.round(Number.isFinite(parsed) ? parsed : 36)));
+    this.form.controls.watermarkMarginPt.setValue(clamped);
+  }
+
   setLogoScalePercent(pct: number): void {
     const clamped = Math.min(100, Math.max(5, Math.round(Number(pct) || 30)));
     this.form.controls.logoScalePercent.setValue(clamped);
@@ -287,11 +416,19 @@ export class PdfWatermarkNumberingViewModel {
   }
 
   setStartNumber(n: number): void {
-    this.form.controls.startNumber.setValue(Math.round(Number(n) || 1));
+    const parsed = Number(n);
+    this.form.controls.startNumber.setValue(Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 1);
   }
 
   setSkipFirstPages(n: number): void {
-    this.form.controls.skipFirstPages.setValue(Math.max(0, Math.floor(Number(n) || 0)));
+    const parsed = Number(n);
+    this.form.controls.skipFirstPages.setValue(Number.isFinite(parsed) ? Math.max(0, Math.floor(parsed)) : 0);
+  }
+
+  setNumberingMarginPt(pt: number): void {
+    const parsed = Number(pt);
+    const clamped = Math.min(300, Math.max(0, Math.round(Number.isFinite(parsed) ? parsed : 24)));
+    this.form.controls.numberingMarginPt.setValue(clamped);
   }
 
   setMirrorFacingPages(enabled: boolean): void {
@@ -319,22 +456,34 @@ export class PdfWatermarkNumberingViewModel {
     const bytes = this.pdfBytes();
     if (!bytes || this.isProcessing()) return;
     if (!this.watermarkEnabled() && !this.numberingEnabled()) {
-      this.errorMessage.set('Enable either Watermark or Page Numbering before exporting.');
+      this.errorMessage.set('tools.pdfWatermarkNumbering.errNoEffect');
       return;
     }
+    const sig = this.currentExportSignature();
     await this.job.run<PdfWatermarkWorkerRequest>(
       () => new Worker(new URL('./worker', import.meta.url), { type: 'module' }),
       { type: 'stamp', pdfBytes: bytes, fileName: this.fileName(), options: this.currentOptions() },
       'Starting stamping pass',
       'common.pdfWorkerUnavailable',
     );
+    if (this.lastResult()?.success) {
+      this.lastExportSignature.set(sig);
+    } else {
+      this.lastExportSignature.set(null);
+    }
+  }
+
+  cancelExport(): void {
+    this.clearJob();
   }
 
   clearJob(): void {
+    this.lastExportSignature.set(null);
     this.job.clear();
   }
 
   resetOptions(): void {
+    this.lastExportSignature.set(null);
     this.form.reset();
     this.logoImageBytes.set(undefined);
     this.logoMimeType.set(undefined);

@@ -21,7 +21,7 @@
       <app-card [title]="'tools.pdfWatermarkNumbering.uploadTitle' | translate" class="g--margin-bottom-4">
         <app-dropzone
           [title]="'tools.pdfWatermarkNumbering.uploadTitle' | translate"
-          subtitle="Select or drop a .pdf file (100% client-side vector stamping)"
+          [subtitle]="'tools.pdfWatermarkNumbering.uploadSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="200"
@@ -36,7 +36,9 @@
             {{ 'tools.pdfWatermarkNumbering.loadSample' | translate }}
           </button>
           @if (vm.documentLoaded()) {
-            <span class="c-pdf-watermark__meta">{{ vm.fileName() }} ({{ vm.totalPages() }} pages)</span>
+            <span class="c-pdf-watermark__meta">
+              {{ 'tools.pdfWatermarkNumbering.fileMeta' | translate:{ name: vm.fileName(), count: vm.totalPages() } }}
+            </span>
           }
         </div>
       </app-card>
@@ -68,89 +70,115 @@
         </div>
 
         <div class="c-input g--margin-bottom-3">
-          <label class="c-input__label" for="wm-page-range">Target Page Range (e.g. all, odd, even, 1-3, 5-end)</label>
+          <label class="c-input__label" for="wm-page-range">{{ 'tools.pdfWatermarkNumbering.pageRangeLabel' | translate }}</label>
           <input
             id="wm-page-range"
             type="text"
             class="c-input__control"
-            [ngModel]="vm.pageRange()"
-            (ngModelChange)="vm.setPageRange($event)"
-            placeholder="all"
+            [formControl]="vm.form.controls.pageRange"
+            (input)="vm.errorMessage.set(null)"
+            [placeholder]="'tools.pdfWatermarkNumbering.pageRangePlaceholder' | translate"
+            [attr.aria-invalid]="!vm.previewRangeValid()"
           />
           @if (!vm.previewRangeValid()) {
-            <small class="c-pdf-watermark__field-err">Invalid range for {{ vm.totalPages() }} pages.</small>
+            <small class="c-pdf-watermark__field-err" role="alert">
+              @if (vm.totalPages() > 0) {
+                {{ 'tools.pdfWatermarkNumbering.invalidRangeErr' | translate:{ count: vm.totalPages() } }}
+              } @else {
+                {{ 'tools.pdfWatermarkNumbering.invalidRangeSyntaxErr' | translate }}
+              }
+            </small>
           }
         </div>
 
         @if (vm.activeTab() === 'watermark') {
-          <label class="c-pdf-watermark__check g--margin-bottom-3">
+          <div class="c-pdf-watermark__check g--margin-bottom-3">
             <input
+              id="wm-enabled"
               type="checkbox"
               [checked]="vm.watermarkEnabled()"
               (change)="vm.setWatermarkEnabled($any($event.target).checked)"
             />
-            <span>Enable Watermark</span>
-          </label>
+            <label for="wm-enabled">{{ 'tools.pdfWatermarkNumbering.enableWatermark' | translate }}</label>
+          </div>
 
           @if (vm.watermarkEnabled()) {
-            <div class="c-pdf-watermark__row g--margin-bottom-3">
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.watermarkKind() === 'text'"
-                [class.c-button--outline]="vm.watermarkKind() !== 'text'"
-                (click)="vm.setWatermarkKind('text')"
-              >
-                Text
-              </button>
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.watermarkKind() === 'image'"
-                [class.c-button--outline]="vm.watermarkKind() !== 'image'"
-                (click)="vm.setWatermarkKind('image')"
-              >
-                Image Logo
-              </button>
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.watermarkLayout() === 'single'"
-                [class.c-button--outline]="vm.watermarkLayout() !== 'single'"
-                (click)="vm.setWatermarkLayout('single')"
-              >
-                Single Anchor
-              </button>
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.watermarkLayout() === 'tiled'"
-                [class.c-button--outline]="vm.watermarkLayout() !== 'tiled'"
-                (click)="vm.setWatermarkLayout('tiled')"
-              >
-                Tiled Mosaic
-              </button>
+            <div class="c-pdf-watermark__group g--margin-bottom-3">
+              <span class="c-input__label">{{ 'tools.pdfWatermarkNumbering.watermarkTypeLabel' | translate }}</span>
+              <div class="c-pdf-watermark__row" role="group" [attr.aria-label]="'tools.pdfWatermarkNumbering.watermarkTypeLabel' | translate">
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.watermarkKind() === 'text'"
+                  [class.c-button--outline]="vm.watermarkKind() !== 'text'"
+                  [attr.aria-pressed]="vm.watermarkKind() === 'text'"
+                  (click)="vm.setWatermarkKind('text')"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.kindText' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.watermarkKind() === 'image'"
+                  [class.c-button--outline]="vm.watermarkKind() !== 'image'"
+                  [attr.aria-pressed]="vm.watermarkKind() === 'image'"
+                  (click)="vm.setWatermarkKind('image')"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.kindImage' | translate }}
+                </button>
+              </div>
+            </div>
+
+            <div class="c-pdf-watermark__group g--margin-bottom-3">
+              <span class="c-input__label">{{ 'tools.pdfWatermarkNumbering.layoutLabel' | translate }}</span>
+              <div class="c-pdf-watermark__row" role="group" [attr.aria-label]="'tools.pdfWatermarkNumbering.layoutLabel' | translate">
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.watermarkLayout() === 'single'"
+                  [class.c-button--outline]="vm.watermarkLayout() !== 'single'"
+                  [attr.aria-pressed]="vm.watermarkLayout() === 'single'"
+                  (click)="vm.setWatermarkLayout('single')"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.layoutSingle' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.watermarkLayout() === 'tiled'"
+                  [class.c-button--outline]="vm.watermarkLayout() !== 'tiled'"
+                  [attr.aria-pressed]="vm.watermarkLayout() === 'tiled'"
+                  (click)="vm.setWatermarkLayout('tiled')"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.layoutTiled' | translate }}
+                </button>
+              </div>
             </div>
 
             @if (vm.watermarkKind() === 'text') {
               <div class="c-input g--margin-bottom-3">
-                <label class="c-input__label" for="wm-text">Watermark Text</label>
+                <label class="c-input__label" for="wm-text">{{ 'tools.pdfWatermarkNumbering.watermarkTextLabel' | translate }}</label>
                 <input
                   id="wm-text"
                   type="text"
                   class="c-input__control"
                   [formControl]="vm.form.controls.watermarkText"
+                  [attr.aria-invalid]="vm.watermarkNeedsText()"
                 />
+                @if (vm.watermarkNeedsText()) {
+                  <small class="c-pdf-watermark__field-err" role="alert">
+                    {{ 'tools.pdfWatermarkNumbering.watermarkTextRequired' | translate }}
+                  </small>
+                }
               </div>
 
               <div class="c-pdf-watermark__grid-2 g--margin-bottom-3">
                 <div class="c-input">
-                  <label class="c-input__label" for="wm-font">Font</label>
+                  <label class="c-input__label" for="wm-font">{{ 'tools.pdfWatermarkNumbering.fontLabel' | translate }}</label>
                   <select
                     id="wm-font"
                     class="c-input__control"
-                    [ngModel]="vm.watermarkFontFamily()"
-                    (ngModelChange)="vm.setWatermarkFontFamily($event)"
+                    [formControl]="vm.form.controls.watermarkFontFamily"
                   >
                     <option value="helvetica">Helvetica</option>
                     <option value="times">Times Roman</option>
@@ -158,61 +186,84 @@
                   </select>
                 </div>
                 <div class="c-input">
-                  <label class="c-input__label" for="wm-color">Color</label>
-                  <input
-                    id="wm-color"
-                    type="color"
-                    class="c-input__control"
-                    [ngModel]="vm.watermarkColorHex()"
-                    (ngModelChange)="vm.setWatermarkColorHex($event)"
-                  />
+                  <label class="c-input__label" for="wm-color">{{ 'tools.pdfWatermarkNumbering.colorLabel' | translate }}</label>
+                  <div class="c-pdf-watermark__color-field">
+                    <input
+                      id="wm-color"
+                      type="color"
+                      class="c-pdf-watermark__color-swatch"
+                      [formControl]="vm.form.controls.watermarkColorHex"
+                    />
+                    <span class="c-pdf-watermark__color-hex">{{ vm.watermarkColorHex().toUpperCase() }}</span>
+                  </div>
                 </div>
               </div>
 
               <div class="c-input g--margin-bottom-3">
-                <label class="c-input__label" for="wm-size">Font Size: {{ vm.watermarkFontSizePt() }} pt</label>
+                <label class="c-input__label" for="wm-size">
+                  {{ 'tools.pdfWatermarkNumbering.fontSizeLabel' | translate:{ size: vm.watermarkFontSizePt() } }}
+                </label>
                 <input
                   id="wm-size"
                   type="range"
                   class="c-input__slider"
                   min="10"
                   max="140"
-                  [ngModel]="vm.watermarkFontSizePt()"
-                  (ngModelChange)="vm.setWatermarkFontSize($event)"
+                  [formControl]="vm.form.controls.watermarkFontSizePt"
+                  [attr.aria-valuetext]="vm.watermarkFontSizePt() + ' pt'"
                 />
               </div>
             } @else {
               <div class="g--margin-bottom-3">
                 <app-dropzone
-                  title="Drop PNG or JPEG Logo"
-                  subtitle="Transparent PNG recommended"
+                  [title]="'tools.pdfWatermarkNumbering.logoDropTitle' | translate"
+                  [subtitle]="'tools.pdfWatermarkNumbering.logoDropSubtitle' | translate"
                   accept="image/png,image/jpeg,.png,.jpg,.jpeg"
                   [multiple]="false"
                   [maxSizeMb]="10"
                   (filesSelected)="onLogoImageDropped($event)"
                 />
-                @if (vm.logoFileName()) {
-                  <small class="c-pdf-watermark__meta">Loaded logo: {{ vm.logoFileName() }}</small>
+                @if (vm.logoFileName(); as logoName) {
+                  <div class="c-pdf-watermark__toolbar g--margin-top-2">
+                    <small class="c-pdf-watermark__meta">
+                      {{ 'tools.pdfWatermarkNumbering.loadedLogo' | translate:{ name: logoName } }}
+                    </small>
+                    <button
+                      type="button"
+                      class="c-button c-button--small c-button--outline"
+                      (click)="removeLogo()"
+                    >
+                      {{ 'tools.pdfWatermarkNumbering.removeLogoBtn' | translate }}
+                    </button>
+                  </div>
+                } @else {
+                  <small class="c-pdf-watermark__field-err" role="alert">
+                    {{ 'tools.pdfWatermarkNumbering.logoRequired' | translate }}
+                  </small>
                 }
               </div>
 
               <div class="c-input g--margin-bottom-3">
-                <label class="c-input__label" for="wm-img-scale">Logo Width: {{ vm.logoScalePercent() }}% of page</label>
+                <label class="c-input__label" for="wm-img-scale">
+                  {{ 'tools.pdfWatermarkNumbering.logoScaleLabel' | translate:{ percent: vm.logoScalePercent() } }}
+                </label>
                 <input
                   id="wm-img-scale"
                   type="range"
                   class="c-input__slider"
                   min="5"
                   max="90"
-                  [ngModel]="vm.logoScalePercent()"
-                  (ngModelChange)="vm.setLogoScalePercent($event)"
+                  [formControl]="vm.form.controls.logoScalePercent"
+                  [attr.aria-valuetext]="vm.logoScalePercent() + '%'"
                 />
               </div>
             }
 
             <div class="c-pdf-watermark__grid-2 g--margin-bottom-3">
               <div class="c-input">
-                <label class="c-input__label" for="wm-opacity">Opacity: {{ (vm.watermarkOpacity() * 100).toFixed(0) }}%</label>
+                <label class="c-input__label" for="wm-opacity">
+                  {{ 'tools.pdfWatermarkNumbering.opacityLabel' | translate:{ percent: (vm.watermarkOpacity() * 100).toFixed(0) } }}
+                </label>
                 <input
                   id="wm-opacity"
                   type="range"
@@ -220,12 +271,14 @@
                   min="0.05"
                   max="1"
                   step="0.05"
-                  [ngModel]="vm.watermarkOpacity()"
-                  (ngModelChange)="vm.setWatermarkOpacity($event)"
+                  [formControl]="vm.form.controls.watermarkOpacity"
+                  [attr.aria-valuetext]="(vm.watermarkOpacity() * 100).toFixed(0) + '%'"
                 />
               </div>
               <div class="c-input">
-                <label class="c-input__label" for="wm-rot">Rotation: {{ vm.watermarkRotationDeg() }}°</label>
+                <label class="c-input__label" for="wm-rot">
+                  {{ 'tools.pdfWatermarkNumbering.rotationLabel' | translate:{ deg: vm.watermarkRotationDeg() } }}
+                </label>
                 <input
                   id="wm-rot"
                   type="range"
@@ -233,32 +286,50 @@
                   min="-180"
                   max="180"
                   step="5"
-                  [ngModel]="vm.watermarkRotationDeg()"
-                  (ngModelChange)="vm.setWatermarkRotation($event)"
+                  [formControl]="vm.form.controls.watermarkRotationDeg"
+                  [attr.aria-valuetext]="vm.watermarkRotationDeg() + '°'"
                 />
               </div>
             </div>
 
             @if (vm.watermarkLayout() === 'single') {
               <div class="c-input g--margin-bottom-3">
-                <span class="c-input__label">Position Anchor (3×3 Grid)</span>
-                <div class="c-pdf-watermark__anchor-grid">
+                <span class="c-input__label">{{ 'tools.pdfWatermarkNumbering.anchorGridLabel' | translate }}</span>
+                <div class="c-pdf-watermark__anchor-grid" role="group" [attr.aria-label]="'tools.pdfWatermarkNumbering.anchorGridLabel' | translate">
                   @for (pos of vm.anchorGrid; track pos) {
                     <button
                       type="button"
                       class="c-pdf-watermark__anchor-cell"
                       [class.is-active]="vm.watermarkAnchor() === pos"
+                      [attr.aria-pressed]="vm.watermarkAnchor() === pos"
                       (click)="vm.setWatermarkAnchor(pos)"
-                      [attr.aria-label]="'Anchor ' + pos"
                     >
-                      {{ pos }}
+                      {{ anchorLabelKey(pos) | translate }}
                     </button>
                   }
                 </div>
               </div>
+
+              <div class="c-input g--margin-bottom-3">
+                <label class="c-input__label" for="wm-margin">
+                  {{ 'tools.pdfWatermarkNumbering.marginLabel' | translate:{ margin: vm.watermarkMarginPt() } }}
+                </label>
+                <input
+                  id="wm-margin"
+                  type="range"
+                  class="c-input__slider"
+                  min="0"
+                  max="120"
+                  step="2"
+                  [formControl]="vm.form.controls.watermarkMarginPt"
+                  [attr.aria-valuetext]="vm.watermarkMarginPt() + ' pt'"
+                />
+              </div>
             } @else {
               <div class="c-input g--margin-bottom-3">
-                <label class="c-input__label" for="wm-gap">Tile Spacing: {{ vm.watermarkTileGapPt() }} pt</label>
+                <label class="c-input__label" for="wm-gap">
+                  {{ 'tools.pdfWatermarkNumbering.tileGapLabel' | translate:{ gap: vm.watermarkTileGapPt() } }}
+                </label>
                 <input
                   id="wm-gap"
                   type="range"
@@ -266,135 +337,226 @@
                   min="60"
                   max="400"
                   step="10"
-                  [ngModel]="vm.watermarkTileGapPt()"
-                  (ngModelChange)="vm.setWatermarkTileGap($event)"
+                  [formControl]="vm.form.controls.watermarkTileGapPt"
+                  [attr.aria-valuetext]="vm.watermarkTileGapPt() + ' pt'"
                 />
               </div>
             }
 
-            <div class="c-pdf-watermark__row g--margin-bottom-3">
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.watermarkLayer() === 'over'"
-                [class.c-button--outline]="vm.watermarkLayer() !== 'over'"
-                (click)="vm.setWatermarkLayer('over')"
-              >
-                Layer: Over Content
-              </button>
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.watermarkLayer() === 'under'"
-                [class.c-button--outline]="vm.watermarkLayer() !== 'under'"
-                (click)="vm.setWatermarkLayer('under')"
-              >
-                Layer: Under Content
-              </button>
+            <div class="c-pdf-watermark__group g--margin-bottom-3">
+              <span class="c-input__label">{{ 'tools.pdfWatermarkNumbering.layerLabel' | translate }}</span>
+              <div class="c-pdf-watermark__row" role="group" [attr.aria-label]="'tools.pdfWatermarkNumbering.layerLabel' | translate">
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.watermarkLayer() === 'over'"
+                  [class.c-button--outline]="vm.watermarkLayer() !== 'over'"
+                  [attr.aria-pressed]="vm.watermarkLayer() === 'over'"
+                  (click)="vm.setWatermarkLayer('over')"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.layerOver' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.watermarkLayer() === 'under'"
+                  [class.c-button--outline]="vm.watermarkLayer() !== 'under'"
+                  [attr.aria-pressed]="vm.watermarkLayer() === 'under'"
+                  (click)="vm.setWatermarkLayer('under')"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.layerUnder' | translate }}
+                </button>
+              </div>
             </div>
           }
         } @else {
-          <label class="c-pdf-watermark__check g--margin-bottom-3">
+          <div class="c-pdf-watermark__check g--margin-bottom-3">
             <input
+              id="num-enabled"
               type="checkbox"
               [checked]="vm.numberingEnabled()"
               (change)="vm.setNumberingEnabled($any($event.target).checked)"
             />
-            <span>Enable Page / Bates Numbering</span>
-          </label>
+            <label for="num-enabled">{{ 'tools.pdfWatermarkNumbering.enableNumbering' | translate }}</label>
+          </div>
 
           @if (vm.numberingEnabled()) {
-            <div class="c-pdf-watermark__row g--margin-bottom-3">
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.numberingMode() === 'page_numbers'"
-                [class.c-button--outline]="vm.numberingMode() !== 'page_numbers'"
-                (click)="vm.applyPageNumberPreset()"
-              >
-                Standard Page Numbers
-              </button>
-              <button
-                type="button"
-                class="c-button c-button--small"
-                [class.c-button--primary]="vm.numberingMode() === 'bates'"
-                [class.c-button--outline]="vm.numberingMode() !== 'bates'"
-                (click)="vm.applyBatesPreset()"
-              >
-                Legal Bates Stamping
-              </button>
+            <div class="c-pdf-watermark__group g--margin-bottom-3">
+              <span class="c-input__label">{{ 'tools.pdfWatermarkNumbering.numberingModeLabel' | translate }}</span>
+              <div class="c-pdf-watermark__row" role="group" [attr.aria-label]="'tools.pdfWatermarkNumbering.numberingModeLabel' | translate">
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.numberingMode() === 'page_numbers'"
+                  [class.c-button--outline]="vm.numberingMode() !== 'page_numbers'"
+                  [attr.aria-pressed]="vm.numberingMode() === 'page_numbers'"
+                  (click)="vm.applyPageNumberPreset()"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.presetPageNumbers' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="vm.numberingMode() === 'bates'"
+                  [class.c-button--outline]="vm.numberingMode() !== 'bates'"
+                  [attr.aria-pressed]="vm.numberingMode() === 'bates'"
+                  (click)="vm.applyBatesPreset()"
+                >
+                  {{ 'tools.pdfWatermarkNumbering.presetBates' | translate }}
+                </button>
+              </div>
             </div>
 
             <div class="c-input g--margin-bottom-3">
-              <label class="c-input__label" for="num-tpl">Template (Tokens: &#123;n&#125;, &#123;total&#125;, &#123;bates:6&#125;)</label>
+              <label class="c-input__label" for="num-tpl">{{ 'tools.pdfWatermarkNumbering.templateLabel' | translate }}</label>
               <input
                 id="num-tpl"
                 type="text"
                 class="c-input__control"
                 [formControl]="vm.form.controls.numberingTemplate"
+                [attr.aria-invalid]="vm.numberingNeedsTemplate()"
               />
+              @if (vm.numberingNeedsTemplate()) {
+                <small class="c-pdf-watermark__field-err" role="alert">
+                  {{ 'tools.pdfWatermarkNumbering.templateRequired' | translate }}
+                </small>
+              }
             </div>
 
             <div class="c-pdf-watermark__grid-2 g--margin-bottom-3">
               <div class="c-input">
-                <label class="c-input__label" for="num-start">Start Number</label>
+                <label class="c-input__label" for="num-start">{{ 'tools.pdfWatermarkNumbering.startNumberLabel' | translate }}</label>
                 <input
                   id="num-start"
                   type="number"
+                  min="0"
                   class="c-input__control"
-                  [ngModel]="vm.startNumber()"
-                  (ngModelChange)="vm.setStartNumber($event)"
+                  [value]="vm.startNumber()"
+                  (change)="vm.setStartNumber($any($event.target).value)"
                 />
               </div>
               <div class="c-input">
-                <label class="c-input__label" for="num-skip">Skip First N Pages</label>
+                <label class="c-input__label" for="num-skip">{{ 'tools.pdfWatermarkNumbering.skipFirstLabel' | translate }}</label>
                 <input
                   id="num-skip"
                   type="number"
                   min="0"
                   class="c-input__control"
-                  [ngModel]="vm.skipFirstPages()"
-                  (ngModelChange)="vm.setSkipFirstPages($event)"
+                  [value]="vm.skipFirstPages()"
+                  (change)="vm.setSkipFirstPages($any($event.target).value)"
                 />
               </div>
             </div>
 
             <div class="c-input g--margin-bottom-3">
-              <label class="c-input__label" for="num-anchor">Placement Position</label>
+              <label class="c-input__label" for="num-anchor">{{ 'tools.pdfWatermarkNumbering.placementLabel' | translate }}</label>
               <select
                 id="num-anchor"
                 class="c-input__control"
-                [ngModel]="vm.numberingAnchor()"
-                (ngModelChange)="vm.setNumberingAnchor($event)"
+                [formControl]="vm.form.controls.numberingAnchor"
               >
                 @for (anchor of vm.numberingAnchors; track anchor) {
-                  <option [value]="anchor">{{ anchor }}</option>
+                  <option [value]="anchor">{{ anchorLabelKey(anchor) | translate }}</option>
                 }
               </select>
             </div>
 
-            <label class="c-pdf-watermark__check">
+            <div class="c-pdf-watermark__grid-2 g--margin-bottom-3">
+              <div class="c-input">
+                <label class="c-input__label" for="num-font">{{ 'tools.pdfWatermarkNumbering.fontLabel' | translate }}</label>
+                <select
+                  id="num-font"
+                  class="c-input__control"
+                  [formControl]="vm.form.controls.numberingFontFamily"
+                >
+                  <option value="helvetica">Helvetica</option>
+                  <option value="times">Times Roman</option>
+                  <option value="courier">Courier</option>
+                </select>
+              </div>
+              <div class="c-input">
+                <label class="c-input__label" for="num-color">{{ 'tools.pdfWatermarkNumbering.colorLabel' | translate }}</label>
+                <div class="c-pdf-watermark__color-field">
+                  <input
+                    id="num-color"
+                    type="color"
+                    class="c-pdf-watermark__color-swatch"
+                    [formControl]="vm.form.controls.numberingColorHex"
+                  />
+                  <span class="c-pdf-watermark__color-hex">{{ vm.numberingColorHex().toUpperCase() }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="c-pdf-watermark__grid-2 g--margin-bottom-3">
+              <div class="c-input">
+                <label class="c-input__label" for="num-size">
+                  {{ 'tools.pdfWatermarkNumbering.fontSizeLabel' | translate:{ size: vm.numberingFontSizePt() } }}
+                </label>
+                <input
+                  id="num-size"
+                  type="range"
+                  class="c-input__slider"
+                  min="6"
+                  max="48"
+                  [formControl]="vm.form.controls.numberingFontSizePt"
+                  [attr.aria-valuetext]="vm.numberingFontSizePt() + ' pt'"
+                />
+              </div>
+              <div class="c-input">
+                <label class="c-input__label" for="num-margin">
+                  {{ 'tools.pdfWatermarkNumbering.marginLabel' | translate:{ margin: vm.numberingMarginPt() } }}
+                </label>
+                <input
+                  id="num-margin"
+                  type="range"
+                  class="c-input__slider"
+                  min="8"
+                  max="120"
+                  step="2"
+                  [formControl]="vm.form.controls.numberingMarginPt"
+                  [attr.aria-valuetext]="vm.numberingMarginPt() + ' pt'"
+                />
+              </div>
+            </div>
+
+            <div class="c-pdf-watermark__check">
               <input
+                id="num-mirror"
                 type="checkbox"
                 [checked]="vm.mirrorFacingPages()"
                 (change)="vm.setMirrorFacingPages($any($event.target).checked)"
               />
-              <span>Mirror left/right on even pages (Duplex Facing Pages)</span>
-            </label>
-            <label class="c-pdf-watermark__check">
+              <label for="num-mirror">{{ 'tools.pdfWatermarkNumbering.mirrorFacingLabel' | translate }}</label>
+            </div>
+            <div class="c-pdf-watermark__check">
               <input
+                id="num-backdrop"
                 type="checkbox"
                 [checked]="vm.opaqueBackdrop()"
                 (change)="vm.setOpaqueBackdrop($any($event.target).checked)"
               />
-              <span>White background pill behind number</span>
-            </label>
+              <label for="num-backdrop">{{ 'tools.pdfWatermarkNumbering.opaqueBackdropLabel' | translate }}</label>
+            </div>
           }
         }
 
+        @if (vm.previewWinAnsiSubstitutions() > 0) {
+          <div class="c-pdf-watermark__notice g--margin-top-3" role="status" aria-live="polite">
+            {{ 'tools.pdfWatermarkNumbering.winAnsiWarning' | translate:{ count: vm.previewWinAnsiSubstitutions() } }}
+          </div>
+        }
+
         @if (vm.isProcessing()) {
-          <div class="g--margin-top-3" aria-live="polite">
+          <div class="c-pdf-watermark__progress g--margin-top-3" aria-live="polite">
             <app-progress-bar [value]="vm.progressPercent()" [label]="vm.progressStage()" />
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="vm.cancelExport()"
+            >
+              {{ 'tools.pdfWatermarkNumbering.cancelBtn' | translate }}
+            </button>
           </div>
         }
 
@@ -419,7 +581,7 @@
     </div>
 
     <!-- Live Preview & Download Column -->
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-watermark__preview-col">
       <app-card [title]="'tools.pdfWatermarkNumbering.previewTitle' | translate">
         @if (vm.documentLoaded()) {
           <div class="l-extremo g--margin-bottom-3">
@@ -429,10 +591,10 @@
               [disabled]="vm.currentPreviewPage() <= 1"
               (click)="prevPage()"
             >
-              ← Prev
+              {{ 'tools.pdfWatermarkNumbering.prevPage' | translate }}
             </button>
             <span class="c-pdf-watermark__meta">
-              Page {{ vm.currentPreviewPage() }} of {{ vm.totalPages() }}
+              {{ 'tools.pdfWatermarkNumbering.pageCounter' | translate:{ current: vm.currentPreviewPage(), total: vm.totalPages() } }}
             </span>
             <button
               type="button"
@@ -440,27 +602,65 @@
               [disabled]="vm.currentPreviewPage() >= vm.totalPages()"
               (click)="nextPage()"
             >
-              Next →
+              {{ 'tools.pdfWatermarkNumbering.nextPage' | translate }}
             </button>
           </div>
 
-          <div class="c-pdf-watermark__sheet">
+          <div
+            class="c-pdf-watermark__sheet"
+            [style.aspect-ratio]="vm.previewAspectRatio()"
+          >
             <canvas #previewCanvas class="c-pdf-watermark__canvas"></canvas>
 
             @if (vm.watermarkEnabled() && vm.isPreviewPageInTargetRange()) {
-              <div
-                class="c-pdf-watermark__overlay-wm"
-                [attr.data-anchor]="vm.watermarkLayout() === 'single' ? vm.watermarkAnchor() : 'center'"
-                [style.opacity]="vm.watermarkOpacity()"
-                [style.color]="vm.watermarkColorHex()"
-                [style.transform]="'rotate(' + (-vm.watermarkRotationDeg()) + 'deg)'"
-              >
-                @if (vm.watermarkKind() === 'text') {
-                  <span>{{ vm.watermarkText() }}</span>
-                } @else if (vm.logoPreviewUrl()) {
-                  <img [src]="vm.logoPreviewUrl()" alt="Watermark preview" class="c-pdf-watermark__overlay-img" />
+              @if (vm.watermarkLayout() === 'single') {
+                <div
+                  class="c-pdf-watermark__overlay-wm"
+                  [class.c-pdf-watermark__overlay-layer--under]="vm.watermarkLayer() === 'under'"
+                  [attr.data-anchor]="vm.watermarkAnchor()"
+                  [style.opacity]="vm.watermarkOpacity()"
+                  [style.color]="vm.watermarkColorHex()"
+                  [style.font-family]="vm.previewWatermarkFontFamilyCss()"
+                  [style.font-size]="vm.previewWatermarkFontSizeCqw()"
+                  [style.transform]="'rotate(' + (-vm.watermarkRotationDeg()) + 'deg)'"
+                  [style.width.%]="vm.watermarkKind() === 'image' ? vm.logoScalePercent() : null"
+                >
+                  @if (vm.watermarkKind() === 'text') {
+                    <span>{{ vm.watermarkText() }}</span>
+                  } @else if (vm.logoPreviewUrl()) {
+                    <img
+                      [src]="vm.logoPreviewUrl()"
+                      [alt]="'tools.pdfWatermarkNumbering.logoAlt' | translate"
+                      class="c-pdf-watermark__overlay-img"
+                    />
+                  }
+                </div>
+              } @else {
+                @for (pt of vm.previewTiledPositions(); track $index) {
+                  <div
+                    class="c-pdf-watermark__overlay-wm c-pdf-watermark__overlay-wm--tile"
+                    [class.c-pdf-watermark__overlay-layer--under]="vm.watermarkLayer() === 'under'"
+                    [style.left.%]="pt.leftPct"
+                    [style.top.%]="pt.topPct"
+                    [style.opacity]="vm.watermarkOpacity()"
+                    [style.color]="vm.watermarkColorHex()"
+                    [style.font-family]="vm.previewWatermarkFontFamilyCss()"
+                    [style.font-size]="vm.previewWatermarkFontSizeCqw()"
+                    [style.transform]="'rotate(' + (-vm.watermarkRotationDeg()) + 'deg)'"
+                    [style.width.%]="vm.watermarkKind() === 'image' ? vm.logoScalePercent() : null"
+                  >
+                    @if (vm.watermarkKind() === 'text') {
+                      <span>{{ vm.watermarkText() }}</span>
+                    } @else if (vm.logoPreviewUrl()) {
+                      <img
+                        [src]="vm.logoPreviewUrl()"
+                        [alt]="'tools.pdfWatermarkNumbering.logoAlt' | translate"
+                        class="c-pdf-watermark__overlay-img"
+                      />
+                    }
+                  </div>
                 }
-              </div>
+              }
             }
 
             @if (vm.previewNumberingLabel(); as label) {
@@ -469,6 +669,8 @@
                 [attr.data-anchor]="vm.effectivePreviewNumberingAnchor()"
                 [class.has-backdrop]="vm.opaqueBackdrop()"
                 [style.color]="vm.numberingColorHex()"
+                [style.font-family]="vm.previewNumberingFontFamilyCss()"
+                [style.font-size]="vm.previewNumberingFontSizeCqw()"
               >
                 {{ label }}
               </div>
@@ -476,12 +678,22 @@
           </div>
 
           @if (vm.lastResult(); as res) {
+            @if (vm.isResultStale()) {
+              <div class="c-pdf-watermark__stale g--margin-top-3" role="status" aria-live="polite">
+                {{ 'tools.pdfWatermarkNumbering.staleNotice' | translate }}
+              </div>
+            }
             <div class="c-pdf-watermark__result g--margin-top-4" aria-live="polite">
               <div>
                 <strong>{{ res.fileName }}</strong>
                 <p class="c-pdf-watermark__meta">
-                  Stamped {{ res.pagesStamped }} of {{ res.totalPages }} pages ({{ (res.fileSize / 1024).toFixed(1) }} KB)
+                  {{ 'tools.pdfWatermarkNumbering.resultMeta' | translate:{ stamped: res.pagesStamped, total: res.totalPages, size: formatKb(res.fileSize) } }}
                 </p>
+                @if (res.winAnsiSubstitutions > 0) {
+                  <small class="c-pdf-watermark__meta">
+                    {{ 'tools.pdfWatermarkNumbering.winAnsiResultNote' | translate:{ count: res.winAnsiSubstitutions } }}
+                  </small>
+                }
               </div>
               <button
                 type="button"
@@ -494,7 +706,7 @@
           }
         } @else {
           <div class="c-pdf-watermark__empty">
-            <p>Upload a PDF or load the sample agreement on the left to preview watermarks and Bates numbers live.</p>
+            <p>{{ 'tools.pdfWatermarkNumbering.emptyState' | translate }}</p>
           </div>
         }
       </app-card>

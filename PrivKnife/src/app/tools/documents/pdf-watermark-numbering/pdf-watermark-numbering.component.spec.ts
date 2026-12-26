@@ -232,4 +232,83 @@ describe('PdfWatermarkNumberingComponent (Seam 3: Angular UI, Privacy & Resource
     expect(component.vm.isProcessing()).toBe(false);
   });
 
+  it('preserves startNumber 0, tracks stale results, and supports cancelExport()', async () => {
+    component.vm.setStartNumber(0);
+    expect(component.vm.startNumber()).toBe(0);
+
+    await component.loadSamplePdf();
+    await component.vm.applyAndExport();
+    expect(component.vm.isResultStale()).toBe(false);
+
+    component.vm.form.controls.watermarkText.setValue('UPDATED');
+    expect(component.vm.isResultStale()).toBe(true);
+
+    await component.vm.applyAndExport();
+    expect(component.vm.isResultStale()).toBe(false);
+
+    const heldWorkers: ExportWorker[] = [];
+    class HeldWorker extends ExportWorker {
+      constructor() {
+        super();
+        heldWorkers.push(this);
+      }
+      override postMessage(): void {}
+    }
+    vi.stubGlobal('Worker', HeldWorker);
+
+    const pending = component.vm.applyAndExport();
+    expect(component.vm.isProcessing()).toBe(true);
+    component.vm.cancelExport();
+    await pending;
+    expect(component.vm.isProcessing()).toBe(false);
+    expect(heldWorkers[0].terminate).toHaveBeenCalledOnce();
+  });
+
+  it('rejects spoofed .png logos immediately, removes valid logos safely, and detects WinAnsi substitutions', async () => {
+    const createUrlSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:logo-mock');
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+    try {
+      const spoofed = new File([Uint8Array.from('NOT_A_PNG_FILE', (c) => c.charCodeAt(0))], 'fake.png', {
+        type: 'image/png',
+      });
+      await component.onLogoImageDropped([spoofed]);
+      expect(component.vm.errorMessage()).toBe('tools.pdfWatermarkNumbering.errInvalidImage');
+      expect(component.vm.logoFileName()).toBeNull();
+
+      const validPng = new File([MINIMAL_VALID_PNG.buffer as ArrayBuffer], 'real.png', {
+        type: 'image/png',
+      });
+      await component.onLogoImageDropped([validPng]);
+      expect(component.vm.errorMessage()).toBeNull();
+      expect(component.vm.logoFileName()).toBe('real.png');
+
+      component.removeLogo();
+      expect(component.vm.logoFileName()).toBeNull();
+      expect(component.vm.logoImageBytes()).toBeUndefined();
+      expect(revokeUrlSpy).toHaveBeenCalledWith('blob:logo-mock');
+
+      component.vm.setWatermarkKind('text');
+      component.vm.form.controls.watermarkText.setValue('CONFIDENCIAL — José 🔐');
+      expect(component.vm.previewWinAnsiSubstitutions()).toBeGreaterThanOrEqual(1);
+    } finally {
+      createUrlSpy.mockRestore();
+      revokeUrlSpy.mockRestore();
+    }
+  });
+
+  it('adapts preview aspect ratio for rotated landscape PDFs and computes tiled preview positions', async () => {
+    const rotatedBytes = await createSyntheticPdf(1, { rotationDeg: 90 });
+    await component.onPdfDropped([
+      new File([rotatedBytes.buffer as ArrayBuffer], 'landscape.pdf', { type: 'application/pdf' }),
+    ]);
+    const size = component.vm.previewPageSize();
+    expect(size.width).toBeCloseTo(841.89, 1);
+    expect(size.height).toBeCloseTo(595.28, 1);
+    expect(component.vm.previewAspectRatio()).toContain('841.89');
+
+    component.vm.setWatermarkLayout('tiled');
+    expect(component.vm.previewTiledPositions().length).toBeGreaterThan(1);
+  });
+
 });

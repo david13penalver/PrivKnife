@@ -5,7 +5,9 @@ import {
   buildStampedFileName,
   computeAnchorPosition,
   computeTiledPositions,
+  detectWatermarkImageMime,
   formatStampLabel,
+  isPageRangeSyntaxValid,
   mirrorAnchorForFacingPage,
   parseHexColor,
   parsePageRange,
@@ -327,6 +329,47 @@ describe('PDF Watermark, Page Numbers & Bates Stamper Engine (Seam 1)', () => {
       });
       expect(badImgRes.success).toBe(false);
       expect(badImgRes.errorCode).toBe('INVALID_IMAGE');
+    });
+
+    it('detects PNG/JPEG magic bytes accurately and validates page range syntax independently', () => {
+      expect(detectWatermarkImageMime(MINIMAL_VALID_PNG)).toBe('image/png');
+      expect(detectWatermarkImageMime(MINIMAL_VALID_JPEG)).toBe('image/jpeg');
+      expect(detectWatermarkImageMime(createInvalidImageBytes())).toBeNull();
+      expect(detectWatermarkImageMime(new Uint8Array([0x89, 0x50]))).toBeNull();
+
+      expect(isPageRangeSyntaxValid('')).toBe(true);
+      expect(isPageRangeSyntaxValid('all')).toBe(true);
+      expect(isPageRangeSyntaxValid('odd')).toBe(true);
+      expect(isPageRangeSyntaxValid('even')).toBe(true);
+      expect(isPageRangeSyntaxValid('1-3, 5-end')).toBe(true);
+      expect(isPageRangeSyntaxValid('abc')).toBe(false);
+      expect(isPageRangeSyntaxValid('5-2')).toBe(false);
+      expect(isPageRangeSyntaxValid('0')).toBe(false);
+      expect(isPageRangeSyntaxValid('1,')).toBe(false);
+    });
+
+    it('preserves non-zero MediaBox coordinates when rebuilding pages in underlay mode', async () => {
+      const doc = await PDFDocument.create();
+      const page = doc.addPage([400, 500]);
+      page.setMediaBox(20, 30, 400, 500);
+      page.setCropBox(20, 30, 400, 500);
+      const sourceBytes = await doc.save();
+
+      const res = await applyWatermarkAndNumbering(sourceBytes, 'shifted-media.pdf', {
+        ...DEFAULT_WATERMARK_OPTIONS,
+        watermark: {
+          ...DEFAULT_WATERMARK_OPTIONS.watermark,
+          layer: 'under',
+        },
+      });
+
+      expect(res.success).toBe(true);
+      const reloaded = await PDFDocument.load(res.bytes!);
+      const mb = reloaded.getPage(0).getMediaBox();
+      expect(mb.x).toBeCloseTo(20, 1);
+      expect(mb.y).toBeCloseTo(30, 1);
+      expect(mb.width).toBeCloseTo(400, 1);
+      expect(mb.height).toBeCloseTo(500, 1);
     });
   });
 });

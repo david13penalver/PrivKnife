@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -8,12 +9,26 @@ import {
   inject,
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { PDFDocument } from 'pdf-lib';
+import { EncryptedPDFError, PDFDocument } from 'pdf-lib';
 import { Card, Dropzone, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
 import { PdfPreview } from '../../../core/pdf/pdf-preview';
+import { detectWatermarkImageMime } from './engine';
 import { createSyntheticPdf } from './test-fixtures';
+import type { AnchorPosition } from './types';
 import { PdfWatermarkNumberingViewModel } from './view-model';
+
+const ANCHOR_LABEL_KEYS: Record<AnchorPosition, string> = {
+  'top-left': 'tools.pdfWatermarkNumbering.anchorTopLeft',
+  'top-center': 'tools.pdfWatermarkNumbering.anchorTopCenter',
+  'top-right': 'tools.pdfWatermarkNumbering.anchorTopRight',
+  'middle-left': 'tools.pdfWatermarkNumbering.anchorMiddleLeft',
+  center: 'tools.pdfWatermarkNumbering.anchorCenter',
+  'middle-right': 'tools.pdfWatermarkNumbering.anchorMiddleRight',
+  'bottom-left': 'tools.pdfWatermarkNumbering.anchorBottomLeft',
+  'bottom-center': 'tools.pdfWatermarkNumbering.anchorBottomCenter',
+  'bottom-right': 'tools.pdfWatermarkNumbering.anchorBottomRight',
+};
 
 @Component({
   selector: 'app-pdf-watermark-numbering',
@@ -25,14 +40,18 @@ import { PdfWatermarkNumberingViewModel } from './view-model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PdfWatermarkNumberingComponent implements OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
   private canvas?: HTMLCanvasElement;
   private readonly preview = new PdfPreview();
   private selection = 0;
+  private isLoadingPdf = false;
 
   @ViewChild('previewCanvas')
   set previewCanvasRef(ref: ElementRef<HTMLCanvasElement> | undefined) {
-    this.canvas = ref?.nativeElement;
-    if (this.canvas) void this.renderPreviewCanvas();
+    const next = ref?.nativeElement;
+    if (next === this.canvas) return;
+    this.canvas = next;
+    if (this.canvas && !this.isLoadingPdf) void this.renderPreviewCanvas();
   }
 
   readonly vm = inject(PdfWatermarkNumberingViewModel);
@@ -45,6 +64,7 @@ export class PdfWatermarkNumberingComponent implements OnDestroy {
     this.preview.clear();
     this.vm.clearJob();
     this.vm.pdfBytes.set(null);
+    this.vm.pageVisualSizes.set([]);
     this.revokeLogoPreview();
     this.vm.resetOptions();
     const canvas = this.canvas;
@@ -54,12 +74,20 @@ export class PdfWatermarkNumberingComponent implements OnDestroy {
     }
   }
 
+  anchorLabelKey(anchor: AnchorPosition): string {
+    return ANCHOR_LABEL_KEYS[anchor];
+  }
+
+  formatKb(bytes: number): string {
+    return (bytes / 1024).toFixed(1);
+  }
+
   async onPdfDropped(files: File[]): Promise<void> {
     if (!files || files.length === 0) return;
     const file = files[0];
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      this.vm.errorMessage.set('Please select a valid .pdf document.');
+      this.vm.errorMessage.set('tools.pdfWatermarkNumbering.errInvalidPdf');
       return;
     }
 
@@ -78,16 +106,23 @@ export class PdfWatermarkNumberingComponent implements OnDestroy {
       file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name);
 
     if (!isPng && !isJpeg) {
-      this.vm.errorMessage.set('Watermark image must be a PNG or JPEG file.');
+      this.vm.errorMessage.set('tools.pdfWatermarkNumbering.errInvalidImage');
+      return;
+    }
+
+    const selection = ++this.logoSelection;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (selection !== this.logoSelection) return;
+
+    const detectedMime = detectWatermarkImageMime(bytes);
+    if (!detectedMime) {
+      this.vm.errorMessage.set('tools.pdfWatermarkNumbering.errInvalidImage');
       return;
     }
 
     this.vm.errorMessage.set(null);
-    const selection = ++this.logoSelection;
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (selection !== this.logoSelection) return;
     this.vm.logoImageBytes.set(bytes);
-    this.vm.logoMimeType.set(isPng ? 'image/png' : 'image/jpeg');
+    this.vm.logoMimeType.set(detectedMime);
     this.vm.logoFileName.set(file.name);
     this.vm.form.controls.watermarkKind.setValue('image');
 
@@ -95,10 +130,18 @@ export class PdfWatermarkNumberingComponent implements OnDestroy {
 
     if (typeof URL.createObjectURL === 'function') {
       const url = URL.createObjectURL(
-        new Blob([new Uint8Array(bytes)], { type: isPng ? 'image/png' : 'image/jpeg' })
+        new Blob([new Uint8Array(bytes)], { type: detectedMime })
       );
       this.vm.logoPreviewUrl.set(url);
     }
+  }
+
+  removeLogo(): void {
+    this.logoSelection++;
+    this.revokeLogoPreview();
+    this.vm.logoImageBytes.set(undefined);
+    this.vm.logoMimeType.set(undefined);
+    this.vm.logoFileName.set(null);
   }
 
   prevPage(): void {
@@ -143,17 +186,20 @@ export class PdfWatermarkNumberingComponent implements OnDestroy {
     this.vm.fileName.set('document.pdf');
     this.vm.documentLoaded.set(false);
     this.vm.totalPages.set(0);
+    this.vm.pageVisualSizes.set([]);
     this.vm.currentPreviewPage.set(1);
     this.vm.resetOptions();
   }
 
   private async loadPdfBytes(input: Promise<Uint8Array>, name: string): Promise<void> {
     const selection = ++this.selection;
+    this.isLoadingPdf = true;
     this.vm.clearJob();
     this.preview.clear();
     this.vm.pdfBytes.set(null);
     this.vm.documentLoaded.set(false);
     this.vm.totalPages.set(0);
+    this.vm.pageVisualSizes.set([]);
 
     try {
       const bytes = await input;
@@ -165,25 +211,44 @@ export class PdfWatermarkNumberingComponent implements OnDestroy {
       if (selection !== this.selection) return;
       const count = doc.getPageCount();
       if (count <= 0) {
-        this.vm.errorMessage.set('PDF contains zero pages.');
+        this.vm.errorMessage.set('tools.pdfWatermarkNumbering.errZeroPages');
         return;
       }
+
+      const visualSizes = doc.getPages().map((p) => {
+        const crop = p.getCropBox();
+        const rot = ((p.getRotation().angle % 360) + 360) % 360;
+        return rot === 90 || rot === 270
+          ? { width: crop.height, height: crop.width }
+          : { width: crop.width, height: crop.height };
+      });
 
       this.vm.pdfBytes.set(bytes);
       this.vm.fileName.set(name);
       this.vm.totalPages.set(count);
+      this.vm.pageVisualSizes.set(visualSizes);
       this.vm.currentPreviewPage.set(1);
       this.vm.documentLoaded.set(true);
+      this.cdr.detectChanges();
+      this.isLoadingPdf = false;
       await this.renderPreviewCanvas();
     } catch (err: unknown) {
       if (selection !== this.selection) return;
       this.vm.documentLoaded.set(false);
       this.vm.pdfBytes.set(null);
+      this.vm.pageVisualSizes.set([]);
+      const isEncrypted =
+        err instanceof EncryptedPDFError ||
+        (err instanceof Error && /encrypted/i.test(err.message));
       this.vm.errorMessage.set(
-        err instanceof Error
-          ? err.message
-          : 'Unable to load PDF. File may be corrupted or encrypted.'
+        isEncrypted
+          ? 'tools.pdfWatermarkNumbering.errEncryptedPdf'
+          : 'tools.pdfWatermarkNumbering.errCorruptPdf'
       );
+    } finally {
+      if (selection === this.selection) {
+        this.isLoadingPdf = false;
+      }
     }
   }
 
