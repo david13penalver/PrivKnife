@@ -4,33 +4,42 @@ import { decryptVaultToFile, encryptFileToVault } from './engine';
 import {
   FileEncryptorVaultWorkerRequest,
   FileEncryptorVaultWorkerResponse,
+  VaultProgressStage,
 } from './types';
 
 addEventListener(
   'message',
   async (event: MessageEvent<FileEncryptorVaultWorkerRequest>) => {
-    const { type, id, sourceBuffer, password, options, originalFileName } =
-      event.data;
+    const {
+      type,
+      id,
+      sourceBuffer,
+      password,
+      options,
+      originalFileName,
+      originalMimeType,
+    } = event.data;
+
+    const emitProgress = (progress: number, stage: VaultProgressStage) => {
+      postMessage({
+        type: 'progress',
+        id,
+        progress,
+        stage,
+      } as FileEncryptorVaultWorkerResponse);
+    };
 
     try {
-      postMessage({
-        type,
-        id,
-        progress: 25,
-      } as FileEncryptorVaultWorkerResponse);
+      emitProgress(10, 'deriving');
 
       if (type === 'encrypt') {
-        postMessage({
-          type,
-          id,
-          progress: 50,
-        } as FileEncryptorVaultWorkerResponse);
-
         const result = await encryptFileToVault(
           sourceBuffer,
           password,
           options,
-          originalFileName
+          originalFileName,
+          originalMimeType,
+          emitProgress
         );
 
         postMessage({
@@ -41,13 +50,11 @@ addEventListener(
           progress: 100,
         } as FileEncryptorVaultWorkerResponse);
       } else {
-        postMessage({
-          type,
-          id,
-          progress: 50,
-        } as FileEncryptorVaultWorkerResponse);
-
-        const result = await decryptVaultToFile(sourceBuffer, password);
+        const result = await decryptVaultToFile(
+          sourceBuffer,
+          password,
+          emitProgress
+        );
 
         postMessage({
           type: 'decrypt',

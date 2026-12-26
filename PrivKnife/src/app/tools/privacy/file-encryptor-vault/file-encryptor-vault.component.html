@@ -1,4 +1,4 @@
-<div class="l-page">
+<div class="l-page c-vault-page">
   <!-- Header -->
   <header class="l-page__header c-header">
     <div class="c-header__title-group">
@@ -13,7 +13,7 @@
   </header>
 
   <!-- Main Layout -->
-  <div class="l-columns l-columns--2">
+  <div class="l-columns l-columns--2 c-vault-grid">
     <!-- Configuration & Form Area -->
     <section class="l-columns__area c-card">
       <div class="c-card__header">
@@ -23,11 +23,13 @@
       <div class="c-card__body">
         <!-- Mode Switcher Tabs -->
         <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">Vault Action</label>
-          <div class="c-button-group">
+          <label class="c-input__label">{{ 'tools.fileEncryptorVault.vaultAction' | translate }}</label>
+          <div class="c-button-group" role="tablist" [attr.aria-label]="'tools.fileEncryptorVault.vaultAction' | translate">
             <button
               type="button"
+              role="tab"
               class="c-button c-button--small"
+              [attr.aria-selected]="operationMode() === 'encrypt'"
               [class.c-button--primary]="operationMode() === 'encrypt'"
               [class.c-button--outline]="operationMode() !== 'encrypt'"
               (click)="setOperationMode('encrypt')"
@@ -36,7 +38,9 @@
             </button>
             <button
               type="button"
+              role="tab"
               class="c-button c-button--small"
+              [attr.aria-selected]="operationMode() === 'decrypt'"
               [class.c-button--primary]="operationMode() === 'decrypt'"
               [class.c-button--outline]="operationMode() !== 'decrypt'"
               (click)="setOperationMode('decrypt')"
@@ -49,82 +53,166 @@
         <!-- Upload Dropzone -->
         <div
           class="c-dropzone g--margin-bottom-4"
-          (dragover)="$event.preventDefault()"
+          [class.c-dropzone--drag-over]="isDragOver()"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'tools.fileEncryptorVault.dropzoneAria' | translate"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
           (drop)="onFileDrop($event)"
           (click)="fileInput.click()"
+          (keydown.enter)="fileInput.click()"
+          (keydown.space)="$event.preventDefault(); fileInput.click()"
         >
           <input
             #fileInput
             type="file"
             class="c-dropzone__input"
+            [attr.accept]="operationMode() === 'decrypt' ? '.priv,.enc' : null"
             (change)="onFileInputChange($event)"
-            aria-label="Upload file to encrypt or decrypt"
+            [attr.aria-label]="'tools.fileEncryptorVault.dropzoneAria' | translate"
           />
           <div class="c-dropzone__content">
-            <span class="c-dropzone__icon">
+            <span class="c-dropzone__icon" aria-hidden="true">
               {{ operationMode() === 'encrypt' ? '📁' : '🔐' }}
             </span>
-            <p class="c-dropzone__text">
-              @if (selectedFile()) {
-                Selected: <strong>{{ selectedFile()?.name }}</strong> ({{ formatBytes(selectedFile()?.size || 0) }})
-              } @else {
-                Drop file here or <strong>browse</strong>
-              }
-            </p>
-            <div class="c-vault__sample-row" (click)="$event.stopPropagation()">
-              <button
-                type="button"
-                class="c-button c-button--outline c-button--small"
-                (click)="loadSampleConfidentialFile()"
-              >
-                Load Sample Confidential File
-              </button>
-            </div>
+            @if (selectedFile(); as sel) {
+              <div class="c-vault__selected-row" (click)="$event.stopPropagation()">
+                <p class="c-dropzone__text">
+                  {{ 'tools.fileEncryptorVault.selectedFileLabel' | translate }}
+                  <strong>{{ sel.name }}</strong>
+                  ({{ formatBytes(sel.size) }})
+                </p>
+                <button
+                  type="button"
+                  class="c-button c-button--outline c-button--small"
+                  (click)="clearSelectedFile()"
+                >
+                  {{ 'tools.fileEncryptorVault.removeFile' | translate }}
+                </button>
+              </div>
+            } @else {
+              <p class="c-dropzone__text">
+                {{ 'tools.fileEncryptorVault.dropFilePrompt' | translate }}
+                <strong>{{ 'tools.fileEncryptorVault.dropBrowse' | translate }}</strong>
+              </p>
+            }
+            @if (operationMode() === 'encrypt') {
+              <div class="c-vault__sample-row" (click)="$event.stopPropagation()">
+                <button
+                  type="button"
+                  class="c-button c-button--outline c-button--small"
+                  (click)="loadSampleConfidentialFile()"
+                >
+                  {{ 'tools.fileEncryptorVault.loadSample' | translate }}
+                </button>
+              </div>
+            }
             <span class="c-dropzone__hint">
-              {{ operationMode() === 'encrypt' ? 'Any file type (PDF, docx, img, zip)' : 'Drop .priv or .enc vault container' }}
+              {{ (operationMode() === 'encrypt' ? 'tools.fileEncryptorVault.encryptHint' : 'tools.fileEncryptorVault.decryptHint') | translate }}
             </span>
           </div>
         </div>
 
+        <!-- Large File Warning -->
+        @if (isLargeFile()) {
+          <div class="c-vault__warning-banner g--margin-bottom-4" role="status">
+            ⚠️ {{ 'tools.fileEncryptorVault.largeFileWarning' | translate }}
+          </div>
+        }
+
         <!-- Master Password Input -->
         <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label" for="masterPasswordInput">{{ 'tools.fileEncryptorVault.masterPassword' | translate }}</label>
+          <label class="c-input__label" for="masterPasswordInput">
+            {{ 'tools.fileEncryptorVault.masterPassword' | translate }}
+          </label>
           <div class="c-password-field">
             <input
               id="masterPasswordInput"
               [type]="showPassword() ? 'text' : 'password'"
               class="c-input__control"
-              placeholder="Enter secret passphrase (min 6 characters)"
+              autocomplete="new-password"
+              [placeholder]="'tools.fileEncryptorVault.passwordPlaceholder' | translate"
               [ngModel]="password()"
               (ngModelChange)="setPassword($event)"
             />
             <button
               type="button"
               class="c-button c-button--outline c-button--small"
+              [attr.aria-pressed]="showPassword()"
+              [attr.aria-label]="(showPassword() ? 'tools.fileEncryptorVault.hidePassword' : 'tools.fileEncryptorVault.showPassword') | translate"
               (click)="showPassword.set(!showPassword())"
             >
-              {{ showPassword() ? 'Hide' : 'Show' }}
+              {{ (showPassword() ? 'tools.fileEncryptorVault.hidePassword' : 'tools.fileEncryptorVault.showPassword') | translate }}
             </button>
           </div>
+
+          @if (operationMode() === 'encrypt') {
+            <div class="c-vault__pwd-actions">
+              <button
+                type="button"
+                class="c-button c-button--outline c-button--small"
+                (click)="generatePassphrase()"
+              >
+                {{ 'tools.fileEncryptorVault.generatePassword' | translate }}
+              </button>
+              @if (password().length > 0) {
+                <button
+                  type="button"
+                  class="c-button c-button--outline c-button--small"
+                  (click)="copyPassphrase()"
+                >
+                  {{ (copiedPassphrase() ? 'tools.fileEncryptorVault.copiedPassword' : 'tools.fileEncryptorVault.copyPassword') | translate }}
+                </button>
+              }
+            </div>
+
+            @if (password().length > 0) {
+              <div class="c-vault__strength" aria-live="polite">
+                <div class="c-vault__strength-bars" aria-hidden="true">
+                  @for (seg of [1, 2, 3, 4]; track seg) {
+                    <span
+                      class="c-vault__strength-bar"
+                      [class.is-active]="passphraseStrength().score >= seg"
+                      [attr.data-level]="passphraseStrength().level"
+                    ></span>
+                  }
+                </div>
+                <small class="c-vault__strength-text">
+                  {{ 'tools.fileEncryptorVault.strengthLabel' | translate }}
+                  <strong>{{ strengthLabelKey() | translate }}</strong>
+                </small>
+              </div>
+            }
+
+            @if (isPasswordTooShort()) {
+              <div class="c-vault__error-hint" role="alert">
+                ⚠️ {{ 'tools.fileEncryptorVault.passwordTooShort' | translate }}
+              </div>
+            }
+          }
         </div>
 
-        <!-- {{ 'tools.fileEncryptorVault.confirmPassword' | translate }} (in Encrypt Mode) -->
+        <!-- Confirm Master Password (in Encrypt Mode) -->
         @if (operationMode() === 'encrypt') {
           <div class="c-input g--margin-bottom-4">
-            <label class="c-input__label" for="confirmPasswordInput">{{ 'tools.fileEncryptorVault.confirmPassword' | translate }}</label>
+            <label class="c-input__label" for="confirmPasswordInput">
+              {{ 'tools.fileEncryptorVault.confirmPassword' | translate }}
+            </label>
             <div class="c-password-field">
               <input
                 id="confirmPasswordInput"
                 [type]="showPassword() ? 'text' : 'password'"
                 class="c-input__control"
-                placeholder="Re-enter secret passphrase to verify"
+                autocomplete="new-password"
+                [placeholder]="'tools.fileEncryptorVault.confirmPlaceholder' | translate"
                 [ngModel]="confirmPassword()"
                 (ngModelChange)="setConfirmPassword($event)"
               />
             </div>
             @if (isPasswordMismatch()) {
-              <div class="c-vault__mismatch-hint g--margin-top-1">
-                ⚠️ Passwords do not match.
+              <div class="c-vault__error-hint" role="alert">
+                ⚠️ {{ 'tools.fileEncryptorVault.passwordMismatch' | translate }}
               </div>
             }
           </div>
@@ -134,75 +222,80 @@
             <label class="c-input__switch">
               <input
                 type="checkbox"
-                class="c-input__switch-input"
+                class="c-input__switch-input c-input__switch-hidden"
                 [ngModel]="embedOriginalFilename()"
                 (ngModelChange)="setEmbedOriginalFilename($event)"
               />
-              <span class="c-input__switch-slider"></span>
-              <span class="c-input__switch-label">Embed original filename in vault metadata</span>
+              <span class="c-input__switch-track" aria-hidden="true"></span>
+              <span class="c-input__switch-label">{{ 'tools.fileEncryptorVault.embedFilename' | translate }}</span>
             </label>
             @if (!embedOriginalFilename()) {
               <small class="c-vault__hint-muted">
-                Filename will be redacted to 'redacted.bin' in vault header.
+                {{ 'tools.fileEncryptorVault.embedFilenameRedactedHint' | translate }}
               </small>
             }
           </div>
 
           <!-- Iterations Profile (in Encrypt Mode) -->
           <div class="c-input g--margin-bottom-4">
-            <label class="c-input__label">Key Derivation (PBKDF2 SHA-256 Iterations)</label>
-            <div class="c-button-group">
+            <label class="c-input__label">{{ 'tools.fileEncryptorVault.kdfLabel' | translate }}</label>
+            <div class="c-button-group" role="group" [attr.aria-label]="'tools.fileEncryptorVault.kdfLabel' | translate">
               <button
                 type="button"
                 class="c-button c-button--small"
+                [attr.aria-pressed]="pbkdf2Iterations() === 100000"
                 [class.c-button--primary]="pbkdf2Iterations() === 100000"
                 [class.c-button--outline]="pbkdf2Iterations() !== 100000"
                 (click)="setIterations(100000)"
               >
-                100,000 (Standard)
+                {{ 'tools.fileEncryptorVault.kdfStandard' | translate }}
               </button>
               <button
                 type="button"
                 class="c-button c-button--small"
+                [attr.aria-pressed]="pbkdf2Iterations() === 300000"
                 [class.c-button--primary]="pbkdf2Iterations() === 300000"
                 [class.c-button--outline]="pbkdf2Iterations() !== 300000"
                 (click)="setIterations(300000)"
               >
-                300,000 (High)
+                {{ 'tools.fileEncryptorVault.kdfHigh' | translate }}
               </button>
               <button
                 type="button"
                 class="c-button c-button--small"
+                [attr.aria-pressed]="pbkdf2Iterations() === 600000"
                 [class.c-button--primary]="pbkdf2Iterations() === 600000"
                 [class.c-button--outline]="pbkdf2Iterations() !== 600000"
                 (click)="setIterations(600000)"
               >
-                600,000 (OWASP)
+                {{ 'tools.fileEncryptorVault.kdfOwasp' | translate }}
               </button>
             </div>
           </div>
 
           <!-- Container Format -->
           <div class="c-input g--margin-bottom-4">
-            <label class="c-input__label">Container File Format</label>
-            <div class="c-button-group">
+            <label class="c-input__label">{{ 'tools.fileEncryptorVault.formatLabel' | translate }}</label>
+            <div class="c-button-group" role="group" [attr.aria-label]="'tools.fileEncryptorVault.formatLabel' | translate">
               <button
                 type="button"
                 class="c-button c-button--small"
+                [attr.aria-pressed]="containerFormat() === 'priv'"
                 [class.c-button--primary]="containerFormat() === 'priv'"
                 [class.c-button--outline]="containerFormat() !== 'priv'"
                 (click)="setContainerFormat('priv')"
               >
-                .priv (PrivKnife Vault)
+                {{ 'tools.fileEncryptorVault.formatPriv' | translate }}
               </button>
               <button
                 type="button"
                 class="c-button c-button--small"
+                [attr.aria-pressed]="containerFormat() === 'enc'"
                 [class.c-button--primary]="containerFormat() === 'enc'"
                 [class.c-button--outline]="containerFormat() !== 'enc'"
                 (click)="setContainerFormat('enc')"
               >
-                .enc (Encrypted Container)
+                {{ 'tools.fileEncryptorVault.formatEnc' | translate }}
               </button>
             </div>
           </div>
@@ -210,14 +303,15 @@
 
         <!-- Error banner -->
         @if (errorMessage()) {
-          <div class="c-vault__error-banner g--margin-bottom-4">
+          <div class="c-vault__error-banner g--margin-bottom-4" role="alert">
             ⚠️ {{ errorMessage() }}
           </div>
         }
 
-        <!-- Privacy Guarantee Badge -->
-        <div class="c-vault__privacy-notice g--margin-bottom-4">
-          <span>🔒 <strong>Zero Server Ingestion:</strong> Encryption keys are derived in volatile memory via Web Crypto API (SubtleCrypto). Passwords and files are never stored or transmitted.</span>
+        <!-- Privacy Guarantee Notice -->
+        <div class="c-vault__privacy-notice">
+          🔒 <strong>{{ 'tools.fileEncryptorVault.privacyNoticeTitle' | translate }}</strong>
+          {{ 'tools.fileEncryptorVault.privacyNoticeBody' | translate }}
         </div>
       </div>
 
@@ -228,61 +322,116 @@
             class="c-button c-button--outline"
             (click)="resetToDefaults()"
           >
-            Reset
+            {{ 'tools.fileEncryptorVault.reset' | translate }}
           </button>
         </div>
         <div class="l-extremo__area-derecha">
           <button
             type="button"
             class="c-button c-button--primary"
-            [disabled]="isProcessing() || !selectedFile() || password().length < 6 || isPasswordMismatch()"
+            [disabled]="!canExecute()"
             (click)="executeVaultAction()"
           >
-            {{ isProcessing() ? 'Processing...' : (operationMode() === 'encrypt' ? 'Encrypt & Seal File' : 'Decrypt & Open Vault') }}
+            {{ (isProcessing() ? 'tools.fileEncryptorVault.processing' : (operationMode() === 'encrypt' ? 'tools.fileEncryptorVault.encryptAction' : 'tools.fileEncryptorVault.decryptAction')) | translate }}
           </button>
         </div>
       </div>
     </section>
 
     <!-- Preview & Result Area -->
-    <section class="l-columns__area c-card">
+    <section class="l-columns__area c-card c-vault__status-card">
       <div class="c-card__header">
-        <h2 class="c-card__title">Vault Status & Deliverable</h2>
+        <h2 class="c-card__title">{{ 'tools.fileEncryptorVault.statusTitle' | translate }}</h2>
       </div>
 
       <div class="c-card__body">
         @if (isProcessing()) {
-          <div class="c-progress g--margin-bottom-4">
-            <div class="c-progress__bar" style="width: 100%"></div>
-            <small class="g--text-small g--margin-top-2">
-              Deriving cryptographic key and computing authenticated AES-GCM cipher...
-            </small>
+          <div class="c-vault__progress-box" role="status" aria-live="polite">
+            <div class="c-progress">
+              <div class="c-progress__bar" [style.width.%]="progressPercent()"></div>
+            </div>
+            <div class="c-vault__progress-meta">
+              <small>{{ stageLabelKey() | translate }}</small>
+              <strong>{{ progressPercent() }}%</strong>
+            </div>
+            <button
+              type="button"
+              class="c-button c-button--outline c-button--small"
+              (click)="cancelOperation()"
+            >
+              {{ 'tools.fileEncryptorVault.cancel' | translate }}
+            </button>
           </div>
-        }
-
-        @if (lastResult()) {
+        } @else if (lastResult(); as res) {
           <div class="c-vault__success">
             <div class="c-badge c-badge--success">
-              {{ lastResult()?.operation === 'encrypt' ? '✓ File Successfully Encrypted' : '✓ Vault Authenticated & Decrypted' }}
+              ✓ {{ (res.operation === 'encrypt' ? 'tools.fileEncryptorVault.encryptSuccess' : 'tools.fileEncryptorVault.decryptSuccess') | translate }}
             </div>
 
             <div class="c-vault__details g--margin-top-4">
-              <p><strong>Deliverable:</strong> {{ lastResult()?.fileName }}</p>
-              <p><strong>Size:</strong> {{ formatBytes(lastResult()?.fileSize || 0) }}</p>
-              <p><strong>Cipher:</strong> {{ lastResult()?.metadata?.algorithm }}</p>
-              <p><strong>PBKDF2 Iterations:</strong> {{ lastResult()?.metadata?.iterations }}</p>
-              @if (lastResult()?.metadata?.saltHex) {
+              <p><strong>{{ 'tools.fileEncryptorVault.deliverableLabel' | translate }}</strong> {{ res.fileName }}</p>
+              <p><strong>{{ 'tools.fileEncryptorVault.sizeLabel' | translate }}</strong> {{ formatBytes(res.fileSize) }}</p>
+              <p><strong>{{ 'tools.fileEncryptorVault.cipherLabel' | translate }}</strong> {{ res.metadata?.algorithm }}</p>
+              <p><strong>{{ 'tools.fileEncryptorVault.iterationsLabel' | translate }}</strong> {{ res.metadata?.iterations?.toLocaleString() }}</p>
+              @if (res.metadata?.authTagVerified) {
+                <p><strong>{{ 'tools.fileEncryptorVault.authTagLabel' | translate }}</strong> {{ 'tools.fileEncryptorVault.authTagVerified' | translate }}</p>
+              }
+              @if (res.metadata?.saltHex) {
                 <p class="c-vault__code-snippet">
-                  <small>Salt: {{ lastResult()?.metadata?.saltHex }}</small>
+                  <strong>{{ 'tools.fileEncryptorVault.saltLabel' | translate }}</strong> {{ res.metadata?.saltHex }}
+                </p>
+              }
+              @if (res.metadata?.ivHex) {
+                <p class="c-vault__code-snippet">
+                  <strong>{{ 'tools.fileEncryptorVault.ivLabel' | translate }}</strong> {{ res.metadata?.ivHex }}
                 </p>
               }
             </div>
+
+            @if (res.operation === 'encrypt') {
+              <div class="c-vault__post-actions g--margin-top-4">
+                <button
+                  type="button"
+                  class="c-button c-button--outline c-button--small"
+                  (click)="loadResultIntoDecrypt()"
+                >
+                  {{ 'tools.fileEncryptorVault.testDecryptAction' | translate }}
+                </button>
+              </div>
+            }
           </div>
+        } @else if (vaultInspection(); as info) {
+          @if (info.valid) {
+            <div class="c-vault__inspect">
+              <div class="c-badge c-badge--success">
+                ✓ {{ 'tools.fileEncryptorVault.inspectValid' | translate }}
+              </div>
+              <div class="c-vault__details g--margin-top-4">
+                <p class="c-vault__inspect-heading"><strong>{{ 'tools.fileEncryptorVault.inspectTitle' | translate }}</strong></p>
+                <p><strong>{{ 'tools.fileEncryptorVault.inspectVersion' | translate }}</strong> v{{ info.version }}</p>
+                <p><strong>{{ 'tools.fileEncryptorVault.inspectIterations' | translate }}</strong> {{ info.iterations?.toLocaleString() }}</p>
+                <p>
+                  <strong>{{ 'tools.fileEncryptorVault.inspectEmbeddedName' | translate }}</strong>
+                  @if (info.originalName === 'redacted.bin') {
+                    {{ 'tools.fileEncryptorVault.inspectRedacted' | translate }}
+                  } @else {
+                    {{ info.originalName || '—' }}
+                  }
+                </p>
+                <p><strong>{{ 'tools.fileEncryptorVault.inspectPayloadSize' | translate }}</strong> {{ formatBytes(info.ciphertextBytes || 0) }}</p>
+              </div>
+            </div>
+          } @else {
+            <div class="c-vault__warning-banner" role="alert">
+              <strong>⚠️ {{ 'tools.fileEncryptorVault.inspectInvalid' | translate }}</strong>
+              <p class="c-vault__banner-sub">{{ info.error }}</p>
+            </div>
+          }
         } @else {
           <div class="c-vault__empty">
-            <span class="c-vault__empty-icon">🔐</span>
-            <strong>Vault Standby</strong>
-            <small>Select a file and enter a passphrase to begin</small>
+            <span class="c-vault__empty-icon" aria-hidden="true">🔐</span>
+            <strong>{{ 'tools.fileEncryptorVault.standbyTitle' | translate }}</strong>
+            <small>{{ 'tools.fileEncryptorVault.standbyHint' | translate }}</small>
           </div>
         }
       </div>
@@ -295,7 +444,7 @@
             [disabled]="!lastResult()"
             (click)="downloadDeliverable()"
           >
-            Download {{ (lastResult()?.operation ?? operationMode()) === 'encrypt' ? 'Encrypted Vault' : 'Decrypted File' }}
+            {{ ((lastResult()?.operation ?? operationMode()) === 'encrypt' ? 'tools.fileEncryptorVault.downloadEncrypted' : 'tools.fileEncryptorVault.downloadDecrypted') | translate }}
           </button>
         </div>
       </div>

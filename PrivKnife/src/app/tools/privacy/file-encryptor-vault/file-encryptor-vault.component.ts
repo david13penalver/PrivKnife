@@ -1,5 +1,5 @@
 import { TranslatePipe } from '../../../core/i18n';
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -9,14 +9,23 @@ import {
   FileEncryptorVaultWorkerRequest,
   FileEncryptorVaultWorkerResponse,
   VaultEncryptionAlgorithm,
+  VaultHeaderInspection,
   VaultOperationMode,
+  VaultProgressStage,
 } from './types';
 import {
+  LARGE_FILE_WARNING_BYTES,
   createSampleConfidentialFile,
   decryptVaultToFile,
   encryptFileToVault,
+  evaluatePassphraseStrength,
+  generateStrongPassphrase,
+  inspectVaultHeader,
   isPrivKnifeVaultContainer,
 } from './engine';
+
+class WorkerUnavailableError extends Error {}
+class WorkerCancelledError extends Error {}
 
 @Component({
   selector: 'app-file-encryptor-vault',
@@ -26,7 +35,7 @@ import {
   styleUrls: ['./file-encryptor-vault.component.scss'],
 })
 export class FileEncryptorVaultComponent implements OnDestroy {
-  // Signals
+  // Core state signals
   readonly operationMode = signal<VaultOperationMode>('encrypt');
   readonly encryptionAlgorithm = signal<VaultEncryptionAlgorithm>('AES-GCM-256');
   readonly pbkdf2Iterations = signal<number>(100000);
@@ -45,28 +54,83 @@ export class FileEncryptorVaultComponent implements OnDestroy {
     isVault: boolean;
   } | null>(null);
 
+  readonly isDragOver = signal<boolean>(false);
   readonly isProcessing = signal<boolean>(false);
+  readonly progressPercent = signal<number>(0);
+  readonly progressStage = signal<VaultProgressStage>('deriving');
+  readonly vaultInspection = signal<VaultHeaderInspection | null>(null);
+  readonly copiedPassphrase = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
   readonly lastResult = signal<FileEncryptorVaultResult | null>(null);
 
+  // Derived signals
+  readonly passphraseStrength = computed(() =>
+    evaluatePassphraseStrength(this.password())
+  );
+
+  readonly isPasswordTooShort = computed(
+    () =>
+      this.operationMode() === 'encrypt' &&
+      this.password().length > 0 &&
+      this.password().length < 6
+  );
+
+  readonly isLargeFile = computed(
+    () => (this.selectedFile()?.size ?? 0) > LARGE_FILE_WARNING_BYTES
+  );
+
+  readonly canExecute = computed(() => {
+    if (this.isProcessing() || !this.selectedFile()) return false;
+    if (this.operationMode() === 'encrypt') {
+      return this.password().length >= 6 && !this.isPasswordMismatch();
+    }
+    return this.password().length > 0;
+  });
+
+  readonly strengthLabelKey = computed(() => {
+    switch (this.passphraseStrength().level) {
+      case 'weak':
+        return 'tools.fileEncryptorVault.strengthWeak';
+      case 'fair':
+        return 'tools.fileEncryptorVault.strengthFair';
+      case 'strong':
+        return 'tools.fileEncryptorVault.strengthStrong';
+      case 'very-strong':
+        return 'tools.fileEncryptorVault.strengthVeryStrong';
+      default:
+        return '';
+    }
+  });
+
+  readonly stageLabelKey = computed(() => {
+    switch (this.progressStage()) {
+      case 'cipher':
+        return 'tools.fileEncryptorVault.stageCipher';
+      case 'packaging':
+        return 'tools.fileEncryptorVault.stagePackaging';
+      default:
+        return 'tools.fileEncryptorVault.stageDeriving';
+    }
+  });
+
   private createdBlobUrls: string[] = [];
   private worker: Worker | null = null;
+  private activeRequestId = 0;
+  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
+  private rejectActiveWorker: ((reason?: unknown) => void) | null = null;
 
   ngOnDestroy(): void {
-    if (this.worker) {
-      try {
-        this.worker.terminate();
-      } catch {
-        // ignore
-      }
-      this.worker = null;
-    }
+    this.terminateWorker();
+    this.clearCopiedTimer();
     this.cleanUpUrls();
   }
 
   setOperationMode(mode: VaultOperationMode): void {
     this.operationMode.set(mode);
     this.errorMessage.set(null);
+    if (this.lastResult()?.operation !== mode) {
+      this.lastResult.set(null);
+    }
     if (mode === 'decrypt') {
       this.confirmPassword.set('');
     }
@@ -74,6 +138,7 @@ export class FileEncryptorVaultComponent implements OnDestroy {
 
   setPassword(pwd: string): void {
     this.password.set(pwd);
+    this.errorMessage.set(null);
   }
 
   setConfirmPassword(pwd: string): void {
@@ -100,19 +165,38 @@ export class FileEncryptorVaultComponent implements OnDestroy {
     );
   }
 
-  async handleFileSelected(file: File): Promise<void> {
-    const isVaultName =
-      file.name.toLowerCase().endsWith('.priv') ||
-      file.name.toLowerCase().endsWith('.enc');
+  generatePassphrase(): void {
+    const generated = generateStrongPassphrase(24);
+    this.password.set(generated);
+    this.confirmPassword.set(generated);
+    this.showPassword.set(true);
+    this.errorMessage.set(null);
+  }
 
+  async copyPassphrase(): Promise<void> {
+    const pwd = this.password();
+    if (!pwd) return;
+    try {
+      await navigator.clipboard?.writeText(pwd);
+      this.copiedPassphrase.set(true);
+      this.clearCopiedTimer();
+      this.copiedTimer = setTimeout(() => {
+        this.copiedPassphrase.set(false);
+        this.copiedTimer = null;
+      }, 2000);
+    } catch {
+      // Clipboard API unavailable or denied; ignore silently
+    }
+  }
+
+  async handleFileSelected(file: File): Promise<void> {
+    const lowerName = file.name.toLowerCase();
+    const isVaultName = lowerName.endsWith('.priv') || lowerName.endsWith('.enc');
     const isVaultMagic = await isPrivKnifeVaultContainer(file);
     const isVault = isVaultName || isVaultMagic;
 
     // Reset stale result state on re-upload (DEFECT-48-03)
-    const prevResult = this.lastResult();
-    if (prevResult) {
-      this.lastResult.set(null);
-    }
+    this.lastResult.set(null);
     this.errorMessage.set(null);
 
     this.selectedFile.set({
@@ -123,8 +207,20 @@ export class FileEncryptorVaultComponent implements OnDestroy {
     });
 
     if (isVault) {
+      const inspection = await inspectVaultHeader(file);
+      this.vaultInspection.set(inspection);
       this.setOperationMode('decrypt');
+    } else {
+      this.vaultInspection.set(null);
+      this.setOperationMode('encrypt');
     }
+  }
+
+  clearSelectedFile(): void {
+    this.selectedFile.set(null);
+    this.vaultInspection.set(null);
+    this.lastResult.set(null);
+    this.errorMessage.set(null);
   }
 
   async loadSampleConfidentialFile(): Promise<void> {
@@ -132,30 +228,69 @@ export class FileEncryptorVaultComponent implements OnDestroy {
     await this.handleFileSelected(sample);
   }
 
+  async loadResultIntoDecrypt(): Promise<void> {
+    const res = this.lastResult();
+    if (!res || res.operation !== 'encrypt') return;
+    const vaultFile = new File([res.blob], res.fileName, {
+      type: res.mimeType || 'application/octet-stream',
+    });
+    await this.handleFileSelected(vaultFile);
+  }
+
   onFileInputChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      this.handleFileSelected(input.files[0]);
+      void this.handleFileSelected(input.files[0]);
     }
+    input.value = '';
+  }
+
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragOver.set(true);
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragOver.set(false);
   }
 
   onFileDrop(event: DragEvent): void {
     event.preventDefault();
+    this.isDragOver.set(false);
     if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
-      this.handleFileSelected(event.dataTransfer.files[0]);
+      void this.handleFileSelected(event.dataTransfer.files[0]);
     }
+  }
+
+  cancelOperation(): void {
+    this.activeRequestId += 1;
+    const rejectPending = this.rejectActiveWorker;
+    this.rejectActiveWorker = null;
+    this.terminateWorker();
+    if (rejectPending) {
+      rejectPending(new WorkerCancelledError('Operation cancelled'));
+    }
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
   }
 
   async executeVaultAction(): Promise<void> {
     const item = this.selectedFile();
     if (!item || this.isPasswordMismatch()) return;
 
+    const requestId = ++this.activeRequestId;
+    const mode = this.operationMode();
+    const pwd = this.password();
+
     this.errorMessage.set(null);
     this.isProcessing.set(true);
+    this.progressPercent.set(5);
+    this.progressStage.set('deriving');
 
     try {
       const options: FileEncryptorVaultOptions = {
-        operationMode: this.operationMode(),
+        operationMode: mode,
         encryptionAlgorithm: this.encryptionAlgorithm(),
         pbkdf2Iterations: this.pbkdf2Iterations(),
         saltLengthBytes: this.saltLengthBytes(),
@@ -164,97 +299,193 @@ export class FileEncryptorVaultComponent implements OnDestroy {
         containerFormat: this.containerFormat(),
       };
 
+      const onProgress = (percent: number, stage: VaultProgressStage) => {
+        if (this.activeRequestId !== requestId) return;
+        this.progressPercent.set(percent);
+        this.progressStage.set(stage);
+      };
+
       let result: FileEncryptorVaultResult;
 
-      // Offload to web worker if available
       if (typeof Worker !== 'undefined') {
         try {
           const buffer = await item.file.arrayBuffer();
+          if (this.activeRequestId !== requestId) return;
+
           result = await this.executeWithWorker(
-            this.operationMode(),
+            mode,
+            String(requestId),
             buffer,
-            this.password(),
+            pwd,
             options,
-            item.name
+            item.name,
+            item.file.type || 'application/octet-stream',
+            onProgress
           );
-        } catch {
-          // Fallback to in-process execution
-          if (this.operationMode() === 'encrypt') {
-            result = await encryptFileToVault(
-              item.file,
-              this.password(),
-              options,
-              item.name
-            );
-          } else {
-            result = await decryptVaultToFile(item.file, this.password());
+        } catch (workerErr: unknown) {
+          if (workerErr instanceof WorkerCancelledError) {
+            return;
           }
+          if (!(workerErr instanceof WorkerUnavailableError)) {
+            throw workerErr;
+          }
+          // Fallback to in-process execution ONLY when Web Worker is unavailable
+          result = await this.executeInProcess(
+            mode,
+            item.file,
+            pwd,
+            options,
+            item.name,
+            onProgress
+          );
         }
       } else {
-        if (this.operationMode() === 'encrypt') {
-          result = await encryptFileToVault(
-            item.file,
-            this.password(),
-            options,
-            item.name
-          );
-        } else {
-          result = await decryptVaultToFile(item.file, this.password());
-        }
+        result = await this.executeInProcess(
+          mode,
+          item.file,
+          pwd,
+          options,
+          item.name,
+          onProgress
+        );
       }
 
+      if (this.activeRequestId !== requestId) return;
+      this.progressPercent.set(100);
       this.lastResult.set(result);
     } catch (err: unknown) {
+      if (this.activeRequestId !== requestId) return;
+      if (err instanceof WorkerCancelledError) return;
       const msg = err instanceof Error ? err.message : String(err);
       this.errorMessage.set(msg);
     } finally {
-      this.isProcessing.set(false);
+      if (this.activeRequestId === requestId) {
+        this.isProcessing.set(false);
+      }
     }
+  }
+
+  private async executeInProcess(
+    mode: VaultOperationMode,
+    file: File,
+    password: string,
+    options: FileEncryptorVaultOptions,
+    fileName: string,
+    onProgress: (percent: number, stage: VaultProgressStage) => void
+  ): Promise<FileEncryptorVaultResult> {
+    if (mode === 'encrypt') {
+      return await encryptFileToVault(
+        file,
+        password,
+        options,
+        fileName,
+        file.type || 'application/octet-stream',
+        onProgress
+      );
+    }
+    return await decryptVaultToFile(file, password, onProgress);
   }
 
   private executeWithWorker(
     type: 'encrypt' | 'decrypt',
+    id: string,
     sourceBuffer: ArrayBuffer,
     password: string,
     options: FileEncryptorVaultOptions,
-    originalFileName: string
+    originalFileName: string,
+    originalMimeType: string,
+    onProgress: (percent: number, stage: VaultProgressStage) => void
   ): Promise<FileEncryptorVaultResult> {
     return new Promise((resolve, reject) => {
+      let receivedAnyMessage = false;
+      let worker: Worker;
+
       try {
-        const worker = new Worker(new URL('./worker', import.meta.url), {
+        worker = new Worker(new URL('./worker', import.meta.url), {
           type: 'module',
         });
-        this.worker = worker;
-
-        worker.onmessage = (
-          event: MessageEvent<FileEncryptorVaultWorkerResponse>
-        ) => {
-          if (event.data.type === type) {
-            worker.terminate();
-            if (this.worker === worker) this.worker = null;
-            if (event.data.success && event.data.result) {
-              resolve(event.data.result);
-            } else {
-              reject(new Error(event.data.error || 'Worker vault operation failed'));
-            }
-          }
-        };
-
-        worker.onerror = (err) => {
-          worker.terminate();
-          if (this.worker === worker) this.worker = null;
-          reject(err);
-        };
-
-        worker.postMessage({
-          type,
-          sourceBuffer,
-          password,
-          options,
-          originalFileName,
-        } as FileEncryptorVaultWorkerRequest);
       } catch (err) {
-        reject(err);
+        reject(
+          new WorkerUnavailableError(
+            err instanceof Error ? err.message : 'Worker unavailable'
+          )
+        );
+        return;
+      }
+
+      this.worker = worker;
+      this.rejectActiveWorker = reject;
+
+      const cleanup = () => {
+        if (this.rejectActiveWorker === reject) {
+          this.rejectActiveWorker = null;
+        }
+        try {
+          worker.terminate();
+        } catch {
+          // ignore
+        }
+        if (this.worker === worker) {
+          this.worker = null;
+        }
+      };
+
+      worker.onmessage = (
+        event: MessageEvent<FileEncryptorVaultWorkerResponse>
+      ) => {
+        const data = event.data;
+        if (!data || (data.id && data.id !== id)) return;
+        receivedAnyMessage = true;
+
+        if (data.type === 'progress') {
+          if (typeof data.progress === 'number') {
+            onProgress(data.progress, data.stage ?? 'deriving');
+          }
+          return;
+        }
+
+        if (data.type === type) {
+          cleanup();
+          if (data.success && data.result) {
+            resolve(data.result);
+          } else {
+            reject(new Error(data.error || 'Worker vault operation failed'));
+          }
+        }
+      };
+
+      worker.onerror = (err) => {
+        cleanup();
+        const message =
+          err instanceof ErrorEvent
+            ? err.message || 'Worker failed'
+            : 'Worker failed';
+        if (!receivedAnyMessage) {
+          reject(new WorkerUnavailableError(message));
+        } else {
+          reject(new Error(message));
+        }
+      };
+
+      const request: FileEncryptorVaultWorkerRequest = {
+        type,
+        id,
+        sourceBuffer,
+        password,
+        options,
+        originalFileName,
+        originalMimeType,
+      };
+
+      try {
+        worker.postMessage(request, [sourceBuffer]);
+      } catch (err) {
+        cleanup();
+        reject(
+          new WorkerUnavailableError(
+            err instanceof Error ? err.message : 'Worker postMessage failed'
+          )
+        );
       }
     });
   }
@@ -274,11 +505,21 @@ export class FileEncryptorVaultComponent implements OnDestroy {
     document.body.removeChild(a);
 
     setTimeout(() => {
-      URL.revokeObjectURL(downloadUrl);
+      try {
+        URL.revokeObjectURL(downloadUrl);
+      } catch {
+        // ignore
+      }
+      const idx = this.createdBlobUrls.indexOf(downloadUrl);
+      if (idx !== -1) {
+        this.createdBlobUrls.splice(idx, 1);
+      }
     }, 100);
   }
 
   resetToDefaults(): void {
+    this.cancelOperation();
+    this.clearCopiedTimer();
     this.cleanUpUrls();
     this.operationMode.set('encrypt');
     this.encryptionAlgorithm.set('AES-GCM-256');
@@ -289,9 +530,15 @@ export class FileEncryptorVaultComponent implements OnDestroy {
     this.containerFormat.set('priv');
     this.password.set('');
     this.confirmPassword.set('');
+    this.showPassword.set(false);
     this.selectedFile.set(null);
+    this.vaultInspection.set(null);
     this.lastResult.set(null);
     this.errorMessage.set(null);
+    this.progressPercent.set(0);
+    this.progressStage.set('deriving');
+    this.copiedPassphrase.set(false);
+    this.isDragOver.set(false);
   }
 
   formatBytes(bytes: number): string {
@@ -300,6 +547,24 @@ export class FileEncryptorVaultComponent implements OnDestroy {
     const sizes = ['B', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  private terminateWorker(): void {
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch {
+        // ignore
+      }
+      this.worker = null;
+    }
+  }
+
+  private clearCopiedTimer(): void {
+    if (this.copiedTimer !== null) {
+      clearTimeout(this.copiedTimer);
+      this.copiedTimer = null;
+    }
   }
 
   private cleanUpUrls(): void {

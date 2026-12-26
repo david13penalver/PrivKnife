@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { I18nService } from '../../../core/i18n';
 import { FileEncryptorVaultComponent } from './file-encryptor-vault.component';
 import {
   createSyntheticPlaintextFile,
@@ -18,7 +19,12 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
 
     await TestBed.configureTestingModule({
       imports: [FileEncryptorVaultComponent],
+      providers: [I18nService],
     }).compileComponents();
+
+    const i18n = TestBed.inject(I18nService);
+    await i18n.setLanguage('en');
+    await i18n.loadEnglishTools('fileEncryptorVault');
 
     fixture = TestBed.createComponent(FileEncryptorVaultComponent);
     component = fixture.componentInstance;
@@ -28,6 +34,7 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
   afterEach(() => {
     fetchSpy.mockRestore();
     xhrSpy.mockRestore();
+    vi.unstubAllGlobals();
     fixture.destroy();
   });
 
@@ -48,6 +55,7 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
       expect(component.confirmPassword()).toBe('');
       expect(component.selectedFile()).toBeNull();
       expect(component.lastResult()).toBeNull();
+      expect(component.vaultInspection()).toBeNull();
     });
   });
 
@@ -60,12 +68,25 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
       expect(component.operationMode()).toBe('encrypt');
     });
 
-    it('should update password and iterations', () => {
+    it('should update password, iterations, and detect short password', () => {
+      component.setPassword('abc');
+      expect(component.isPasswordTooShort()).toBe(true);
+
       component.setPassword('MasterSecretVaultPass#42');
+      expect(component.isPasswordTooShort()).toBe(false);
       expect(component.password()).toBe('MasterSecretVaultPass#42');
 
       component.setIterations(300000);
       expect(component.pbkdf2Iterations()).toBe(300000);
+    });
+
+    it('should generate a matching strong passphrase and reveal it', () => {
+      component.generatePassphrase();
+      expect(component.password().length).toBe(24);
+      expect(component.confirmPassword()).toBe(component.password());
+      expect(component.showPassword()).toBe(true);
+      expect(component.isPasswordMismatch()).toBe(false);
+      expect(component.passphraseStrength().level).toBe('very-strong');
     });
 
     it('should update confirm password and detect mismatch', () => {
@@ -91,7 +112,7 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
     });
   });
 
-  describe('File Handling & Auto-Detection', () => {
+  describe('File Handling, Auto-Detection & Inspection', () => {
     it('should accept plaintext file without leaking unused blob URLs', async () => {
       const createObjectURLSpy = vi.spyOn(URL, 'createObjectURL');
       const file = createSyntheticPlaintextFile('tax-return.pdf', 2048);
@@ -100,9 +121,33 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
       expect(component.selectedFile()).toBeTruthy();
       expect(component.selectedFile()?.name).toBe('tax-return.pdf');
       expect(component.operationMode()).toBe('encrypt');
-      // DEFECT-48-03: Must NOT call createObjectURL on file upload
       expect(createObjectURLSpy).not.toHaveBeenCalled();
       createObjectURLSpy.mockRestore();
+    });
+
+    it('should auto-switch back to encrypt mode when plaintext is uploaded in decrypt mode', async () => {
+      component.setOperationMode('decrypt');
+      const plain = createSyntheticPlaintextFile('notes.pdf', 512);
+      await component.handleFileSelected(plain);
+      expect(component.operationMode()).toBe('encrypt');
+      expect(component.vaultInspection()).toBeNull();
+    });
+
+    it('should clear stale lastResult when switching modes or clearing file', async () => {
+      const file = createSyntheticPlaintextFile('first.pdf', 1024);
+      await component.handleFileSelected(file);
+      component.setPassword(TEST_VAULT_PASSWORD);
+      component.setIterations(1000);
+      await component.executeVaultAction();
+
+      expect(component.lastResult()).toBeTruthy();
+
+      component.setOperationMode('decrypt');
+      expect(component.lastResult()).toBeNull();
+
+      component.clearSelectedFile();
+      expect(component.selectedFile()).toBeNull();
+      expect(component.vaultInspection()).toBeNull();
     });
 
     it('should reset stale lastResult when selecting a new file', async () => {
@@ -128,12 +173,63 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
       expect(component.selectedFile()?.name).toBe('secret-financials.json');
     });
 
-    it('should auto-switch to decrypt mode when a .priv file is dropped', async () => {
+    it('should auto-switch to decrypt mode and inspect header when a .priv file is dropped', async () => {
       const file = createSyntheticPlaintextFile('records.pdf.priv', 2048);
       await component.handleFileSelected(file);
 
       expect(component.selectedFile()).toBeTruthy();
       expect(component.operationMode()).toBe('decrypt');
+      expect(component.vaultInspection()?.valid).toBe(false);
+    });
+  });
+
+  describe('Web Worker Progress & Error Handling', () => {
+    it('should keep worker alive during progress messages and avoid main-thread fallback on crypto error', async () => {
+      const terminateSpy = vi.fn();
+      const fallbackSpy = vi.spyOn(
+        component as unknown as { executeInProcess: () => Promise<unknown> },
+        'executeInProcess'
+      );
+
+      class MockWorker {
+        onmessage: ((ev: MessageEvent) => void) | null = null;
+        onerror: ((ev: ErrorEvent) => void) | null = null;
+        terminate = terminateSpy;
+
+        postMessage(data: { type: string; id: string }): void {
+          // Emit progress first — must NOT terminate worker
+          queueMicrotask(() => {
+            this.onmessage?.({
+              data: { type: 'progress', id: data.id, progress: 45, stage: 'deriving' },
+            } as MessageEvent);
+            expect(terminateSpy).not.toHaveBeenCalled();
+
+            // Emit domain failure — must reject once without calling main-thread fallback
+            queueMicrotask(() => {
+              this.onmessage?.({
+                data: {
+                  type: data.type,
+                  id: data.id,
+                  success: false,
+                  error: 'Decryption failed: Incorrect password or corrupted vault container.',
+                },
+              } as MessageEvent);
+            });
+          });
+        }
+      }
+
+      vi.stubGlobal('Worker', MockWorker as unknown as typeof Worker);
+
+      const file = createSyntheticPlaintextFile('sample.priv', 128);
+      await component.handleFileSelected(file);
+      component.setPassword('wrong-password');
+      await component.executeVaultAction();
+
+      expect(terminateSpy).toHaveBeenCalledTimes(1);
+      expect(fallbackSpy).not.toHaveBeenCalled();
+      expect(component.errorMessage()).toContain('Incorrect password');
+      fallbackSpy.mockRestore();
     });
   });
 
@@ -142,7 +238,7 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
       const file = createSyntheticPlaintextFile('passwords.txt', 512);
       await component.handleFileSelected(file);
       component.setPassword(TEST_VAULT_PASSWORD);
-      component.setIterations(1000); // fast iterations for tests
+      component.setIterations(1000);
 
       await component.executeVaultAction();
 
@@ -176,17 +272,20 @@ describe('FileEncryptorVaultComponent (Seam 2 & 4)', () => {
   });
 
   describe('Memory Hygiene & Disposal', () => {
-    it('should revoke created object URLs upon reset and destroy', async () => {
+    it('should revoke created object URLs and reset showPassword upon resetToDefaults', async () => {
       const revokeSpy = vi.spyOn(URL, 'revokeObjectURL');
       const file = createSyntheticPlaintextFile('notes.txt', 256);
       await component.handleFileSelected(file);
-      component.setPassword(TEST_VAULT_PASSWORD);
+      component.generatePassphrase();
       component.setIterations(1000);
       await component.executeVaultAction();
       component.downloadDeliverable();
 
+      expect(component.showPassword()).toBe(true);
       component.resetToDefaults();
       expect(revokeSpy).toHaveBeenCalled();
+      expect(component.showPassword()).toBe(false);
+      expect(component.vaultInspection()).toBeNull();
     });
   });
 
