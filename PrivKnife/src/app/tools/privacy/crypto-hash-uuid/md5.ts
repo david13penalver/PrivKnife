@@ -1,5 +1,6 @@
 /**
  * Pure client-side RFC 1321 MD5 message-digest algorithm in TypeScript.
+ * Uses UTF-8 TextEncoder and full 64-bit bit-length encoding.
  * Zero external libraries or server dependencies.
  */
 
@@ -33,27 +34,35 @@ function md5ii(a: number, b: number, c: number, d: number, x: number, s: number,
   return md5cmn(c ^ (b | ~d), a, b, x, s, t);
 }
 
-function rstr2binl(input: string): number[] {
-  const output: number[] = Array(input.length >> 2).fill(0);
-  for (let i = 0; i < input.length * 8; i += 8) {
-    output[i >> 5] |= (input.charCodeAt(i / 8) & 0xff) << (i % 32);
-  }
-  return output;
-}
-
-function binl2rstr(input: number[]): string {
+function bytesToHex(bytes: Uint8Array): string {
+  const hexTab = '0123456789abcdef';
   let output = '';
-  for (let i = 0; i < input.length * 32; i += 8) {
-    output += String.fromCharCode((input[i >> 5] >>> (i % 32)) & 0xff);
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    output += hexTab.charAt((b >>> 4) & 0x0f) + hexTab.charAt(b & 0x0f);
   }
   return output;
 }
 
-function rstrMD5(s: string): string {
-  const x = rstr2binl(s);
-  const len = s.length * 8;
-  x[len >> 5] |= 0x80 << (len % 32);
-  x[(((len + 64) >>> 9) << 4) + 14] = len;
+/**
+ * Computes RFC 1321 MD5 digest from raw bytes with proper 64-bit length encoding.
+ */
+export function computeMd5Bytes(input: Uint8Array): string {
+  const byteLen = input.length;
+  const wordCount = (((byteLen + 8) >>> 6) + 1) << 4;
+  const x = new Int32Array(wordCount);
+
+  for (let i = 0; i < byteLen; i++) {
+    x[i >>> 2] |= input[i] << ((i & 3) << 3);
+  }
+  // Append single '1' bit (0x80 byte)
+  x[byteLen >>> 2] |= 0x80 << ((byteLen & 3) << 3);
+
+  // Full 64-bit message length in bits (little-endian)
+  const bitLenLo = (byteLen << 3) >>> 0;
+  const bitLenHi = Math.floor(byteLen / 0x20000000) >>> 0;
+  x[wordCount - 2] = bitLenLo | 0;
+  x[wordCount - 1] = bitLenHi | 0;
 
   let a = 1732584193;
   let b = -271733879;
@@ -139,23 +148,19 @@ function rstrMD5(s: string): string {
     c = safeAdd(c, oldc);
     d = safeAdd(d, oldd);
   }
-  return binl2rstr([a, b, c, d]);
-}
 
-function rstr2hex(input: string): string {
-  const hexTab = '0123456789abcdef';
-  let output = '';
-  for (let i = 0; i < input.length; i++) {
-    const x = input.charCodeAt(i);
-    output += hexTab.charAt((x >>> 4) & 0x0f) + hexTab.charAt(x & 0x0f);
-  }
-  return output;
+  const digest = new Uint8Array(16);
+  const out = new Int32Array(digest.buffer);
+  out[0] = a;
+  out[1] = b;
+  out[2] = c;
+  out[3] = d;
+  return bytesToHex(digest);
 }
 
 /**
- * Computes MD5 hash digest of a UTF-8 string.
+ * Computes MD5 hash digest of a UTF-8 string safely (handles emojis & unpaired surrogates).
  */
 export function computeMd5(input: string): string {
-  const utf8 = unescape(encodeURIComponent(input));
-  return rstr2hex(rstrMD5(utf8));
+  return computeMd5Bytes(new TextEncoder().encode(input));
 }

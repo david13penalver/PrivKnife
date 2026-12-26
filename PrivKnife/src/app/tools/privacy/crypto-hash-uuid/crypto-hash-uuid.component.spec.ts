@@ -1,3 +1,4 @@
+import { I18nService } from '../../../core/i18n';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
@@ -24,6 +25,7 @@ describe('CryptoHashUuidComponent (Seam 2: UI & Privacy Boundary)', () => {
       providers: [provideRouter([])],
     }).compileComponents();
 
+    await TestBed.inject(I18nService).loadEnglishTools('cryptoHash');
     fixture = TestBed.createComponent(CryptoHashUuidComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -153,5 +155,48 @@ describe('CryptoHashUuidComponent (Seam 2: UI & Privacy Boundary)', () => {
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrSpy).not.toHaveBeenCalled();
+  });
+
+  it('should preserve existing UUIDs when formatting options change', () => {
+    const initial = component.generatedUuids()[0];
+    component.uuidCasing.set('uppercase');
+    component.uuidHyphens.set(false);
+    component.uuidPrefix.set('usr_');
+    component.uuidSuffix.set('_pk');
+    component.uuidQuotes.set('double');
+    fixture.detectChanges();
+
+    const reformatted = component.generatedUuids()[0];
+    const expectedCore = initial.replace(/-/g, '').toUpperCase();
+    expect(reformatted).toBe(`"usr_${expectedCore}_pk"`);
+  });
+
+  it('should hash CRLF lines identically to LF and handle duplicate lines', async () => {
+    component.setMode('hasher');
+    component.hasherInput.set('hello world\r\nhello world\r\n');
+    component.hasherAlgorithm.set('SHA-256');
+    await component.computeHashes();
+    fixture.detectChanges();
+
+    expect(component.hashResults()).toHaveLength(2);
+    expect(component.hashResults()[0].hash).toBe(
+      'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9'
+    );
+    expect(component.hashResults()[1].hash).toBe(component.hashResults()[0].hash);
+  });
+
+  it('should disable output actions when hasher is cleared and match expectedHash case-insensitively', async () => {
+    component.setMode('hasher');
+    component.hasherInput.set('hello world');
+    component.hasherAlgorithm.set('SHA-256');
+    await component.computeHashes();
+    component.expectedHash.set('B94D27B9934D3E08A52E52D7DA7DABFAC484EFE37A5380EE9088F7ACE2EFCDE9');
+    expect(component.matchedHashCount()).toBe(1);
+
+    component.clearHasher();
+    fixture.detectChanges();
+    expect(component.hasOutput()).toBe(false);
+    expect(component.hashResults()).toHaveLength(0);
+    expect(fixture.nativeElement.textContent).toContain('Enter at least one non-empty line');
   });
 });

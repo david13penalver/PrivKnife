@@ -9,25 +9,21 @@ import {
   UuidFormatOptions,
 } from './types';
 
+const HASH_CHUNK_SIZE = 64;
+const textEncoder = new TextEncoder();
+
 /**
  * Format a single UUID string according to user preferences.
  */
 export function formatUuid(uuid: string, options: UuidFormatOptions): string {
   let value = uuid;
 
-  // Remove hyphens if requested
   if (!options.includeHyphens) {
     value = value.replace(/-/g, '');
   }
 
-  // Apply casing
-  if (options.casing === 'uppercase') {
-    value = value.toUpperCase();
-  } else {
-    value = value.toLowerCase();
-  }
+  value = options.casing === 'uppercase' ? value.toUpperCase() : value.toLowerCase();
 
-  // Apply prefix and suffix
   if (options.prefix) {
     value = `${options.prefix}${value}`;
   }
@@ -35,7 +31,6 @@ export function formatUuid(uuid: string, options: UuidFormatOptions): string {
     value = `${value}${options.suffix}`;
   }
 
-  // Apply quote wrapping
   if (options.quotes === 'single') {
     value = `'${value}'`;
   } else if (options.quotes === 'double') {
@@ -46,18 +41,22 @@ export function formatUuid(uuid: string, options: UuidFormatOptions): string {
 }
 
 /**
- * Generate a batch of RFC 4122 UUIDv4 strings.
+ * Generate raw RFC 4122 UUIDv4 strings via native CSPRNG.
+ */
+export function generateRawUuids(quantity: number): string[] {
+  const qty = Math.max(0, Math.floor(quantity));
+  const result = new Array<string>(qty);
+  for (let i = 0; i < qty; i++) {
+    result[i] = crypto.randomUUID();
+  }
+  return result;
+}
+
+/**
+ * Generate a formatted batch of RFC 4122 UUIDv4 strings.
  */
 export function generateUuidBatch(options: UuidBatchOptions): string[] {
-  const result: string[] = [];
-  const qty = Math.max(0, options.quantity);
-
-  for (let i = 0; i < qty; i++) {
-    const rawUuid = crypto.randomUUID();
-    result.push(formatUuid(rawUuid, options));
-  }
-
-  return result;
+  return generateRawUuids(options.quantity).map((raw) => formatUuid(raw, options));
 }
 
 /**
@@ -68,31 +67,37 @@ export async function hashText(text: string, algorithm: HashAlgorithm): Promise<
     return computeMd5(text);
   }
 
-  const encoder = new TextEncoder();
-  const data = encoder.encode(text);
+  const data = textEncoder.encode(text);
   const hashBuffer = await crypto.subtle.digest(algorithm, data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  const hashArray = new Uint8Array(hashBuffer);
+  let hex = '';
+  for (let i = 0; i < hashArray.length; i++) {
+    hex += hashArray[i].toString(16).padStart(2, '0');
+  }
+  return hex;
 }
 
 /**
- * Compute cryptographic hashes for an array of input strings.
+ * Compute cryptographic hashes for an array of input strings in parallel chunks.
  */
 export async function hashBatch(
   items: string[],
   options: HashBatchOptions
 ): Promise<HashResultItem[]> {
-  const results: HashResultItem[] = [];
+  const results = new Array<HashResultItem>(items.length);
+  const upper = options.casing === 'uppercase';
 
-  for (const item of items) {
-    const rawHash = await hashText(item, options.algorithm);
-    const formattedHash =
-      options.casing === 'uppercase' ? rawHash.toUpperCase() : rawHash.toLowerCase();
-    results.push({
-      input: item,
-      hash: formattedHash,
-      algorithm: options.algorithm,
-    });
+  for (let start = 0; start < items.length; start += HASH_CHUNK_SIZE) {
+    const end = Math.min(items.length, start + HASH_CHUNK_SIZE);
+    const slice = items.slice(start, end);
+    const digests = await Promise.all(slice.map((item) => hashText(item, options.algorithm)));
+    for (let i = 0; i < slice.length; i++) {
+      results[start + i] = {
+        input: slice[i],
+        hash: upper ? digests[i].toUpperCase() : digests[i].toLowerCase(),
+        algorithm: options.algorithm,
+      };
+    }
   }
 
   return results;
@@ -102,6 +107,13 @@ function isHashResultArray(
   data: string[] | HashResultItem[]
 ): data is HashResultItem[] {
   return data.length > 0 && typeof data[0] === 'object' && data[0] !== null && 'hash' in data[0];
+}
+
+function escapeCsvCell(value: string): string {
+  if (/[",\r\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
 }
 
 /**
@@ -125,19 +137,17 @@ export function exportBatch(
       return [header, ...rows].join('\n');
     }
 
-    // format === 'txt'
     const delimiter = options?.delimiter ?? '\n';
     return data.map((item) => `${item.input}: ${item.hash}`).join(delimiter);
   }
 
-  // data is string[]
   const stringList = data as string[];
   if (format === 'csv') {
+    const escaped = stringList.map(escapeCsvCell);
     const header = options?.csvHeader;
-    return header ? [header, ...stringList].join('\n') : stringList.join('\n');
+    return header ? [header, ...escaped].join('\n') : escaped.join('\n');
   }
 
-  // format === 'txt'
   const delimiter = options?.delimiter ?? '\n';
   return stringList.join(delimiter);
 }

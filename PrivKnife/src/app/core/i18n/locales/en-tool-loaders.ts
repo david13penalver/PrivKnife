@@ -18,6 +18,7 @@ export const enToolLoaders = {
   pdfSignerStamper: () => import('./en-tools/pdfSignerStamper'),
   pdfRedaction: () => import('./en-tools/pdfRedaction'),
   exifStripper: () => import('./en-tools/exifStripper'),
+  cryptoHash: () => import('./en-tools/cryptoHash'),
   facePlateBlur: () => import('./en-tools/facePlateBlur'),
   localOcrTextExtractor: () => import('./en-tools/localOcrTextExtractor'),
   fileEncryptorVault: () => import('./en-tools/fileEncryptorVault'),

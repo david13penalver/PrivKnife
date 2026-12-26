@@ -146,5 +146,28 @@ describe('CryptoEngine (Seam 1: Pure Cryptographic & UUID Processing)', () => {
       const parsed = JSON.parse(json);
       expect(parsed).toEqual(['id-1', 'id-2', 'id-3']);
     });
+
+    it('should RFC 4180 escape commas and quotes in CSV string lists', () => {
+      const csv = exportBatch(['a,b', 'c"d', 'plain'], 'csv', { csvHeader: 'val' });
+      expect(csv).toBe('val\n"a,b"\n"c""d"\nplain');
+    });
+  });
+
+  describe('UTF-8, Emoji & Chunked Batch Edge Cases', () => {
+    it('should hash UTF-8 accents and emojis accurately with MD5 without URIError', async () => {
+      const digest = await hashText('café 🔐', 'MD5');
+      expect(digest).toBe('ba40110664d8f9f7a6626288a7b7c9b3');
+      // Unpaired surrogate should encode safely via TextEncoder replacement char
+      await expect(hashText('\uD800', 'MD5')).resolves.toMatch(/^[0-9a-f]{32}$/);
+    });
+
+    it('should preserve exact ordering across > 64 items in chunked parallel hashBatch', async () => {
+      const items = Array.from({ length: 80 }, (_, i) => `item-${i}`);
+      const results = await hashBatch(items, { algorithm: 'SHA-256', casing: 'lowercase' });
+      expect(results).toHaveLength(80);
+      expect(results[0].input).toBe('item-0');
+      expect(results[79].input).toBe('item-79');
+      expect(results[79].hash).toBe(await hashText('item-79', 'SHA-256'));
+    });
   });
 });

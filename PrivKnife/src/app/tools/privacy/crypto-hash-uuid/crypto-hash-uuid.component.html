@@ -1,0 +1,338 @@
+<div class="c-ch">
+  <!-- Tool Header (keeps .l-columns__area p selector intact for i18n tests) -->
+  <div class="l-columns__area c-ch__hero">
+    <div class="g--flex-center g--margin-bottom-2">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.cryptoHash.name' | translate }}</h1>
+    <p class="c-ch__subtitle">
+      {{ 'tools.cryptoHash.description' | translate }}
+    </p>
+  </div>
+
+  <!-- Mode Selector Tabs -->
+  <div class="c-ch__tabs-wrap">
+    <div class="c-ch__tabs" role="tablist" aria-label="Generator mode">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeMode() === 'uuid'"
+        class="c-button c-ch__tab"
+        [class.c-button--primary]="activeMode() === 'uuid'"
+        [class.c-button--ghost]="activeMode() !== 'uuid'"
+        (click)="setMode('uuid')">
+        {{ 'tools.cryptoHash.tabUuid' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeMode() === 'hasher'"
+        class="c-button c-ch__tab"
+        [class.c-button--primary]="activeMode() === 'hasher'"
+        [class.c-button--ghost]="activeMode() !== 'hasher'"
+        (click)="setMode('hasher')">
+        {{ 'tools.cryptoHash.tabHasher' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Responsive Studio Grid -->
+  <div class="c-ch__grid">
+    <!-- Left: Configuration Card -->
+    <div class="c-ch__config">
+      <app-card [title]="(activeMode() === 'uuid' ? 'tools.cryptoHash.uuidConfigTitle' : 'tools.cryptoHash.hasherConfigTitle') | translate">
+        @if (activeMode() === 'uuid') {
+          <div class="c-ch__form">
+            <!-- Quantity -->
+            <div class="c-input">
+              <div class="c-ch__qty-row">
+                <div class="c-ch__qty-group">
+                  <label class="c-input__label c-ch__qty-label" for="uuid-qty-input">
+                    {{ 'tools.cryptoHash.qtyLabel' | translate }}
+                  </label>
+                  <input
+                    id="uuid-qty-input"
+                    type="number"
+                    class="c-input__control c-ch__qty-num"
+                    min="1"
+                    max="1000"
+                    [value]="quantityInput()"
+                    (input)="onQuantityTyped($event)"
+                    (blur)="onQuantityBlur($event)" />
+                  <span class="c-ch__muted">{{ 'tools.cryptoHash.qtyUnit' | translate }}</span>
+                </div>
+                <span class="c-ch__range-hint">{{ 'tools.cryptoHash.qtyRange' | translate }}</span>
+              </div>
+              <input
+                id="uuid-qty-slider"
+                type="range"
+                class="c-input__slider c-ch__slider"
+                min="1"
+                max="1000"
+                [value]="uuidQuantity() <= 1000 ? uuidQuantity() : 1000"
+                (input)="onQuantitySliderChange($event)"
+                [attr.aria-label]="('tools.cryptoHash.qtyLabel' | translate) + ' ' + uuidQuantity()"
+                [attr.aria-valuetext]="uuidQuantity() + ' UUIDs'" />
+              <div class="c-ch__slider-scale">
+                <span>1</span>
+                <span>1,000</span>
+              </div>
+            </div>
+
+            <!-- Casing -->
+            <div class="c-input">
+              <label class="c-input__label" for="uuid-casing">{{ 'tools.cryptoHash.letterCase' | translate }}</label>
+              <select
+                id="uuid-casing"
+                class="c-input__control c-ch__control"
+                [value]="uuidCasing()"
+                (change)="onCasingChange($event)">
+                <option value="lowercase">{{ 'tools.cryptoHash.caseLowerUuid' | translate }}</option>
+                <option value="uppercase">{{ 'tools.cryptoHash.caseUpperUuid' | translate }}</option>
+              </select>
+            </div>
+
+            <!-- Hyphens Switch -->
+            <div class="c-input">
+              <label class="c-input__switch c-ch__switch">
+                <input
+                  type="checkbox"
+                  [checked]="uuidHyphens()"
+                  (change)="onHyphensChange($event)" />
+                <span class="c-input__switch-track"></span>
+                <span class="c-ch__switch-text">{{ 'tools.cryptoHash.hyphensLabel' | translate }}</span>
+              </label>
+            </div>
+
+            <!-- Quotes -->
+            <div class="c-input">
+              <label class="c-input__label" for="uuid-quotes">{{ 'tools.cryptoHash.quoteWrapping' | translate }}</label>
+              <select
+                id="uuid-quotes"
+                class="c-input__control c-ch__control"
+                [value]="uuidQuotes()"
+                (change)="onQuotesChange($event)">
+                <option value="none">{{ 'tools.cryptoHash.quotesNone' | translate }}</option>
+                <option value="single">{{ 'tools.cryptoHash.quotesSingle' | translate }}</option>
+                <option value="double">{{ 'tools.cryptoHash.quotesDouble' | translate }}</option>
+              </select>
+            </div>
+
+            <!-- Prefix & Suffix -->
+            <div class="c-ch__pair">
+              <div class="c-input">
+                <label class="c-input__label" for="uuid-prefix">{{ 'tools.cryptoHash.prefixLabel' | translate }}</label>
+                <input
+                  id="uuid-prefix"
+                  type="text"
+                  class="c-input__control c-ch__control"
+                  [placeholder]="'tools.cryptoHash.prefixPlaceholder' | translate"
+                  [value]="uuidPrefix()"
+                  (input)="onPrefixChange($event)" />
+              </div>
+              <div class="c-input">
+                <label class="c-input__label" for="uuid-suffix">{{ 'tools.cryptoHash.suffixLabel' | translate }}</label>
+                <input
+                  id="uuid-suffix"
+                  type="text"
+                  class="c-input__control c-ch__control"
+                  [placeholder]="'tools.cryptoHash.suffixPlaceholder' | translate"
+                  [value]="uuidSuffix()"
+                  (input)="onSuffixChange($event)" />
+              </div>
+            </div>
+
+            <!-- Delimiter -->
+            <div class="c-input">
+              <label class="c-input__label" for="uuid-delim">{{ 'tools.cryptoHash.delimiterLabel' | translate }}</label>
+              <select
+                id="uuid-delim"
+                class="c-input__control c-ch__control"
+                [value]="uuidDelimiter()"
+                (change)="onDelimiterChange($event)">
+                <option value="&#10;">{{ 'tools.cryptoHash.delimNewline' | translate }}</option>
+                <option value=", ">{{ 'tools.cryptoHash.delimComma' | translate }}</option>
+                <option value="; ">{{ 'tools.cryptoHash.delimSemicolon' | translate }}</option>
+                <option value=" ">{{ 'tools.cryptoHash.delimSpace' | translate }}</option>
+              </select>
+            </div>
+
+            <div class="c-ch__cta-row">
+              <app-button variant="primary" (clicked)="generateUuids()">
+                <span aria-hidden="true">⚡</span>
+                {{ 'tools.cryptoHash.generateBtn' | translate }}
+              </app-button>
+              <app-button variant="outline" (clicked)="reset()">
+                {{ 'tools.cryptoHash.resetBtn' | translate }}
+              </app-button>
+            </div>
+          </div>
+        } @else {
+          <div class="c-ch__form">
+            <!-- Algorithm -->
+            <div class="c-input">
+              <label class="c-input__label" for="hasher-algo">{{ 'tools.cryptoHash.algoLabel' | translate }}</label>
+              <select
+                id="hasher-algo"
+                class="c-input__control c-ch__control"
+                [value]="hasherAlgorithm()"
+                (change)="onAlgorithmChange($event)">
+                <option value="SHA-256">{{ 'tools.cryptoHash.algoSha256' | translate }}</option>
+                <option value="SHA-512">{{ 'tools.cryptoHash.algoSha512' | translate }}</option>
+                <option value="SHA-1">{{ 'tools.cryptoHash.algoSha1' | translate }}</option>
+                <option value="MD5">{{ 'tools.cryptoHash.algoMd5' | translate }}</option>
+              </select>
+            </div>
+
+            @if (hasherAlgorithm() === 'MD5') {
+              <div class="c-ch__warning" role="note">
+                <span aria-hidden="true">⚠️</span>
+                <span>{{ 'tools.cryptoHash.md5Warning' | translate }}</span>
+              </div>
+            } @else if (hasherAlgorithm() === 'SHA-1') {
+              <div class="c-ch__warning" role="note">
+                <span aria-hidden="true">⚠️</span>
+                <span>{{ 'tools.cryptoHash.sha1Warning' | translate }}</span>
+              </div>
+            }
+
+            <!-- Casing -->
+            <div class="c-input">
+              <label class="c-input__label" for="hasher-casing">{{ 'tools.cryptoHash.hashCasingLabel' | translate }}</label>
+              <select
+                id="hasher-casing"
+                class="c-input__control c-ch__control"
+                [value]="hasherCasing()"
+                (change)="onHasherCasingChange($event)">
+                <option value="lowercase">{{ 'tools.cryptoHash.caseLowerHash' | translate }}</option>
+                <option value="uppercase">{{ 'tools.cryptoHash.caseUpperHash' | translate }}</option>
+              </select>
+            </div>
+
+            <!-- Input Textarea -->
+            <div class="c-input">
+              <label class="c-input__label" for="hasher-input">{{ 'tools.cryptoHash.inputLabel' | translate }}</label>
+              <textarea
+                id="hasher-input"
+                class="c-input__control c-input__control--textarea"
+                rows="5"
+                [placeholder]="'tools.cryptoHash.inputPlaceholder' | translate"
+                [value]="hasherInput()"
+                (input)="onHasherInputChange($event)"></textarea>
+              <span class="c-input__hint">{{ 'tools.cryptoHash.inputHint' | translate }}</span>
+            </div>
+
+            <!-- Verify Expected Hash -->
+            <div class="c-input">
+              <label class="c-input__label" for="expected-hash">{{ 'tools.cryptoHash.expectedLabel' | translate }}</label>
+              <input
+                id="expected-hash"
+                type="text"
+                class="c-input__control c-ch__control c-ch__mono"
+                [placeholder]="'tools.cryptoHash.expectedPlaceholder' | translate"
+                [value]="expectedHash()"
+                (input)="onExpectedHashChange($event)" />
+              @if (expectedHash().trim().length > 0 && hashResults().length > 0) {
+                <span
+                  class="c-ch__match-note"
+                  [class.c-ch__match-note--ok]="matchedHashCount() > 0">
+                  @if (matchedHashCount() > 0) {
+                    ✓ {{ 'tools.cryptoHash.matchFound' | translate: { count: matchedHashCount() } }}
+                  } @else {
+                    {{ 'tools.cryptoHash.noMatch' | translate }}
+                  }
+                </span>
+              }
+            </div>
+
+            <div class="c-ch__cta-row">
+              <app-button
+                variant="primary"
+                [loading]="isProcessing()"
+                (clicked)="computeHashes()">
+                <span aria-hidden="true">🔒</span>
+                {{ 'tools.cryptoHash.hashBtn' | translate }}
+              </app-button>
+              <app-button variant="outline" (clicked)="clearHasher()">
+                {{ 'tools.cryptoHash.clearBtn' | translate }}
+              </app-button>
+            </div>
+          </div>
+        }
+      </app-card>
+    </div>
+
+    <!-- Right: Live Output & Export -->
+    <div class="c-ch__output">
+      <app-card>
+        <div class="c-ch__out-head">
+          <h2 class="c-ch__out-title">
+            {{ (activeMode() === 'uuid' ? 'tools.cryptoHash.outputUuidTitle' : 'tools.cryptoHash.outputHashTitle') | translate }}
+          </h2>
+          @if (activeMode() === 'uuid') {
+            <app-badge variant="info">{{ uuidCountLabel() }}</app-badge>
+          } @else {
+            <app-badge variant="info">{{ hashCountLabel() }}</app-badge>
+          }
+        </div>
+
+        @if (activeMode() === 'uuid') {
+          <div class="c-ch__preview-box">
+            <pre class="c-ch__pre">{{ previewText() }}</pre>
+          </div>
+        } @else {
+          @if (hashResults().length === 0) {
+            <div class="c-ch__empty">{{ 'tools.cryptoHash.emptyHashes' | translate }}</div>
+          } @else {
+            <div class="c-ch__results">
+              @for (item of hashResults(); track $index) {
+                <div class="c-ch__row" [class.c-ch__row--match]="isHashMatch(item.hash)">
+                  <div class="c-ch__row-top">
+                    <span class="c-ch__row-input">{{ item.input }}</span>
+                    <div class="c-ch__row-meta">
+                      <span class="c-ch__algo-pill">{{ item.algorithm }}</span>
+                      <button
+                        type="button"
+                        class="c-button c-button--ghost c-button--small c-ch__row-copy"
+                        (click)="copySingleHash(item.hash, $index)">
+                        {{ copiedRowIndex() === $index ? ('tools.cryptoHash.copiedRow' | translate) : ('tools.cryptoHash.copyRow' | translate) }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="c-ch__digest">{{ item.hash }}</div>
+                </div>
+              }
+            </div>
+          }
+        }
+
+        <div class="c-ch__export-bar">
+          <app-button
+            variant="secondary"
+            [disabled]="!hasOutput()"
+            (clicked)="copyToClipboard()">
+            {{ copied() ? ('✓ ' + ('tools.cryptoHash.copiedBtn' | translate)) : ('📋 ' + ('tools.cryptoHash.copyBtn' | translate)) }}
+          </app-button>
+
+          <div class="c-ch__dl-group">
+            <span class="c-ch__muted">{{ 'tools.cryptoHash.downloadLabel' | translate }}</span>
+            <app-button variant="outline" size="small" [disabled]="!hasOutput()" (clicked)="download('txt')">.TXT</app-button>
+            <app-button variant="outline" size="small" [disabled]="!hasOutput()" (clicked)="download('csv')">.CSV</app-button>
+            <app-button variant="outline" size="small" [disabled]="!hasOutput()" (clicked)="download('json')">.JSON</app-button>
+          </div>
+        </div>
+      </app-card>
+    </div>
+  </div>
+
+  <!-- Guarantee Card -->
+  <div class="c-ch__guarantee">
+    <app-card [title]="'tools.cryptoHash.guaranteeTitle' | translate">
+      <p class="c-ch__guarantee-text">
+        {{ 'tools.cryptoHash.guaranteeBodyPrefix' | translate }}<code class="c-ch__code">crypto.randomUUID()</code>{{ 'tools.cryptoHash.guaranteeBodyMid' | translate }}<code class="c-ch__code">window.crypto.subtle.digest</code>{{ 'tools.cryptoHash.guaranteeBodySuffix' | translate }}
+      </p>
+    </app-card>
+  </div>
+</div>

@@ -1,8 +1,9 @@
-import { TranslatePipe } from '../../../core/i18n';
+import { I18nService, TranslatePipe } from '../../../core/i18n';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   OnDestroy,
   OnInit,
   signal,
@@ -11,7 +12,12 @@ import { FormsModule } from '@angular/forms';
 import { Badge } from '../../../components/badge/badge';
 import { Button } from '../../../components/button/button';
 import { Card } from '../../../components/card/card';
-import { exportBatch, generateUuidBatch, hashBatch } from './engine';
+import {
+  exportBatch,
+  formatUuid,
+  generateRawUuids,
+  hashBatch,
+} from './engine';
 import {
   CasingOption,
   ExportFormat,
@@ -25,363 +31,17 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Badge, Button, Card, FormsModule, TranslatePipe],
-  template: `
-    <div class="l-columns l-columns--1 g--margin-x-auto" style="max-width: 1040px;">
-      <!-- Tool Header -->
-      <div class="l-columns__area g--margin-bottom-3 g--text-center">
-        <div class="g--flex-center g--margin-bottom-2">
-          <app-badge variant="privacy">
-            {{ 'common.privacyBadge' | translate }}
-          </app-badge>
-        </div>
-        <h1>{{ 'tools.cryptoHash.name' | translate }}</h1>
-        <p class="g--margin-top-2" style="color: var(--color-text-muted); font-size: 1rem;">
-          {{ 'tools.cryptoHash.description' | translate }}
-        </p>
-      </div>
-
-      <!-- Mode Selector Tabs -->
-      <div class="l-columns__area g--margin-bottom-4 g--flex-center">
-        <div
-          style="display: inline-flex; padding: 4px; background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); gap: 4px;">
-          <button
-            type="button"
-            class="c-button"
-            [class.c-button--primary]="activeMode() === 'uuid'"
-            [class.c-button--ghost]="activeMode() !== 'uuid'"
-            style="border-radius: var(--radius-full); padding: 8px 20px;"
-            (click)="setMode('uuid')">
-            UUIDv4 Generator
-          </button>
-          <button
-            type="button"
-            class="c-button"
-            [class.c-button--primary]="activeMode() === 'hasher'"
-            [class.c-button--ghost]="activeMode() !== 'hasher'"
-            style="border-radius: var(--radius-full); padding: 8px 20px;"
-            (click)="setMode('hasher')">
-            Bulk String Hasher
-          </button>
-        </div>
-      </div>
-
-      <!-- Main Two-Column Layout -->
-      <div class="l-columns l-columns--2 crypto-workspace" style="gap: 24px; align-items: start;">
-        <!-- Left Column: Controls & Configuration -->
-        <div class="l-columns__area">
-          <app-card [title]="activeMode() === 'uuid' ? 'UUID Configuration' : 'Hasher Configuration'">
-            @if (activeMode() === 'uuid') {
-              <!-- UUID Options -->
-              <div style="display: flex; flex-direction: column; gap: 16px;">
-                <!-- Quantity -->
-                <div class="c-input">
-                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                      <label class="c-input__label" for="uuid-qty-input" style="margin: 0; font-weight: 600; white-space: nowrap;">
-                        Quantity :
-                      </label>
-                      <input
-                        id="uuid-qty-input"
-                        type="number"
-                        class="c-input__control"
-                        style="width: 88px; padding: 6px 10px; font-weight: 600; text-align: center;"
-                        min="1"
-                        max="1000"
-                        [value]="quantityInput()"
-                        (input)="onQuantityTyped($event)"
-                        (blur)="onQuantityBlur($event)" />
-                      <span style="font-size: 0.8125rem; color: var(--color-text-muted);">UUIDs</span>
-                    </div>
-                    <span style="font-size: 0.75rem; color: var(--color-text-muted);">
-                      Range: 1 – 1,000
-                    </span>
-                  </div>
-                  <input
-                    id="uuid-qty-slider"
-                    type="range"
-                    class="c-input__slider"
-                    min="1"
-                    max="1000"
-                    [value]="uuidQuantity() <= 1000 ? uuidQuantity() : 1000"
-                    (input)="onQuantitySliderChange($event)"  aria-label="UUIDs"/>
-                  <div class="l-extremo" style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 4px;">
-                    <span class="l-extremo__area-izquierda">1</span>
-                    <span class="l-extremo__area-derecha">1,000</span>
-                  </div>
-                </div>
-
-                <!-- Casing -->
-                <div class="c-input">
-                  <label class="c-input__label">Letter Case</label>
-                  <select
-                    class="c-input__control"
-                    [value]="uuidCasing()"
-                    (change)="onCasingChange($event)" aria-label="Letter Case">
-                    <option value="lowercase">lowercase (e.g. f47ac10b...)</option>
-                    <option value="uppercase">UPPERCASE (e.g. F47AC10B...)</option>
-                  </select>
-                </div>
-
-                <!-- Hyphens Switch -->
-                <div class="c-input">
-                  <label class="c-input__switch">
-                    <input
-                      type="checkbox"
-                      [checked]="uuidHyphens()"
-                      (change)="onHyphensChange($event)" />
-                    <span class="c-input__switch-track"></span>
-                    <span style="font-size: 0.875rem; font-weight: 500;">Include standard hyphens (-)</span>
-                  </label>
-                </div>
-
-                <!-- Quotes -->
-                <div class="c-input">
-                  <label class="c-input__label">Quote Wrapping</label>
-                  <select
-                    class="c-input__control"
-                    [value]="uuidQuotes()"
-                    (change)="onQuotesChange($event)" aria-label="Quote Wrapping">
-                    <option value="none">None (raw)</option>
-                    <option value="single">Single Quotes ('...')</option>
-                    <option value="double">Double Quotes ("...")</option>
-                  </select>
-                </div>
-
-                <!-- Prefix & Suffix -->
-                <div class="l-columns l-columns--2" style="gap: 12px;">
-                  <div class="c-input">
-                    <label class="c-input__label" for="uuid-prefix">Prefix</label>
-                    <input
-                      id="uuid-prefix"
-                      type="text"
-                      class="c-input__control"
-                      placeholder="e.g. usr_"
-                      [value]="uuidPrefix()"
-                      (input)="onPrefixChange($event)" />
-                  </div>
-                  <div class="c-input">
-                    <label class="c-input__label" for="uuid-suffix">Suffix</label>
-                    <input
-                      id="uuid-suffix"
-                      type="text"
-                      class="c-input__control"
-                      placeholder="e.g. _pk"
-                      [value]="uuidSuffix()"
-                      (input)="onSuffixChange($event)" />
-                  </div>
-                </div>
-
-                <!-- Delimiter -->
-                <div class="c-input">
-                  <label class="c-input__label">Output Delimiter</label>
-                  <select
-                    class="c-input__control"
-                    [value]="uuidDelimiter()"
-                    (change)="onDelimiterChange($event)" aria-label="Output Delimiter">
-                    <option value="&#10;">New Line</option>
-                    <option value=", ">Comma separated (, )</option>
-                    <option value="; ">Semicolon separated (; )</option>
-                    <option value=" ">Space separated</option>
-                  </select>
-                </div>
-
-                <div class="g--margin-top-2">
-                  <app-button
-                    variant="primary"
-                    (clicked)="generateUuids()">
-                    ⚡ Generate New Batch
-                  </app-button>
-                </div>
-              </div>
-            } @else {
-              <!-- Hasher Options -->
-              <div style="display: flex; flex-direction: column; gap: 16px;">
-                <!-- Algorithm Selection -->
-                <div class="c-input">
-                  <label class="c-input__label">Digest Algorithm</label>
-                  <select
-                    class="c-input__control"
-                    [value]="hasherAlgorithm()"
-                    (change)="onAlgorithmChange($event)" aria-label="Digest Algorithm">
-                    <option value="SHA-256">SHA-256 (Secure &bull; 256 bits)</option>
-                    <option value="SHA-512">SHA-512 (High Security &bull; 512 bits)</option>
-                    <option value="SHA-1">SHA-1 (Legacy &bull; 160 bits)</option>
-                    <option value="MD5">MD5 (Legacy &bull; 128 bits)</option>
-                  </select>
-                </div>
-
-                <!-- MD5 Warning Banner -->
-                @if (hasherAlgorithm() === 'MD5') {
-                  <div
-                    class="g--padding-3"
-                    style="background-color: var(--color-warning-subtle, #fef3c7); border: 1px solid var(--color-warning, #f59e0b); border-radius: var(--radius-sm); color: #92400e; font-size: 0.8125rem;">
-                    ⚠️ MD5 is considered cryptographically broken for security passwords. Use SHA-256 for secure hashing.
-                  </div>
-                }
-
-                <!-- Casing -->
-                <div class="c-input">
-                  <label class="c-input__label">Hash Letter Case</label>
-                  <select
-                    class="c-input__control"
-                    [value]="hasherCasing()"
-                    (change)="onHasherCasingChange($event)" aria-label="Hash Letter Case">
-                    <option value="lowercase">lowercase (recommended)</option>
-                    <option value="uppercase">UPPERCASE</option>
-                  </select>
-                </div>
-
-                <!-- Input Textarea -->
-                <div class="c-input">
-                  <label class="c-input__label" for="hasher-input">
-                    Input Strings (One per line)
-                  </label>
-                  <textarea
-                    id="hasher-input"
-                    class="c-input__control c-input__control--textarea"
-                    rows="6"
-                    placeholder="Enter strings to hash..."
-                    [value]="hasherInput()"
-                    (input)="onHasherInputChange($event)"></textarea>
-                  <span class="c-input__hint">Each line will be independently hashed.</span>
-                </div>
-
-                <div class="g--margin-top-2">
-                  <app-button
-                    variant="primary"
-                    [loading]="isProcessing()"
-                    (clicked)="computeHashes()">
-                    🔒 Hash Strings
-                  </app-button>
-                </div>
-              </div>
-            }
-          </app-card>
-        </div>
-
-        <!-- Right Column: Live Output & Export -->
-        <div class="l-columns__area">
-          <app-card>
-            <!-- Card Header Area -->
-            <div
-              class="l-extremo g--margin-bottom-4 g--padding-bottom-3"
-              style="border-bottom: 1px solid var(--color-border-default); align-items: center;">
-              <div>
-                <h3 style="font-size: 1.125rem; font-weight: 600;">
-                  {{ activeMode() === 'uuid' ? 'Generated Identifiers' : 'Hash Results' }}
-                </h3>
-              </div>
-              <div>
-                @if (activeMode() === 'uuid') {
-                  <app-badge variant="info">
-                    {{ generatedUuids().length }} UUIDs generated
-                  </app-badge>
-                } @else {
-                  <app-badge variant="info">
-                    {{ hashResults().length }} Hashes computed
-                  </app-badge>
-                }
-              </div>
-            </div>
-
-            <!-- Preview Box -->
-            @if (activeMode() === 'uuid') {
-              <div
-                style="background: var(--color-bg-subtle); border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); padding: 12px; max-height: 380px; overflow-y: auto;">
-                <pre
-                  style="margin: 0; font-family: var(--font-mono, monospace); font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all; color: var(--color-text-primary);">{{ previewText() }}</pre>
-              </div>
-            } @else {
-              <div
-                style="border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); max-height: 380px; overflow-y: auto;">
-                <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">
-                  <thead>
-                    <tr style="background: var(--color-bg-subtle); border-bottom: 1px solid var(--color-border-default); text-align: left;">
-                      <th style="padding: 8px 12px; font-weight: 600;">Input</th>
-                      <th style="padding: 8px 12px; font-weight: 600;">Algorithm</th>
-                      <th style="padding: 8px 12px; font-weight: 600;">Hash Digest</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (item of hashResults(); track item.input + item.hash) {
-                      <tr style="border-bottom: 1px solid var(--color-border-default);">
-                        <td style="padding: 8px 12px; font-weight: 500; word-break: break-all;">
-                          {{ item.input }}
-                        </td>
-                        <td style="padding: 8px 12px; color: var(--color-text-muted);">
-                          {{ item.algorithm }}
-                        </td>
-                        <td style="padding: 8px 12px; font-family: var(--font-mono, monospace); word-break: break-all; color: var(--color-primary);">
-                          {{ item.hash }}
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
-
-            <!-- Action & Export Bar -->
-            <div
-              class="l-extremo g--margin-top-4 g--padding-top-3"
-              style="border-top: 1px solid var(--color-border-default); align-items: center; gap: 8px; flex-wrap: wrap;">
-              <div>
-                <app-button
-                  variant="secondary"
-                  (clicked)="copyToClipboard()">
-                  {{ copied() ? '✓ Copied!' : '📋 Copy to Clipboard' }}
-                </app-button>
-              </div>
-
-              <div style="display: flex; gap: 6px; align-items: center;">
-                <span style="font-size: 0.8125rem; color: var(--color-text-muted);">Download:</span>
-                <app-button variant="outline" size="small" (clicked)="download('txt')">
-                  .TXT
-                </app-button>
-                <app-button variant="outline" size="small" (clicked)="download('csv')">
-                  .CSV
-                </app-button>
-                <app-button variant="outline" size="small" (clicked)="download('json')">
-                  .JSON
-                </app-button>
-              </div>
-            </div>
-          </app-card>
-        </div>
-      </div>
-
-      <!-- Educational Card -->
-      <div class="l-columns__area g--margin-top-6">
-        <app-card title="Privacy & Security Guarantee">
-          <p style="color: var(--color-text-muted); font-size: 0.9375rem; line-height: 1.6;">
-            All UUIDv4 identifiers are generated using the browser's cryptographically secure pseudo-random number generator
-            (<code style="color: var(--color-primary);">crypto.randomUUID()</code>), providing 122 bits of unpredictable entropy.
-            All cryptographic digests are calculated directly on your device via the Web Crypto API
-            (<code style="color: var(--color-primary);">window.crypto.subtle.digest</code>) and native bitwise math.
-            PrivKnife contains zero tracking code and zero remote ingestion endpoints: your inputs and outputs never leave your computer.
-          </p>
-        </app-card>
-      </div>
-    </div>
-  `,
-  styles: [
-    `
-      @media (max-width: 1023px) {
-        .crypto-workspace {
-          grid-template-columns: 1fr !important;
-        }
-
-        .crypto-workspace > .l-columns__area {
-          grid-column: span 1 !important;
-        }
-      }
-    `,
-  ],
+  templateUrl: './crypto-hash-uuid.component.html',
+  styleUrl: './crypto-hash-uuid.component.scss',
 })
 export class CryptoHashUuidComponent implements OnInit, OnDestroy {
+  private readonly i18n = inject(I18nService);
+  private hashRequest = 0;
+
   readonly activeMode = signal<'uuid' | 'hasher'>('uuid');
 
-  // UUID Options
+  // UUID Options (rawUuids preserved across formatting edits!)
+  private readonly rawUuids = signal<string[]>([]);
   readonly uuidQuantity = signal<number>(10);
   readonly quantityInput = signal<string>('10');
   readonly uuidCasing = signal<CasingOption>('lowercase');
@@ -390,23 +50,62 @@ export class CryptoHashUuidComponent implements OnInit, OnDestroy {
   readonly uuidPrefix = signal<string>('');
   readonly uuidSuffix = signal<string>('');
   readonly uuidDelimiter = signal<string>('\n');
-  readonly generatedUuids = signal<string[]>([]);
+
+  readonly generatedUuids = computed(() => {
+    const opts = {
+      casing: this.uuidCasing(),
+      includeHyphens: this.uuidHyphens(),
+      quotes: this.uuidQuotes(),
+      prefix: this.uuidPrefix(),
+      suffix: this.uuidSuffix(),
+    };
+    return this.rawUuids().map((id) => formatUuid(id, opts));
+  });
 
   // Hasher Options
   readonly hasherInput = signal<string>('hello world\nPrivKnife\npassword123');
   readonly hasherAlgorithm = signal<HashAlgorithm>('SHA-256');
   readonly hasherCasing = signal<CasingOption>('lowercase');
   readonly hashResults = signal<HashResultItem[]>([]);
+  readonly expectedHash = signal<string>('');
 
   // UI state
   readonly copied = signal<boolean>(false);
+  readonly copiedRowIndex = signal<number | null>(null);
   readonly isProcessing = signal<boolean>(false);
 
-  private copyTimeoutId: any = null;
+  private copyTimeoutId?: ReturnType<typeof setTimeout>;
+  private rowCopyTimeoutId?: ReturnType<typeof setTimeout>;
   private activeBlobUrls: string[] = [];
 
-  readonly previewText = computed(() => {
-    return this.generatedUuids().join(this.uuidDelimiter());
+  readonly previewText = computed(() =>
+    this.generatedUuids().join(this.uuidDelimiter())
+  );
+
+  readonly hasOutput = computed(() =>
+    this.activeMode() === 'uuid'
+      ? this.generatedUuids().length > 0
+      : this.hashResults().length > 0
+  );
+
+  readonly uuidCountLabel = computed(() => {
+    const count = this.generatedUuids().length;
+    return count === 1
+      ? this.i18n.t('tools.cryptoHash.uuidCountOne')
+      : this.i18n.t('tools.cryptoHash.uuidCountMany', { count });
+  });
+
+  readonly hashCountLabel = computed(() => {
+    const count = this.hashResults().length;
+    return count === 1
+      ? this.i18n.t('tools.cryptoHash.hashCountOne')
+      : this.i18n.t('tools.cryptoHash.hashCountMany', { count });
+  });
+
+  readonly matchedHashCount = computed(() => {
+    const needle = this.expectedHash().trim().toLowerCase();
+    if (!needle) return 0;
+    return this.hashResults().filter((r) => r.hash.toLowerCase() === needle).length;
   });
 
   ngOnInit(): void {
@@ -416,31 +115,35 @@ export class CryptoHashUuidComponent implements OnInit, OnDestroy {
   setMode(mode: 'uuid' | 'hasher'): void {
     this.activeMode.set(mode);
     this.copied.set(false);
-    if (mode === 'hasher' && this.hashResults().length === 0) {
-      this.computeHashes();
+    this.copiedRowIndex.set(null);
+    if (mode === 'hasher' && this.hashResults().length === 0 && this.hasherInput().trim().length > 0) {
+      void this.computeHashes();
     }
   }
 
   generateUuids(): void {
-    const list = generateUuidBatch({
-      quantity: this.uuidQuantity(),
-      casing: this.uuidCasing(),
-      includeHyphens: this.uuidHyphens(),
-      quotes: this.uuidQuotes(),
-      prefix: this.uuidPrefix(),
-      suffix: this.uuidSuffix(),
-      delimiter: this.uuidDelimiter(),
-    });
+    this.rawUuids.set(generateRawUuids(this.uuidQuantity()));
+    this.copied.set(false);
+  }
 
-    this.generatedUuids.set(list);
+  private resizeRawUuids(newQty: number): void {
+    const current = this.rawUuids();
+    if (newQty === current.length) return;
+    if (newQty < current.length) {
+      this.rawUuids.set(current.slice(0, newQty));
+    } else {
+      const extra = generateRawUuids(newQty - current.length);
+      this.rawUuids.set([...current, ...extra]);
+    }
     this.copied.set(false);
   }
 
   async computeHashes(): Promise<void> {
+    const request = ++this.hashRequest;
     this.isProcessing.set(true);
     try {
       const lines = this.hasherInput()
-        .split('\n')
+        .split(/\r?\n/)
         .filter((line) => line.length > 0);
 
       const results = await hashBatch(lines, {
@@ -448,38 +151,68 @@ export class CryptoHashUuidComponent implements OnInit, OnDestroy {
         casing: this.hasherCasing(),
       });
 
+      if (request !== this.hashRequest) return;
       this.hashResults.set(results);
       this.copied.set(false);
+      this.copiedRowIndex.set(null);
     } finally {
-      this.isProcessing.set(false);
+      if (request === this.hashRequest) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
+  clearHasher(): void {
+    this.hashRequest++;
+    this.hasherInput.set('');
+    this.hashResults.set([]);
+    this.expectedHash.set('');
+    this.copied.set(false);
+    this.copiedRowIndex.set(null);
+  }
+
+  isHashMatch(hash: string): boolean {
+    const needle = this.expectedHash().trim().toLowerCase();
+    return needle.length > 0 && hash.toLowerCase() === needle;
+  }
+
   async copyToClipboard(): Promise<void> {
+    if (!this.hasOutput()) return;
     const textToCopy =
       this.activeMode() === 'uuid'
         ? this.generatedUuids().join(this.uuidDelimiter())
         : exportBatch(this.hashResults(), 'txt', { delimiter: '\n' });
 
     if (navigator?.clipboard?.writeText) {
-      await navigator.clipboard.writeText(textToCopy);
-      this.copied.set(true);
-
-      if (this.copyTimeoutId) {
-        clearTimeout(this.copyTimeoutId);
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        this.copied.set(true);
+        if (this.copyTimeoutId) clearTimeout(this.copyTimeoutId);
+        this.copyTimeoutId = setTimeout(() => this.copied.set(false), 2000);
+      } catch {
+        // Ignore clipboard permission errors safely
       }
-      this.copyTimeoutId = setTimeout(() => {
-        this.copied.set(false);
-      }, 2000);
+    }
+  }
+
+  async copySingleHash(hash: string, index: number): Promise<void> {
+    if (navigator?.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(hash);
+        this.copiedRowIndex.set(index);
+        if (this.rowCopyTimeoutId) clearTimeout(this.rowCopyTimeoutId);
+        this.rowCopyTimeoutId = setTimeout(() => this.copiedRowIndex.set(null), 1500);
+      } catch {
+        // Ignore clipboard permission errors safely
+      }
     }
   }
 
   download(format: ExportFormat): void {
+    if (!this.hasOutput()) return;
+    const timestamp = Date.now();
     let content: string;
     let filename: string;
-    let mimeType: string;
-
-    const timestamp = Date.now();
 
     if (this.activeMode() === 'uuid') {
       content = exportBatch(this.generatedUuids(), format, {
@@ -495,12 +228,12 @@ export class CryptoHashUuidComponent implements OnInit, OnDestroy {
       filename = `hashes-${timestamp}.${format}`;
     }
 
-    mimeType =
+    const mimeType =
       format === 'json'
         ? 'application/json'
         : format === 'csv'
-        ? 'text/csv'
-        : 'text/plain';
+          ? 'text/csv'
+          : 'text/plain';
 
     const blob = new Blob([content], { type: mimeType });
     const blobUrl = URL.createObjectURL(blob);
@@ -513,7 +246,6 @@ export class CryptoHashUuidComponent implements OnInit, OnDestroy {
     anchor.click();
     document.body.removeChild(anchor);
 
-    // Clean up immediate object URL
     URL.revokeObjectURL(blobUrl);
     const index = this.activeBlobUrls.indexOf(blobUrl);
     if (index !== -1) {
@@ -533,7 +265,6 @@ export class CryptoHashUuidComponent implements OnInit, OnDestroy {
     this.generateUuids();
   }
 
-  // Event handlers for inputs
   onQuantityTyped(event: Event): void {
     const target = event.target as HTMLInputElement;
     const raw = target.value;
@@ -543,89 +274,74 @@ export class CryptoHashUuidComponent implements OnInit, OnDestroy {
     if (!isNaN(val) && val >= 1) {
       const clamped = Math.min(val, 1000);
       this.uuidQuantity.set(clamped);
-      this.generateUuids();
+      this.resizeRawUuids(clamped);
     }
   }
 
   onQuantityBlur(event: Event): void {
     const target = event.target as HTMLInputElement;
-    const raw = target.value.trim();
-    let val = parseInt(raw, 10);
-    if (isNaN(val) || val < 1) {
-      val = 1;
-    } else if (val > 1000) {
-      val = 1000;
-    }
+    let val = parseInt(target.value.trim(), 10);
+    if (isNaN(val) || val < 1) val = 1;
+    else if (val > 1000) val = 1000;
     this.quantityInput.set(String(val));
     this.uuidQuantity.set(val);
     target.value = String(val);
-    this.generateUuids();
+    this.resizeRawUuids(val);
   }
 
   onQuantitySliderChange(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    const val = Number(target.value);
+    const val = Number((event.target as HTMLInputElement).value);
     this.quantityInput.set(String(val));
     this.uuidQuantity.set(val);
-    this.generateUuids();
+    this.resizeRawUuids(val);
   }
 
   onCasingChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.uuidCasing.set(target.value as CasingOption);
-    this.generateUuids();
+    this.uuidCasing.set((event.target as HTMLSelectElement).value as CasingOption);
   }
 
   onHyphensChange(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.uuidHyphens.set(target.checked);
-    this.generateUuids();
+    this.uuidHyphens.set((event.target as HTMLInputElement).checked);
   }
 
   onQuotesChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.uuidQuotes.set(target.value as QuoteOption);
-    this.generateUuids();
+    this.uuidQuotes.set((event.target as HTMLSelectElement).value as QuoteOption);
   }
 
   onPrefixChange(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.uuidPrefix.set(target.value);
-    this.generateUuids();
+    this.uuidPrefix.set((event.target as HTMLInputElement).value);
   }
 
   onSuffixChange(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    this.uuidSuffix.set(target.value);
-    this.generateUuids();
+    this.uuidSuffix.set((event.target as HTMLInputElement).value);
   }
 
   onDelimiterChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.uuidDelimiter.set(target.value);
+    this.uuidDelimiter.set((event.target as HTMLSelectElement).value);
   }
 
   onAlgorithmChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.hasherAlgorithm.set(target.value as HashAlgorithm);
-    this.computeHashes();
+    this.hasherAlgorithm.set((event.target as HTMLSelectElement).value as HashAlgorithm);
+    void this.computeHashes();
   }
 
   onHasherCasingChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.hasherCasing.set(target.value as CasingOption);
-    this.computeHashes();
+    this.hasherCasing.set((event.target as HTMLSelectElement).value as CasingOption);
+    void this.computeHashes();
   }
 
   onHasherInputChange(event: Event): void {
-    const target = event.target as HTMLTextAreaElement;
-    this.hasherInput.set(target.value);
+    this.hasherInput.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  onExpectedHashChange(event: Event): void {
+    this.expectedHash.set((event.target as HTMLInputElement).value);
   }
 
   ngOnDestroy(): void {
-    if (this.copyTimeoutId) {
-      clearTimeout(this.copyTimeoutId);
-    }
+    this.hashRequest++;
+    if (this.copyTimeoutId) clearTimeout(this.copyTimeoutId);
+    if (this.rowCopyTimeoutId) clearTimeout(this.rowCopyTimeoutId);
     for (const url of this.activeBlobUrls) {
       URL.revokeObjectURL(url);
     }
