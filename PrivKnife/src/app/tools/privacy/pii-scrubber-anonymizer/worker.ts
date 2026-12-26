@@ -5,8 +5,9 @@ import { PiiScrubberWorkerRequest, PiiScrubberWorkerResponse } from './types';
 addEventListener('message', async (event: MessageEvent<PiiScrubberWorkerRequest>) => {
   const { id, text, options, originalFileName } = event.data;
   try {
-    postMessage({ id, type: 'progress', percent: 25 } satisfies PiiScrubberWorkerResponse);
-    const result = await processPiiScrub(text, options, originalFileName);
+    const result = await processPiiScrub(text, options, originalFileName, (percent) => {
+      postMessage({ id, type: 'progress', percent } satisfies PiiScrubberWorkerResponse);
+    });
     postMessage({ id, type: 'progress', percent: 100 } satisfies PiiScrubberWorkerResponse);
     postMessage({ id, type: 'result', result } satisfies PiiScrubberWorkerResponse);
   } catch (err) {

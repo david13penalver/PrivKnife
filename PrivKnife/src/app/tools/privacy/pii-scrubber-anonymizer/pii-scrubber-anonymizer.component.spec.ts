@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { I18nService } from '../../../core/i18n';
 import { stubClipboard } from '../../../core/testing/clipboard-mock';
 import { PiiScrubberAnonymizerComponent } from './pii-scrubber-anonymizer.component';
 import {
@@ -20,7 +21,12 @@ describe('PiiScrubberAnonymizerComponent (Seam 2 & 4)', () => {
 
     await TestBed.configureTestingModule({
       imports: [PiiScrubberAnonymizerComponent],
+      providers: [I18nService],
     }).compileComponents();
+
+    const i18n = TestBed.inject(I18nService);
+    await i18n.setLanguage('en');
+    await i18n.loadEnglishTools('piiScrubberAnonymizer');
 
     fixture = TestBed.createComponent(PiiScrubberAnonymizerComponent);
     component = fixture.componentInstance;
@@ -32,6 +38,7 @@ describe('PiiScrubberAnonymizerComponent (Seam 2 & 4)', () => {
     clipboardCleanup = undefined;
     fetchSpy.mockRestore();
     xhrSpy.mockRestore();
+    vi.unstubAllGlobals();
     fixture.destroy();
   });
 
@@ -84,19 +91,31 @@ describe('PiiScrubberAnonymizerComponent (Seam 2 & 4)', () => {
       component.loadSampleData();
       expect(component.inputText()).toContain('alice@acme.corp');
       expect(component.inputText()).toContain('192.168.1.45');
+      expect(component.outputFormat()).toBe('txt');
     });
 
-    it('should accept uploaded file and read content', async () => {
+    it('should populate input with sample CSV and switch output format to csv', () => {
+      component.loadSampleCsvData();
+      expect(component.inputText()).toContain('id,name,email,ip,phone');
+      expect(component.outputFormat()).toBe('csv');
+    });
+
+    it('should accept uploaded file and read content, and clear via clearSelectedFile', async () => {
       const file = createSyntheticLogFile('auth.log');
       await component.handleFileSelected(file);
 
       expect(component.selectedFile()).toBeTruthy();
       expect(component.selectedFile()?.name).toBe('auth.log');
       expect(component.inputText()).toContain('alice@acme.corp');
+
+      component.clearSelectedFile();
+      expect(component.selectedFile()).toBeNull();
+      expect(component.inputText()).toBe('');
+      expect(component.lastResult()).toBeNull();
     });
   });
 
-  describe('Scrubbing & Deliverable Export', () => {
+  describe('Scrubbing, Stale Detection & Deliverable Export', () => {
     it('should scrub PII from text and produce sanitized deliverable', async () => {
       component.inputText.set(SAMPLE_SERVER_LOG);
       await component.scrubData();
@@ -105,6 +124,11 @@ describe('PiiScrubberAnonymizerComponent (Seam 2 & 4)', () => {
       expect(component.lastResult()?.success).toBe(true);
       expect(component.lastResult()?.sanitizedText).toContain('[EMAIL_REDACTED]');
       expect(component.lastResult()?.auditStats.totalRedactions).toBeGreaterThan(0);
+      expect(component.isResultStale()).toBe(false);
+
+      component.setOutputFormat('json');
+      expect(component.isResultStale()).toBe(true);
+      expect(component.downloadFormatLabel()).toBe('TXT');
     });
 
     it('should trigger browser download on valid result', async () => {
@@ -134,6 +158,52 @@ describe('PiiScrubberAnonymizerComponent (Seam 2 & 4)', () => {
 
       await component.copyToClipboard();
       expect(writeTextSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('Web Worker Progress & Validation Handling', () => {
+    it('should track worker progress updates and avoid main-thread fallback on validation errors', async () => {
+      const terminateSpy = vi.fn();
+      const fallbackSpy = vi.spyOn(
+        component as unknown as { scrubInProcess: () => Promise<unknown> },
+        'scrubInProcess'
+      );
+
+      class MockWorker {
+        onmessage: ((ev: MessageEvent) => void) | null = null;
+        onerror: ((ev: ErrorEvent) => void) | null = null;
+        terminate = terminateSpy;
+
+        postMessage(data: { id: number }): void {
+          queueMicrotask(() => {
+            this.onmessage?.({
+              data: { id: data.id, type: 'progress', percent: 55 },
+            } as MessageEvent);
+            expect(component.progressPercent()).toBe(55);
+            expect(terminateSpy).not.toHaveBeenCalled();
+
+            queueMicrotask(() => {
+              this.onmessage?.({
+                data: {
+                  id: data.id,
+                  type: 'error',
+                  error: 'Invalid custom regex pattern: bad syntax',
+                },
+              } as MessageEvent);
+            });
+          });
+        }
+      }
+
+      vi.stubGlobal('Worker', MockWorker as unknown as typeof Worker);
+
+      component.inputText.set('test line');
+      await component.scrubData();
+
+      expect(terminateSpy).toHaveBeenCalledTimes(1);
+      expect(fallbackSpy).not.toHaveBeenCalled();
+      expect(component.errorMessage()).toContain('Invalid custom regex');
+      fallbackSpy.mockRestore();
     });
   });
 
@@ -194,14 +264,18 @@ describe('PiiScrubberAnonymizerComponent (Seam 2 & 4)', () => {
       expect(alertEl.textContent).toContain('salt');
     });
 
-    it('should catch invalid custom regex syntax and display alert banner', async () => {
-      component.inputText.set('Some log line');
+    it('should catch invalid custom regex syntax, clear stale output, and display alert banner', async () => {
+      component.inputText.set(SAMPLE_SERVER_LOG);
+      await component.scrubData();
+      expect(component.lastResult()).toBeTruthy();
+
       component.customRegexPatterns.set('[unclosed');
       fixture.detectChanges();
 
       await component.scrubData();
       fixture.detectChanges();
 
+      expect(component.lastResult()).toBeNull();
       expect(component.errorMessage()).toMatch(/invalid.*regex/i);
       const alertEl = fixture.nativeElement.querySelector('.c-alert--danger');
       expect(alertEl).toBeTruthy();

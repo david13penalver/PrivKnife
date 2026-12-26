@@ -1,23 +1,69 @@
+%banner {
+  padding: 0.75rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
 :host {
   display: block;
-  max-width: 100%;
-  overflow-x: hidden;
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .l-page {
-  max-width: 100%;
-  overflow-x: hidden;
+  max-width: 1360px;
+  margin: 0 auto;
   box-sizing: border-box;
 }
 
-.c-header__title {
-  overflow-wrap: anywhere;
-  word-break: break-word;
+.c-header {
+  position: static;
+  z-index: auto;
+  backdrop-filter: none;
+  background: transparent;
+  border-bottom: none;
+  height: auto;
+  margin-bottom: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  min-width: 0;
+  max-width: 100%;
+
+  &__title-group {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+  }
+
+  &__title {
+    margin: 0 0 0.5rem;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  &__subtitle {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+  }
 }
 
 .c-badge {
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+
+.l-columns--2 {
+  align-items: start;
 }
 
 .l-columns__area {
@@ -40,6 +86,13 @@
   max-width: 100%;
   white-space: normal;
   text-align: center;
+
+  &--primary:disabled {
+    background-color: var(--color-bg-subtle);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-muted);
+    opacity: 1;
+  }
 }
 
 .c-button-group {
@@ -48,34 +101,42 @@
   flex-wrap: wrap;
 }
 
+.c-selected-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .c-scrubber-textarea {
   width: 100%;
   min-height: 180px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
   line-height: 1.5;
   padding: 0.75rem;
-  border: 1px solid var(--color-border-default, #cbd5e1);
+  border: 1px solid var(--color-border-default);
   border-radius: 6px;
-  background: var(--color-bg-surface, #ffffff);
-  color: var(--color-text-primary, #0f172a);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
   resize: vertical;
   box-sizing: border-box;
 
   &--output {
-    min-height: 280px;
+    min-height: 260px;
+    background: var(--color-bg-subtle);
   }
 }
 
 .c-input__control {
   width: 100%;
-  min-height: 38px;
+  min-height: 40px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border-default, #cbd5e1);
-  border-radius: 4px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
   font-size: 1rem;
-  background: var(--color-bg-surface, #ffffff);
-  color: var(--color-text-primary, #0f172a);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
   box-sizing: border-box;
 }
 
@@ -94,31 +155,62 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
-  color: var(--color-text-primary, #334155);
+  color: var(--color-text-primary);
   cursor: pointer;
   min-height: 36px;
   padding: 0.25rem 0;
 }
 
 .c-checkbox-input {
-  min-width: 18px;
-  min-height: 18px;
+  min-width: 20px;
+  min-height: 20px;
   cursor: pointer;
+  accent-color: var(--color-primary);
 }
 
 .c-privacy-notice {
-  padding: 0.75rem;
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 4px;
+  @extend %banner;
+  background: var(--color-privacy-subtle);
+  border: 1px solid var(--color-privacy);
+}
+
+.c-alert {
+  @extend %banner;
+
+  &--danger {
+    background: var(--color-danger-subtle);
+    border: 1px solid var(--color-danger);
+  }
+
+  &--warning {
+    background: var(--color-warning-subtle);
+    border: 1px solid var(--color-warning);
+  }
+}
+
+.c-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: 8px;
+}
+
+.c-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
   font-size: 0.85rem;
-  color: var(--color-success, #065f46);
+  color: var(--color-text-secondary);
 }
 
 .c-audit-panel {
   padding: 0.75rem;
-  background: var(--color-bg-surface, #f8fafc);
-  border: 1px solid var(--color-border-default, #e2e8f0);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-default);
   border-radius: 6px;
 }
 
@@ -129,15 +221,16 @@
 }
 
 .c-audit-chip {
-  padding: 0.25rem 0.5rem;
-  background: var(--color-bg-surface, #ffffff);
-  border: 1px solid var(--color-border-default, #cbd5e1);
+  padding: 0.25rem 0.6rem;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
   border-radius: 4px;
-  font-size: 0.8rem;
-  color: var(--color-text-primary, #475569);
+  font-size: 0.82rem;
+  color: var(--color-text-primary);
   min-height: 28px;
   display: inline-flex;
   align-items: center;
+  gap: 0.25rem;
 }
 
 .c-preview__empty {
@@ -145,29 +238,32 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 280px;
-  background: var(--color-bg-surface, #f8fafc);
-  border: 2px dashed var(--color-border-default, #cbd5e1);
+  min-height: 240px;
+  padding: 1.5rem;
+  text-align: center;
+  background: var(--color-bg-subtle);
+  border: 2px dashed var(--color-border-default);
   border-radius: 8px;
-  color: var(--color-text-muted, #94a3b8);
-}
-
-.c-alert {
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  line-height: 1.4;
-
-  &--danger {
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: var(--color-danger, #b91c1c);
-  }
+  color: var(--color-text-secondary);
 }
 
 .g--text-small {
   font-size: 0.85rem;
-  color: var(--color-text-muted, #64748b);
+  color: var(--color-text-secondary);
   display: block;
   margin-top: 0.25rem;
+}
+
+@media (min-width: 1024px) {
+  .c-scrubber__preview-card {
+    position: sticky;
+    top: 5.25rem;
+  }
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .c-input__control,
+  .c-checkbox-label {
+    min-height: 44px;
+  }
 }

@@ -27,13 +27,20 @@
         <div class="l-extremo__area-izquierda">
           <h2 class="c-card__title">{{ 'tools.piiScrubberAnonymizer.rulesTitle' | translate }}</h2>
         </div>
-        <div class="l-extremo__area-derecha">
+        <div class="l-extremo__area-derecha c-button-group">
           <button
             type="button"
             class="c-button c-button--outline c-button--small"
             (click)="loadSampleData()"
           >
-            Load Sample Log
+            {{ 'tools.piiScrubberAnonymizer.loadSampleLog' | translate }}
+          </button>
+          <button
+            type="button"
+            class="c-button c-button--outline c-button--small"
+            (click)="loadSampleCsvData()"
+          >
+            {{ 'tools.piiScrubberAnonymizer.loadSampleCsv' | translate }}
           </button>
         </div>
       </div>
@@ -42,9 +49,16 @@
         <!-- Dropzone -->
         <div
           class="c-dropzone g--margin-bottom-4"
-          (dragover)="$event.preventDefault()"
+          [class.c-dropzone--drag-over]="isDragOver()"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'tools.piiScrubberAnonymizer.dropzoneAria' | translate"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
           (drop)="onFileDrop($event)"
           (click)="fileInput.click()"
+          (keydown.enter)="fileInput.click()"
+          (keydown.space)="$event.preventDefault(); fileInput.click()"
         >
           <input
             #fileInput
@@ -52,61 +66,86 @@
             class="c-dropzone__input"
             accept=".txt,.log,.csv,.json"
             (change)="onFileInputChange($event)"
-           aria-label="Upload text, log, CSV, or JSON file"/>
+            [attr.aria-label]="'tools.piiScrubberAnonymizer.dropzoneAria' | translate"
+          />
           <div class="c-dropzone__content">
-            <span class="c-dropzone__icon">📋</span>
-            <p class="c-dropzone__text">
-              @if (selectedFile()) {
-                Selected: <strong>{{ selectedFile()?.name }}</strong> ({{ formatBytes(selectedFile()?.size || 0) }})
-              } @else {
-                Drop log or CSV file here, or <strong>paste text below</strong>
-              }
-            </p>
-            <span class="c-dropzone__hint">Supports .log, .txt, .csv, .json</span>
+            <span class="c-dropzone__icon" aria-hidden="true">📋</span>
+            @if (selectedFile(); as sel) {
+              <div class="c-selected-row" (click)="$event.stopPropagation()">
+                <p class="c-dropzone__text">
+                  {{ 'tools.piiScrubberAnonymizer.selectedFileLabel' | translate }}
+                  <strong>{{ sel.name }}</strong>
+                  ({{ formatBytes(sel.size) }})
+                </p>
+                <button
+                  type="button"
+                  class="c-button c-button--outline c-button--small"
+                  (click)="clearSelectedFile()"
+                >
+                  {{ 'tools.piiScrubberAnonymizer.removeFile' | translate }}
+                </button>
+              </div>
+            } @else {
+              <p class="c-dropzone__text">
+                {{ 'tools.piiScrubberAnonymizer.dropPrompt' | translate }}
+                <strong>{{ 'tools.piiScrubberAnonymizer.dropPasteBelow' | translate }}</strong>
+              </p>
+            }
+            <span class="c-dropzone__hint">{{ 'tools.piiScrubberAnonymizer.dropHint' | translate }}</span>
           </div>
         </div>
 
         <!-- Text Area Input -->
         <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">Raw Content to Anonymize</label>
+          <label class="c-input__label" for="rawInputTextarea">{{ 'tools.piiScrubberAnonymizer.rawContentLabel' | translate }}</label>
           <textarea
+            id="rawInputTextarea"
             class="c-scrubber-textarea"
-            placeholder="Paste server logs, error dumps, or CSV lines here..."
+            [placeholder]="'tools.piiScrubberAnonymizer.rawContentPlaceholder' | translate"
             [ngModel]="inputText()"
             (ngModelChange)="inputText.set($event)"
-           aria-label="Raw Content to Anonymize"></textarea>
+          ></textarea>
         </div>
+
+        @if (isLargeInput()) {
+          <div class="c-alert c-alert--warning g--margin-bottom-4" role="status">
+            ⚠️ {{ 'tools.piiScrubberAnonymizer.largeFileWarning' | translate }}
+          </div>
+        }
 
         <!-- Redaction Mode Selector -->
         <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">Redaction Technique</label>
-          <div class="c-button-group">
+          <label class="c-input__label">{{ 'tools.piiScrubberAnonymizer.redactionTechniqueLabel' | translate }}</label>
+          <div class="c-button-group" role="group" [attr.aria-label]="'tools.piiScrubberAnonymizer.redactionTechniqueLabel' | translate">
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="redactionMode() === 'replacement_tag'"
               [class.c-button--primary]="redactionMode() === 'replacement_tag'"
               [class.c-button--outline]="redactionMode() !== 'replacement_tag'"
               (click)="setRedactionMode('replacement_tag')"
             >
-              [TAG_REDACTED]
+              {{ 'tools.piiScrubberAnonymizer.modeTag' | translate }}
             </button>
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="redactionMode() === 'mask_characters'"
               [class.c-button--primary]="redactionMode() === 'mask_characters'"
               [class.c-button--outline]="redactionMode() !== 'mask_characters'"
               (click)="setRedactionMode('mask_characters')"
             >
-              Mask (a***&#64;acme.corp)
+              {{ 'tools.piiScrubberAnonymizer.modeMask' | translate }}
             </button>
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="redactionMode() === 'salted_hash_pseudonym'"
               [class.c-button--primary]="redactionMode() === 'salted_hash_pseudonym'"
               [class.c-button--outline]="redactionMode() !== 'salted_hash_pseudonym'"
               (click)="setRedactionMode('salted_hash_pseudonym')"
             >
-              Salted Pseudonym
+              {{ 'tools.piiScrubberAnonymizer.modePseudonym' | translate }}
             </button>
           </div>
         </div>
@@ -114,12 +153,12 @@
         <!-- Salt Field (conditional) -->
         @if (redactionMode() === 'salted_hash_pseudonym') {
           <div class="c-input g--margin-bottom-4">
-            <label class="c-input__label" for="customSaltInput">Consistent Pseudonym Salt</label>
+            <label class="c-input__label" for="customSaltInput">{{ 'tools.piiScrubberAnonymizer.saltLabel' | translate }}</label>
             <input
               id="customSaltInput"
               type="text"
               class="c-input__control"
-              placeholder="Enter salt to deterministically pseudonymize values"
+              [placeholder]="'tools.piiScrubberAnonymizer.saltPlaceholder' | translate"
               [ngModel]="customSalt()"
               (ngModelChange)="customSalt.set($event)"
             />
@@ -128,116 +167,131 @@
 
         <!-- Entity Toggles -->
         <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">PII Entities to Redact</label>
+          <label class="c-input__label">{{ 'tools.piiScrubberAnonymizer.entitiesLabel' | translate }}</label>
           <div class="c-entity-grid">
-            <label class="c-checkbox-label">
+            <label class="c-checkbox-label" for="chkEmails">
               <input
+                id="chkEmails"
                 type="checkbox"
                 class="c-checkbox-input"
                 [checked]="scrubEmails()"
                 (change)="toggleEntity('scrubEmails')"
               />
-              <span>Emails (RFC 5322)</span>
+              <span>{{ 'tools.piiScrubberAnonymizer.entityEmails' | translate }}</span>
             </label>
-            <label class="c-checkbox-label">
+            <label class="c-checkbox-label" for="chkIps">
               <input
+                id="chkIps"
                 type="checkbox"
                 class="c-checkbox-input"
                 [checked]="scrubIpAddresses()"
                 (change)="toggleEntity('scrubIpAddresses')"
               />
-              <span>IP Addresses (IPv4 / IPv6)</span>
+              <span>{{ 'tools.piiScrubberAnonymizer.entityIps' | translate }}</span>
             </label>
-            <label class="c-checkbox-label">
+            <label class="c-checkbox-label" for="chkPhones">
               <input
+                id="chkPhones"
                 type="checkbox"
                 class="c-checkbox-input"
                 [checked]="scrubPhoneNumbers()"
                 (change)="toggleEntity('scrubPhoneNumbers')"
               />
-              <span>Phone Numbers</span>
+              <span>{{ 'tools.piiScrubberAnonymizer.entityPhones' | translate }}</span>
             </label>
-            <label class="c-checkbox-label">
+            <label class="c-checkbox-label" for="chkCards">
               <input
+                id="chkCards"
                 type="checkbox"
                 class="c-checkbox-input"
                 [checked]="scrubCreditCards()"
                 (change)="toggleEntity('scrubCreditCards')"
               />
-              <span>Credit Cards (Luhn Checked)</span>
+              <span>{{ 'tools.piiScrubberAnonymizer.entityCards' | translate }}</span>
             </label>
-            <label class="c-checkbox-label">
+            <label class="c-checkbox-label" for="chkSsns">
               <input
+                id="chkSsns"
                 type="checkbox"
                 class="c-checkbox-input"
                 [checked]="scrubSsnNationalIds()"
                 (change)="toggleEntity('scrubSsnNationalIds')"
               />
-              <span>SSN / National IDs</span>
+              <span>{{ 'tools.piiScrubberAnonymizer.entitySsns' | translate }}</span>
             </label>
-            <label class="c-checkbox-label">
+            <label class="c-checkbox-label" for="chkTokens">
               <input
+                id="chkTokens"
                 type="checkbox"
                 class="c-checkbox-input"
                 [checked]="scrubApiTokens()"
                 (change)="toggleEntity('scrubApiTokens')"
               />
-              <span>API Tokens &amp; Bearer Keys</span>
+              <span>{{ 'tools.piiScrubberAnonymizer.entityTokens' | translate }}</span>
             </label>
           </div>
+          @if (!hasAnyRuleEnabled()) {
+            <div class="c-alert c-alert--warning g--margin-top-2" role="status">
+              ⚠️ {{ 'tools.piiScrubberAnonymizer.noEntitiesWarning' | translate }}
+            </div>
+          }
         </div>
 
-        <!-- Custom Regex Pattern (DEFECT-49-02) -->
+        <!-- Custom Regex Pattern -->
         <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label" for="customRegexInput">Custom Regex Pattern (Optional)</label>
+          <label class="c-input__label" for="customRegexInput">{{ 'tools.piiScrubberAnonymizer.customRegexLabel' | translate }}</label>
           <input
             id="customRegexInput"
             type="text"
             class="c-input__control"
-            placeholder="e.g. EMP-\\d{6}|ACC_[A-Z0-9]{8}"
+            [placeholder]="'tools.piiScrubberAnonymizer.customRegexPlaceholder' | translate"
             [ngModel]="customRegexPatterns()"
             (ngModelChange)="customRegexPatterns.set($event)"
           />
-          <small class="g--text-small">Optional regular expression for organization-specific identifiers</small>
+          <small class="g--text-small">{{ 'tools.piiScrubberAnonymizer.customRegexHint' | translate }}</small>
         </div>
 
         <!-- Output Format -->
         <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">Output Export Format</label>
-          <div class="c-button-group">
+          <label class="c-input__label">{{ 'tools.piiScrubberAnonymizer.outputFormatLabel' | translate }}</label>
+          <div class="c-button-group" role="group" [attr.aria-label]="'tools.piiScrubberAnonymizer.outputFormatLabel' | translate">
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="outputFormat() === 'txt'"
               [class.c-button--primary]="outputFormat() === 'txt'"
               [class.c-button--outline]="outputFormat() !== 'txt'"
               (click)="setOutputFormat('txt')"
             >
-              Plain Text (.txt)
+              {{ 'tools.piiScrubberAnonymizer.formatTxt' | translate }}
             </button>
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="outputFormat() === 'csv'"
               [class.c-button--primary]="outputFormat() === 'csv'"
               [class.c-button--outline]="outputFormat() !== 'csv'"
               (click)="setOutputFormat('csv')"
             >
-              CSV (.csv)
+              {{ 'tools.piiScrubberAnonymizer.formatCsv' | translate }}
             </button>
             <button
               type="button"
               class="c-button c-button--small"
+              [attr.aria-pressed]="outputFormat() === 'json'"
               [class.c-button--primary]="outputFormat() === 'json'"
               [class.c-button--outline]="outputFormat() !== 'json'"
               (click)="setOutputFormat('json')"
             >
-              JSON + Audit (.json)
+              {{ 'tools.piiScrubberAnonymizer.formatJson' | translate }}
             </button>
           </div>
         </div>
 
-        <!-- Privacy Guarantee Badge -->
-        <div class="c-privacy-notice g--margin-bottom-4">
-          <span>🔒 <strong>Zero Server Ingestion:</strong> All regex matching and cryptographic pseudonymization run exclusively in your browser memory. Zero external calls.</span>
+        <!-- Privacy Guarantee Notice -->
+        <div class="c-privacy-notice">
+          🔒 <strong>{{ 'tools.piiScrubberAnonymizer.privacyNoticeTitle' | translate }}</strong>
+          {{ 'tools.piiScrubberAnonymizer.privacyNoticeBody' | translate }}
         </div>
       </div>
 
@@ -248,7 +302,7 @@
             class="c-button c-button--outline"
             (click)="resetToDefaults()"
           >
-            Reset
+            {{ 'tools.piiScrubberAnonymizer.reset' | translate }}
           </button>
         </div>
         <div class="l-extremo__area-derecha">
@@ -258,14 +312,14 @@
             [disabled]="isProcessing() || !inputText().trim()"
             (click)="scrubData()"
           >
-            {{ isProcessing() ? 'Scrubbing...' : 'Sanitize & Anonymize' }}
+            {{ (isProcessing() ? 'tools.piiScrubberAnonymizer.scrubbing' : 'tools.piiScrubberAnonymizer.anonymizeAction') | translate }}
           </button>
         </div>
       </div>
     </section>
 
     <!-- Preview & Output Area -->
-    <section class="l-columns__area c-card">
+    <section class="l-columns__area c-card c-scrubber__preview-card">
       <div class="c-card__header l-extremo">
         <div class="l-extremo__area-izquierda">
           <h2 class="c-card__title">{{ 'tools.piiScrubberAnonymizer.previewTitle' | translate }}</h2>
@@ -278,7 +332,7 @@
               (click)="copyToClipboard()"
             >
               @if (copySuccess()) {
-                ✓ Copied!
+                ✓ {{ 'tools.piiScrubberAnonymizer.copied' | translate }}
               } @else {
                 {{ 'tools.piiScrubberAnonymizer.copyClean' | translate }}
               }
@@ -289,40 +343,57 @@
 
       <div class="c-card__body">
         @if (isProcessing()) {
-          <div class="c-progress g--margin-bottom-4">
-            <div class="c-progress__bar" style="width: 100%"></div>
-            <small class="g--text-small g--margin-top-2">Scrubbing PII entities and sanitizing text...</small>
+          <div class="c-progress-box g--margin-bottom-4" role="status" aria-live="polite">
+            <div class="c-progress">
+              <div class="c-progress__bar" [style.width.%]="progressPercent()"></div>
+            </div>
+            <div class="c-progress-meta">
+              <small>{{ 'tools.piiScrubberAnonymizer.scrubbingProgress' | translate }}</small>
+              <strong>{{ progressPercent() }}%</strong>
+            </div>
+            <button
+              type="button"
+              class="c-button c-button--outline c-button--small"
+              (click)="cancelScrub()"
+            >
+              {{ 'tools.piiScrubberAnonymizer.cancel' | translate }}
+            </button>
           </div>
-        }
+        } @else if (lastResult(); as res) {
+          @if (isResultStale()) {
+            <div class="c-alert c-alert--warning g--margin-bottom-3" role="status">
+              ⚠️ {{ 'tools.piiScrubberAnonymizer.staleOutputHint' | translate }}
+            </div>
+          }
 
-        @if (lastResult()) {
           <div class="c-preview">
             <textarea
               readonly
               class="c-scrubber-textarea c-scrubber-textarea--output"
-              [value]="lastResult()?.sanitizedText"
-             aria-label="Sanitized output text"></textarea>
+              [value]="res.sanitizedText"
+              [attr.aria-label]="'tools.piiScrubberAnonymizer.sanitizedOutputAria' | translate"
+            ></textarea>
           </div>
 
           <!-- Audit Stats Grid -->
           <div class="c-audit-panel g--margin-top-4">
             <div class="c-badge c-badge--success">
-              ✓ {{ lastResult()?.auditStats?.totalRedactions }} Total Entities Redacted
+              ✓ {{ res.auditStats.totalRedactions }} {{ 'tools.piiScrubberAnonymizer.totalRedactedSuffix' | translate }}
             </div>
             <div class="c-audit-grid g--margin-top-2">
-              <div class="c-audit-chip">📧 Emails: <strong>{{ lastResult()?.auditStats?.emailsRedacted }}</strong></div>
-              <div class="c-audit-chip">🌐 IPs: <strong>{{ lastResult()?.auditStats?.ipsRedacted }}</strong></div>
-              <div class="c-audit-chip">📱 Phones: <strong>{{ lastResult()?.auditStats?.phonesRedacted }}</strong></div>
-              <div class="c-audit-chip">💳 Cards: <strong>{{ lastResult()?.auditStats?.creditCardsRedacted }}</strong></div>
-              <div class="c-audit-chip">🆔 SSNs: <strong>{{ lastResult()?.auditStats?.ssnsRedacted }}</strong></div>
-              <div class="c-audit-chip">🔑 Tokens: <strong>{{ lastResult()?.auditStats?.apiTokensRedacted }}</strong></div>
-              <div class="c-audit-chip">🧩 Custom: <strong>{{ lastResult()?.auditStats?.customMatchesRedacted }}</strong></div>
+              <div class="c-audit-chip">📧 {{ 'tools.piiScrubberAnonymizer.statEmails' | translate }}: <strong>{{ res.auditStats.emailsRedacted }}</strong></div>
+              <div class="c-audit-chip">🌐 {{ 'tools.piiScrubberAnonymizer.statIps' | translate }}: <strong>{{ res.auditStats.ipsRedacted }}</strong></div>
+              <div class="c-audit-chip">📱 {{ 'tools.piiScrubberAnonymizer.statPhones' | translate }}: <strong>{{ res.auditStats.phonesRedacted }}</strong></div>
+              <div class="c-audit-chip">💳 {{ 'tools.piiScrubberAnonymizer.statCards' | translate }}: <strong>{{ res.auditStats.creditCardsRedacted }}</strong></div>
+              <div class="c-audit-chip">🆔 {{ 'tools.piiScrubberAnonymizer.statSsns' | translate }}: <strong>{{ res.auditStats.ssnsRedacted }}</strong></div>
+              <div class="c-audit-chip">🔑 {{ 'tools.piiScrubberAnonymizer.statTokens' | translate }}: <strong>{{ res.auditStats.apiTokensRedacted }}</strong></div>
+              <div class="c-audit-chip">🧩 {{ 'tools.piiScrubberAnonymizer.statCustom' | translate }}: <strong>{{ res.auditStats.customMatchesRedacted }}</strong></div>
             </div>
           </div>
         } @else {
           <div class="c-preview__empty">
-            <span>No text sanitized yet</span>
-            <small>Enter logs or drop a file to inspect anonymized output</small>
+            <span>{{ 'tools.piiScrubberAnonymizer.emptyTitle' | translate }}</span>
+            <small>{{ 'tools.piiScrubberAnonymizer.emptyHint' | translate }}</small>
           </div>
         }
       </div>
@@ -335,7 +406,7 @@
             [disabled]="!lastResult()"
             (click)="downloadDeliverable()"
           >
-            Download {{ outputFormat().toUpperCase() }} Deliverable
+            {{ 'tools.piiScrubberAnonymizer.downloadDeliverablePrefix' | translate }} {{ downloadFormatLabel() }}@if ('tools.piiScrubberAnonymizer.downloadDeliverableSuffix' | translate) { {{ 'tools.piiScrubberAnonymizer.downloadDeliverableSuffix' | translate }}}
           </button>
         </div>
       </div>

@@ -5,6 +5,8 @@ import {
   RedactionAuditStats,
 } from './types';
 
+export const LARGE_TEXT_WARNING_BYTES = 10 * 1024 * 1024;
+
 // -------------------------------------------------------------
 // 1. Validation Guardrails
 // -------------------------------------------------------------
@@ -57,6 +59,7 @@ export function validateScrubberOptions(
 export function luhnCheck(digits: string): boolean {
   const clean = digits.replace(/\D/g, '');
   if (clean.length < 13 || clean.length > 19) return false;
+  if (/^0+$/.test(clean)) return false;
 
   let sum = 0;
   let alternate = false;
@@ -106,12 +109,22 @@ export async function computePseudonym(
 async function replaceMatches(
   text: string,
   regex: RegExp,
-  replacer: (match: string) => Promise<string | null> | (string | null)
+  replacer: (match: string) => Promise<string | null> | (string | null),
+  contextFilter?: (match: string, index: number, fullText: string) => boolean
 ): Promise<{ text: string; count: number }> {
-  const re = new RegExp(regex.source, regex.flags.includes('g') ? regex.flags : regex.flags + 'g');
+  const flags = regex.flags.includes('g') ? regex.flags : regex.flags + 'g';
+  const re = new RegExp(regex.source, flags);
   const matches: { match: string; index: number; length: number }[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
+    // Prevent infinite loops on zero-length matches (e.g., `a*` or `EMP-\d{4}|`)
+    if (m[0].length === 0) {
+      re.lastIndex = m.index + 1;
+      continue;
+    }
+    if (contextFilter && !contextFilter(m[0], m.index, text)) {
+      continue;
+    }
     matches.push({ match: m[0], index: m.index, length: m[0].length });
   }
   if (matches.length === 0) {
@@ -139,12 +152,15 @@ async function replaceMatches(
   return { text: result, count };
 }
 
+const VERSION_CONTEXT_RE = /(?:version|ver\.?|release|build)\s*[:=]?\s*$/i;
+
 // -------------------------------------------------------------
 // 4. Core PII Scrubbing Engine
 // -------------------------------------------------------------
 export async function scrubPiiText(
   text: string,
-  options: PiiScrubberAnonymizerOptions
+  options: PiiScrubberAnonymizerOptions,
+  onProgress?: (percent: number) => void
 ): Promise<{ sanitized: string; stats: RedactionAuditStats }> {
   let sanitized = text;
 
@@ -162,10 +178,10 @@ export async function scrubPiiText(
   const mode = options.redactionMode;
   const salt = options.customSalt || 'privknife_default_salt';
 
-  // 1. API Tokens (do this early before IPs or hex)
+  // 1. API Tokens (run early before IPs or numeric patterns)
   if (options.scrubApiTokens) {
     const tokenRegex =
-      /\b(?:sk_live_|ghp_|eyJhbGciOi|AIzaSy|Bearer\s+)[A-Za-z0-9_.-]{16,}\b/g;
+      /(?<![A-Za-z0-9_])(?:(?:sk_live_|sk_test_|pk_live_|ghp_|gho_|github_pat_|xox[bpoa]-|eyJhbGciOi|AIzaSy|Bearer\s+)[A-Za-z0-9_.-]{15,}[A-Za-z0-9_-]|AKIA[0-9A-Z]{16})(?![A-Za-z0-9_])/g;
     const { text: resText, count } = await replaceMatches(sanitized, tokenRegex, async (match) => {
       if (mode === 'replacement_tag') return '[API_KEY_REDACTED]';
       if (mode === 'mask_characters')
@@ -177,9 +193,12 @@ export async function scrubPiiText(
     stats.totalRedactions += count;
   }
 
-  // 2. Credit Cards (with Luhn verification)
+  onProgress?.(15);
+
+  // 2. Credit Cards (with Luhn verification and consistent grouping)
   if (options.scrubCreditCards) {
-    const cardRegex = /\b(?:\d[ -]*?){13,19}\b/g;
+    const cardRegex =
+      /(?<!\d)(?:\d{4}(?:-\d{4}){2,3}(?:-\d{1,3})?|\d{4}(?: \d{4}){2,3}(?: \d{1,3})?|\d{4}[ -]\d{6}[ -]\d{5}|\d{13,19})(?!\d)/g;
     const { text: resText, count } = await replaceMatches(sanitized, cardRegex, async (match) => {
       const cleanDigits = match.replace(/\D/g, '');
       if (cleanDigits.length >= 13 && cleanDigits.length <= 19 && luhnCheck(cleanDigits)) {
@@ -196,9 +215,10 @@ export async function scrubPiiText(
     stats.totalRedactions += count;
   }
 
-  // 3. Social Security Numbers (US SSN: 000-00-0000)
+  // 3. Social Security Numbers (US SSN with valid SSA area/group/serial rules)
   if (options.scrubSsnNationalIds) {
-    const ssnRegex = /\b\d{3}-\d{2}-\d{4}\b/g;
+    const ssnRegex =
+      /(?<![A-Za-z0-9-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![A-Za-z0-9-])/g;
     const { text: resText, count } = await replaceMatches(sanitized, ssnRegex, async (match) => {
       if (mode === 'replacement_tag') return '[SSN_REDACTED]';
       if (mode === 'mask_characters') return '***-**-' + match.slice(-4);
@@ -209,9 +229,12 @@ export async function scrubPiiText(
     stats.totalRedactions += count;
   }
 
-  // 4. Emails
+  onProgress?.(45);
+
+  // 4. Emails (supports apostrophes in local part & Unicode domains)
   if (options.scrubEmails) {
-    const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+    const emailRegex =
+      /(?<![A-Za-z0-9._%+'-])[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}(?![\p{L}\p{N}._-])/gu;
     const { text: resText, count } = await replaceMatches(sanitized, emailRegex, async (match) => {
       if (mode === 'replacement_tag') return '[EMAIL_REDACTED]';
       if (mode === 'mask_characters') {
@@ -229,11 +252,13 @@ export async function scrubPiiText(
     stats.totalRedactions += count;
   }
 
-  // 5. Phone Numbers
+  // 5. Phone Numbers (US + international E.164 formatted numbers)
   if (options.scrubPhoneNumbers) {
     const phoneRegex =
-      /(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g;
+      /(?<![A-Za-z0-9_])(?:\+1[-.\s]?)?(?:\(\d{3}\)[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})(?!\d)|(?<![A-Za-z0-9_+])\+[1-9]\d{0,2}(?:[-.\s]\(?\d{1,4}\)?){2,4}(?!\d)/g;
     const { text: resText, count } = await replaceMatches(sanitized, phoneRegex, async (match) => {
+      const digits = match.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 15) return null;
       if (mode === 'replacement_tag') return '[PHONE_REDACTED]';
       if (mode === 'mask_characters') {
         return match.replace(/\d(?=.*\d{4})/g, '*');
@@ -245,11 +270,13 @@ export async function scrubPiiText(
     stats.totalRedactions += count;
   }
 
+  onProgress?.(75);
+
   // 6. IP Addresses (IPv4 and IPv6)
   if (options.scrubIpAddresses) {
-    // 6a. IPv6 Addresses (RFC 4291 compliant full and compressed)
+    // 6a. IPv6 Addresses (handles ::1, compressed, and full RFC 4291 forms)
     const ipv6Regex =
-      /\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b|\b(?:[0-9a-fA-F]{1,4}:)+:(?:[0-9a-fA-F]{1,4}:)*[0-9a-fA-F]{1,4}\b|\b(?:[0-9a-fA-F]{1,4}:){1,7}:\b|\b::(?:[0-9a-fA-F]{1,4}:)*[0-9a-fA-F]{1,4}\b/gi;
+      /(?<![A-Za-z0-9:])(?:(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,5}(?::[0-9a-fA-F]{1,4}){1,2}|(?:[0-9a-fA-F]{1,4}:){1,4}(?::[0-9a-fA-F]{1,4}){1,3}|(?:[0-9a-fA-F]{1,4}:){1,3}(?::[0-9a-fA-F]{1,4}){1,4}|(?:[0-9a-fA-F]{1,4}:){1,2}(?::[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:(?::[0-9a-fA-F]{1,4}){1,6}|:(?::[0-9a-fA-F]{1,4}){1,7})(?![A-Za-z0-9:])/g;
     const { text: textAfterIpv6, count: ipv6Count } = await replaceMatches(sanitized, ipv6Regex, async (match) => {
       if (mode === 'replacement_tag') return '[IP_REDACTED]';
       if (mode === 'mask_characters') {
@@ -263,21 +290,31 @@ export async function scrubPiiText(
     stats.ipsRedacted += ipv6Count;
     stats.totalRedactions += ipv6Count;
 
-    // 6b. IPv4 Addresses
+    // 6b. IPv4 Addresses (allows trailing sentence period; skips version-prefixed and 5+ octet quads)
     const ipv4Regex =
-      /\b(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b/g;
-    const { text: textAfterIpv4, count: ipv4Count } = await replaceMatches(sanitized, ipv4Regex, async (match) => {
-      if (mode === 'replacement_tag') return '[IP_REDACTED]';
-      if (mode === 'mask_characters') {
-        const parts = match.split('.');
-        return `${parts[0]}.${parts[1]}.*.*`;
+      /(?<![\w]|\d\.)(?:25[0-5]|2[0-4]\d|[01]?\d\d?)(?:\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?)){3}(?![\w]|\.\d)/g;
+    const { text: textAfterIpv4, count: ipv4Count } = await replaceMatches(
+      sanitized,
+      ipv4Regex,
+      async (match) => {
+        if (mode === 'replacement_tag') return '[IP_REDACTED]';
+        if (mode === 'mask_characters') {
+          const parts = match.split('.');
+          return `${parts[0]}.${parts[1]}.*.*`;
+        }
+        return await computePseudonym('IP', match, salt);
+      },
+      (_match, index, fullText) => {
+        const prefix = fullText.slice(Math.max(0, index - 20), index);
+        return !VERSION_CONTEXT_RE.test(prefix);
       }
-      return await computePseudonym('IP', match, salt);
-    });
+    );
     sanitized = textAfterIpv4;
     stats.ipsRedacted += ipv4Count;
     stats.totalRedactions += ipv4Count;
   }
+
+  onProgress?.(95);
 
   // 7. Custom Regex Patterns
   if (options.customRegexPatterns && options.customRegexPatterns.trim().length > 0) {
@@ -292,7 +329,7 @@ export async function scrubPiiText(
       stats.customMatchesRedacted += count;
       stats.totalRedactions += count;
     } catch {
-      // Ignore invalid regex
+      // Ignore invalid regex (validated earlier in validateScrubberOptions)
     }
   }
 
@@ -305,7 +342,8 @@ export async function scrubPiiText(
 export async function processPiiScrub(
   source: File | Blob | string,
   options: PiiScrubberAnonymizerOptions,
-  originalFileName: string = 'data.txt'
+  originalFileName: string = 'data.txt',
+  onProgress?: (percent: number) => void
 ): Promise<PiiScrubberAnonymizerResult> {
   const validation = validateScrubberOptions(options);
   if (!validation.valid) {
@@ -319,7 +357,7 @@ export async function processPiiScrub(
     textContent = await source.text();
   }
 
-  const { sanitized, stats } = await scrubPiiText(textContent, options);
+  const { sanitized, stats } = await scrubPiiText(textContent, options, onProgress);
 
   const format: OutputFormat =
     options.outputFormat ||

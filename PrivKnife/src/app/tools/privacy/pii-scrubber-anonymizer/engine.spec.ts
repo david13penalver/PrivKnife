@@ -67,13 +67,14 @@ describe('PII Log & CSV Scrubber Engine (Seam 1)', () => {
       expect(luhnCheck('4532123456789014')).toBe(true);
     });
 
-    it('should reject invalid credit card numbers', () => {
+    it('should reject invalid and all-zero credit card numbers', () => {
       expect(luhnCheck('4532123456789011')).toBe(false);
       expect(luhnCheck('1234567890123456')).toBe(false);
+      expect(luhnCheck('0000000000000000')).toBe(false);
     });
   });
 
-  describe('PII Redaction Modes', () => {
+  describe('PII Redaction Modes & Edge Cases', () => {
     it('should scrub PII using replacement_tag mode', async () => {
       const { sanitized, stats } = await scrubPiiText(
         SAMPLE_SERVER_LOG,
@@ -120,28 +121,76 @@ describe('PII Log & CSV Scrubber Engine (Seam 1)', () => {
       expect(sanitized).toMatch(/IP_[0-9a-f]{12}/);
     });
 
-    it('should scrub both standard and compressed IPv6 addresses (DEFECT-49-01)', async () => {
-      const ipv6Log = 'Connections from 2001:0db8:85a3:0000:0000:8a2e:0370:7334 and fe80::1ff:fe23:4567:890a reported.';
+    it('should scrub full, compressed, and loopback IPv6 addresses while ignoring version numbers', async () => {
+      const ipv6Log = 'Connections from 2001:0db8:85a3:0000:0000:8a2e:0370:7334, fe80::1ff:fe23:4567:890a, and ::1 (v2.4.18.0, version 2.4.18.0, 1.2.3.4.5).';
 
-      // Tag mode
       const tagResult = await scrubPiiText(ipv6Log, DEFAULT_SCRUBBER_OPTIONS);
       expect(tagResult.sanitized).not.toContain('2001:0db8:85a3:0000:0000:8a2e:0370:7334');
       expect(tagResult.sanitized).not.toContain('fe80::1ff:fe23:4567:890a');
-      expect(tagResult.stats.ipsRedacted).toBe(2);
-      expect(tagResult.sanitized).toBe('Connections from [IP_REDACTED] and [IP_REDACTED] reported.');
+      expect(tagResult.sanitized).not.toContain('::1');
+      expect(tagResult.sanitized).toContain('v2.4.18.0');
+      expect(tagResult.sanitized).toContain('version 2.4.18.0');
+      expect(tagResult.sanitized).toContain('1.2.3.4.5');
+      expect(tagResult.stats.ipsRedacted).toBe(3);
 
-      // Mask mode
       const maskResult = await scrubPiiText(ipv6Log, MASK_SCRUBBER_OPTIONS);
-      expect(maskResult.sanitized).not.toContain('2001:0db8:85a3:0000:0000:8a2e:0370:7334');
-      expect(maskResult.sanitized).not.toContain('fe80::1ff:fe23:4567:890a');
-      expect(maskResult.stats.ipsRedacted).toBe(2);
+      expect(maskResult.stats.ipsRedacted).toBe(3);
 
-      // Pseudonym mode
       const pseudoResult = await scrubPiiText(ipv6Log, PSEUDONYM_SCRUBBER_OPTIONS);
-      expect(pseudoResult.sanitized).not.toContain('2001:0db8:85a3:0000:0000:8a2e:0370:7334');
-      expect(pseudoResult.sanitized).not.toContain('fe80::1ff:fe23:4567:890a');
-      expect(pseudoResult.stats.ipsRedacted).toBe(2);
+      expect(pseudoResult.stats.ipsRedacted).toBe(3);
       expect(pseudoResult.sanitized).toMatch(/IP_[0-9a-f]{12}/);
+    });
+
+    it('should redact apostrophe & Unicode emails in full', async () => {
+      const text = "Contact alice.o'connor+test@sub.example.co.uk or test@café.example today.";
+      const res = await scrubPiiText(text, DEFAULT_SCRUBBER_OPTIONS);
+      expect(res.sanitized).not.toContain("alice.o'");
+      expect(res.sanitized).not.toContain('café.example');
+      expect(res.sanitized).toBe('Contact [EMAIL_REDACTED] or [EMAIL_REDACTED] today.');
+      expect(res.stats.emailsRedacted).toBe(2);
+    });
+
+    it('should reject order-ID SSNs and invalid SSA area numbers while matching valid SSNs', async () => {
+      const text = 'Order ORD-123-45-6789 invalid 000-12-3456 666-12-3456 900-12-3456 valid 123-45-6789.';
+      const res = await scrubPiiText(text, DEFAULT_SCRUBBER_OPTIONS);
+      expect(res.sanitized).toContain('ORD-123-45-6789');
+      expect(res.sanitized).toContain('000-12-3456');
+      expect(res.sanitized).toContain('666-12-3456');
+      expect(res.sanitized).toContain('900-12-3456');
+      expect(res.sanitized).toContain('valid [SSN_REDACTED].');
+      expect(res.stats.ssnsRedacted).toBe(1);
+    });
+
+    it('should redact international phones while ignoring Unix timestamps', async () => {
+      const text = 'Call +34 612 345 678 or +44 20 7946 0958 at ts=1735241751.';
+      const res = await scrubPiiText(text, DEFAULT_SCRUBBER_OPTIONS);
+      expect(res.sanitized).toBe('Call [PHONE_REDACTED] or [PHONE_REDACTED] at ts=1735241751.');
+      expect(res.stats.phonesRedacted).toBe(2);
+    });
+
+    it('should redact AWS access keys as API tokens', async () => {
+      const text = 'aws_access_key_id=AKIAIOSFODNN7EXAMPLE';
+      const res = await scrubPiiText(text, DEFAULT_SCRUBBER_OPTIONS);
+      expect(res.sanitized).toBe('aws_access_key_id=[API_KEY_REDACTED]');
+      expect(res.stats.apiTokensRedacted).toBe(1);
+    });
+
+    it('should never infinite-loop on zero-length custom regex patterns', async () => {
+      const text = 'Employee EMP-1024 checked in.';
+      const options: PiiScrubberAnonymizerOptions = {
+        ...DEFAULT_SCRUBBER_OPTIONS,
+        customRegexPatterns: 'EMP-\\d{4}|',
+      };
+      const res = await scrubPiiText(text, options);
+      expect(res.sanitized).toBe('Employee [CUSTOM_REDACTED] checked in.');
+      expect(res.stats.customMatchesRedacted).toBe(1);
+
+      const starRes = await scrubPiiText('abc', {
+        ...DEFAULT_SCRUBBER_OPTIONS,
+        customRegexPatterns: 'a*',
+      });
+      expect(starRes.sanitized).toBe('[CUSTOM_REDACTED]bc');
+      expect(starRes.stats.customMatchesRedacted).toBe(1);
     });
 
     it('should redact custom regex matches and record customMatchesRedacted stat', async () => {
