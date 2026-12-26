@@ -197,6 +197,105 @@ describe('Face & License Plate Privacy Blur Tool Engine (Seam 1)', () => {
       const idx00 = (0 * 30 + 0) * 4;
       expect(result.data[idx00]).toBe(200);
     });
+
+    it('should interpolate continuous blackout brush strokes without gaps', () => {
+      const buffer = createTestBuffer(40, 20);
+      censorImageBuffer(
+        buffer,
+        [
+          {
+            id: 'interp-1',
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            mode: 'blackout_box',
+            points: [
+              { x: 5, y: 10 },
+              { x: 25, y: 10 },
+            ],
+            brushRadius: 3,
+          },
+        ],
+        DEFAULT_BLUR_OPTIONS
+      );
+      // Midpoint (15, 10) must be blacked out even though it was not a sampled point
+      const midIdx = (10 * 40 + 15) * 4;
+      expect(buffer.data[midIdx]).toBe(0);
+      expect(buffer.data[midIdx + 1]).toBe(0);
+      expect(buffer.data[midIdx + 2]).toBe(0);
+    });
+
+    it('should mask mosaic brush strokes strictly to brushed pixels', () => {
+      const w = 40;
+      const h = 40;
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          data[i] = x * 6;
+          data[i + 1] = y * 6;
+          data[i + 2] = 100;
+          data[i + 3] = 255;
+        }
+      }
+      const unbrushedCornerBefore = [
+        data[(5 * w + 35) * 4],
+        data[(5 * w + 35) * 4 + 1],
+      ];
+      censorImageBuffer(
+        { data, width: w, height: h },
+        [
+          {
+            id: 'diag-mosaic',
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            mode: 'mosaic_pixelate',
+            blockSize: 8,
+            points: [
+              { x: 5, y: 5 },
+              { x: 35, y: 35 },
+            ],
+            brushRadius: 3,
+          },
+        ],
+        DEFAULT_BLUR_OPTIONS
+      );
+      // Un-brushed top-right corner of the bounding box must remain untouched
+      expect(data[(5 * w + 35) * 4]).toBe(unbrushedCornerBefore[0]);
+      expect(data[(5 * w + 35) * 4 + 1]).toBe(unbrushedCornerBefore[1]);
+    });
+
+    it('should smooth bright center pixel with sliding-window blur and leave outside untouched', () => {
+      const buffer = createTestBuffer(24, 24);
+      const centerIdx = (12 * 24 + 12) * 4;
+      buffer.data[centerIdx] = 255;
+      buffer.data[centerIdx + 1] = 255;
+      buffer.data[centerIdx + 2] = 255;
+      censorImageBuffer(
+        buffer,
+        [
+          {
+            id: 'sw-blur',
+            x: 6,
+            y: 6,
+            width: 12,
+            height: 12,
+            mode: 'gaussian_blur',
+            blurRadius: 3,
+          },
+        ],
+        DEFAULT_BLUR_OPTIONS
+      );
+      // Bright spot should be diffused outward and dimmed at center
+      expect(buffer.data[centerIdx]).toBeLessThan(255);
+      expect(buffer.data[(12 * 24 + 13) * 4]).toBeGreaterThan(200);
+      // Outside region stays exact original color
+      expect(buffer.data[(2 * 24 + 2) * 4]).toBe(200);
+      expect(buffer.data[(2 * 24 + 2) * 4 + 1]).toBe(100);
+    });
   });
 
   describe('Canvas Censor Algorithms (Mosaic, Blackout, Blur)', () => {
@@ -285,6 +384,42 @@ describe('Face & License Plate Privacy Blur Tool Engine (Seam 1)', () => {
       const detected = await detectPrivacyRegions(buffer);
       expect(Array.isArray(detected)).toBe(true);
       expect(detected.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('should detect two separated faces as distinct clusters without merging', async () => {
+      const w = 800;
+      const h = 600;
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const inLeftFace = x >= 120 && x <= 220 && y >= 120 && y <= 240;
+          const inRightFace = x >= 540 && x <= 640 && y >= 140 && y <= 260;
+          if (inLeftFace || inRightFace) {
+            data[i] = 225;
+            data[i + 1] = 165;
+            data[i + 2] = 130;
+          } else {
+            data[i] = 40;
+            data[i + 1] = 60;
+            data[i + 2] = 90;
+          }
+          data[i + 3] = 255;
+        }
+      }
+      const detected = await detectPrivacyRegions({ data, width: w, height: h });
+      const faces = detected.filter((r) => r.mode === 'mosaic_pixelate');
+      expect(faces.length).toBe(2);
+      for (const f of faces) {
+        expect(f.width).toBeLessThan(200);
+      }
+    });
+
+    it('should reject empty 0-byte Blob in processPrivacyBlur', async () => {
+      const empty = new Blob([], { type: 'image/png' });
+      await expect(processPrivacyBlur(empty, DEFAULT_BLUR_OPTIONS, 'empty.png')).rejects.toThrow(
+        'The selected image file is empty.'
+      );
     });
 
     it('should generate a valid sample car sale photo blob', async () => {

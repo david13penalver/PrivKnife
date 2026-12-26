@@ -1,21 +1,29 @@
-<div class="l-page">
+<div class="c-fb">
   <!-- Header -->
-  <header class="l-page__header c-header">
-    <div class="c-header__title-group">
-      <h1 class="c-header__title">{{ 'tools.facePlateBlur.name' | translate }}</h1>
-      <p class="c-header__subtitle">
-        {{ 'tools.facePlateBlur.description' | translate }}
-      </p>
+  <header class="c-fb__header">
+    <div class="c-fb__title-group">
+      <h1 class="c-fb__title">{{ 'tools.facePlateBlur.name' | translate }}</h1>
+      <p class="c-fb__subtitle">{{ 'tools.facePlateBlur.description' | translate }}</p>
     </div>
-    <div class="c-badge c-badge--privacy">
-      {{ 'common.privacyBadge' | translate }}
-    </div>
+    <div class="c-badge c-badge--privacy">{{ 'common.privacyBadge' | translate }}</div>
   </header>
 
-  <!-- Main Layout -->
-  <div class="l-columns l-columns--2">
-    <!-- Configuration Controls Area -->
-    <section class="l-columns__area c-card">
+  <!-- Error & Status Banners -->
+  @if (errorMessage()) {
+    <div class="c-fb__alert c-fb__alert--error" role="alert" aria-live="assertive">
+      {{ errorMessage() }}
+    </div>
+  }
+  @if (statusMessage()) {
+    <div class="c-fb__alert c-fb__alert--info" role="status" aria-live="polite">
+      {{ statusMessage() }}
+    </div>
+  }
+
+  <!-- Responsive Studio Grid (Preview first on mobile/tablet when image is loaded) -->
+  <div class="c-fb__grid" [class.c-fb__grid--has-img]="originalImage() !== null">
+    <!-- Controls Card -->
+    <section class="c-fb__controls c-card">
       <div class="c-card__header">
         <h2 class="c-card__title">{{ 'tools.facePlateBlur.controlsTitle' | translate }}</h2>
       </div>
@@ -23,284 +31,291 @@
       <div class="c-card__body">
         <!-- Upload Dropzone -->
         <div
-          class="c-dropzone g--margin-bottom-4"
-          (dragover)="$event.preventDefault()"
+          class="c-dropzone c-fb__mb"
+          [class.c-dropzone--drag-over]="isDragOver()"
+          role="button"
+          tabindex="0"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave()"
           (drop)="onFileDrop($event)"
           (click)="fileInput.click()"
-        >
+          (keydown.enter)="fileInput.click()"
+          (keydown.space)="fileInput.click(); $event.preventDefault()">
           <input
             #fileInput
             type="file"
             class="c-dropzone__input"
-            accept="image/jpeg,image/png,image/webp"
+            [attr.accept]="'image/jpeg,image/png,image/webp'"
+            [attr.aria-label]="'tools.facePlateBlur.uploadAria' | translate"
             (change)="onFileInputChange($event)"
-           aria-label="Upload image file"/>
+            tabindex="-1"
+            aria-hidden="true" />
           <div class="c-dropzone__content">
-            <span class="c-dropzone__icon">📷</span>
+            <span class="c-dropzone__icon" aria-hidden="true">📷</span>
             <p class="c-dropzone__text">
               @if (originalImage()) {
-                Selected: <strong>{{ originalImage()?.name }}</strong> ({{ formatBytes(originalImage()?.size || 0) }})
+                {{ 'tools.facePlateBlur.selectedLabel' | translate }}
+                <strong>{{ originalImage()?.name }}</strong>
+                ({{ formatBytes(originalImage()?.size || 0) }})
               } @else {
-                Drop photo here or <strong>browse</strong>
+                {{ 'tools.facePlateBlur.dropText' | translate }}
               }
             </p>
-            <div class="c-face-blur__sample-row" (click)="$event.stopPropagation()">
+            <div class="c-fb__sample-row" (click)="$event.stopPropagation()">
               <button
                 type="button"
-                class="c-button c-button--outline c-button--small"
-                (click)="loadSamplePhoto()"
-              >
-                Load Sample Photo
+                class="c-button c-button--outline c-button--small c-fb__btn"
+                (click)="loadSamplePhoto()">
+                {{ 'tools.facePlateBlur.loadSample' | translate }}
               </button>
             </div>
-            <span class="c-dropzone__hint">Supports JPG, PNG, WebP • Never uploaded to any server</span>
+            <span class="c-dropzone__hint">{{ 'tools.facePlateBlur.dropHint' | translate }}</span>
           </div>
         </div>
 
-        <!-- Tool Selection Mode -->
-        <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">{{ 'tools.facePlateBlur.selectionTool' | translate }}</label>
-          <div class="c-button-group">
+        <!-- Selection Mode -->
+        <div class="c-input c-fb__mb">
+          <span class="c-input__label">{{ 'tools.facePlateBlur.selectionTool' | translate }}</span>
+          <div class="c-fb__btn-group">
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="selectionMode() === 'manual_rect'"
               [class.c-button--outline]="selectionMode() !== 'manual_rect'"
-              (click)="setSelectionMode('manual_rect')"
-            >
-              Manual Rectangle
+              [attr.aria-pressed]="selectionMode() === 'manual_rect'"
+              (click)="setSelectionMode('manual_rect')">
+              {{ 'tools.facePlateBlur.modeRect' | translate }}
             </button>
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="selectionMode() === 'brush_stroke'"
               [class.c-button--outline]="selectionMode() !== 'brush_stroke'"
-              (click)="setSelectionMode('brush_stroke')"
-            >
-              Brush Stroke
+              [attr.aria-pressed]="selectionMode() === 'brush_stroke'"
+              (click)="setSelectionMode('brush_stroke')">
+              {{ 'tools.facePlateBlur.modeBrush' | translate }}
             </button>
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="selectionMode() === 'auto_detect_faces'"
               [class.c-button--outline]="selectionMode() !== 'auto_detect_faces'"
-              (click)="setSelectionMode('auto_detect_faces')"
-            >
-              Auto-Detect
+              [attr.aria-pressed]="selectionMode() === 'auto_detect_faces'"
+              (click)="setSelectionMode('auto_detect_faces')">
+              {{ 'tools.facePlateBlur.modeAuto' | translate }}
             </button>
           </div>
         </div>
 
-        <!-- Brush Radius (conditional when brush_stroke active) -->
         @if (selectionMode() === 'brush_stroke') {
-          <div class="c-input g--margin-bottom-4">
-            <label class="c-input__label">
-              Brush Radius: <strong>{{ brushRadiusPx() }}px</strong>
+          <div class="c-input c-fb__mb">
+            <label class="c-input__label" for="brushRadiusRange">
+              {{ 'tools.facePlateBlur.brushRadius' | translate }}: <strong>{{ brushRadiusPx() }}px</strong>
             </label>
             <input
               id="brushRadiusRange"
               type="range"
-              class="c-input__slider"
+              class="c-input__slider c-fb__slider"
               min="5"
               max="50"
               step="1"
               [ngModel]="brushRadiusPx()"
               (ngModelChange)="setBrushRadius($event)"
-             aria-label="Brush Radius: px"/>
+              [attr.aria-label]="('tools.facePlateBlur.brushRadius' | translate) + ': ' + brushRadiusPx() + 'px'"
+              [attr.aria-valuetext]="brushRadiusPx() + 'px'" />
           </div>
         }
 
-        <!-- Auto-Detect Action (conditional when auto_detect_faces active) -->
         @if (selectionMode() === 'auto_detect_faces') {
-          <div class="c-face-blur__auto-box g--margin-bottom-4">
-            <p class="c-face-blur__auto-hint">
-              Automatically scan image pixels for face skin tones and vehicle license plates.
-            </p>
+          <div class="c-fb__auto-box c-fb__mb">
+            <p class="c-fb__auto-hint">{{ 'tools.facePlateBlur.autoHint' | translate }}</p>
             <button
               type="button"
-              class="c-button c-button--secondary c-button--small"
+              class="c-button c-button--secondary c-button--small c-fb__btn"
               [disabled]="!originalImage() || isDetecting()"
-              (click)="runAutoDetection()"
-            >
-              {{ isDetecting() ? 'Scanning image...' : '🔍 Scan for Faces & Plates' }}
+              (click)="runAutoDetection()">
+              <span aria-hidden="true">🔍</span>
+              {{ isDetecting() ? ('tools.facePlateBlur.scanningBtn' | translate) : ('tools.facePlateBlur.scanBtn' | translate) }}
             </button>
           </div>
         }
 
-        <!-- Censor Mode Selector -->
-        <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">Censoring Style</label>
-          <div class="c-button-group">
+        <!-- Censoring Style -->
+        <div class="c-input c-fb__mb">
+          <span class="c-input__label">{{ 'tools.facePlateBlur.censorStyle' | translate }}</span>
+          <div class="c-fb__btn-group">
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="censorMode() === 'mosaic_pixelate'"
               [class.c-button--outline]="censorMode() !== 'mosaic_pixelate'"
-              (click)="setCensorMode('mosaic_pixelate')"
-            >
-              Mosaic Pixelate
+              [attr.aria-pressed]="censorMode() === 'mosaic_pixelate'"
+              (click)="setCensorMode('mosaic_pixelate')">
+              {{ 'tools.facePlateBlur.styleMosaic' | translate }}
             </button>
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="censorMode() === 'blackout_box'"
               [class.c-button--outline]="censorMode() !== 'blackout_box'"
-              (click)="setCensorMode('blackout_box')"
-            >
-              Blackout Box
+              [attr.aria-pressed]="censorMode() === 'blackout_box'"
+              (click)="setCensorMode('blackout_box')">
+              {{ 'tools.facePlateBlur.styleBlackout' | translate }}
             </button>
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="censorMode() === 'gaussian_blur'"
               [class.c-button--outline]="censorMode() !== 'gaussian_blur'"
-              (click)="setCensorMode('gaussian_blur')"
-            >
-              Soft Blur
+              [attr.aria-pressed]="censorMode() === 'gaussian_blur'"
+              (click)="setCensorMode('gaussian_blur')">
+              {{ 'tools.facePlateBlur.styleBlur' | translate }}
             </button>
           </div>
         </div>
 
-        <!-- Mosaic Block Size (conditional) -->
         @if (censorMode() === 'mosaic_pixelate') {
-          <div class="c-input g--margin-bottom-4">
-            <label class="c-input__label">
-              Mosaic Block Size: <strong>{{ mosaicBlockSize() }}px</strong>
+          <div class="c-input c-fb__mb">
+            <label class="c-input__label" for="pixelSizeRange">
+              {{ 'tools.facePlateBlur.mosaicSize' | translate }}: <strong>{{ mosaicBlockSize() }}px</strong>
             </label>
             <input
               id="pixelSizeRange"
               type="range"
-              class="c-input__slider"
+              class="c-input__slider c-fb__slider"
               min="4"
               max="50"
               step="2"
               [ngModel]="mosaicBlockSize()"
               (ngModelChange)="setMosaicBlockSize($event)"
-             aria-label="Mosaic Block Size: px"/>
+              [attr.aria-label]="('tools.facePlateBlur.mosaicSize' | translate) + ': ' + mosaicBlockSize() + 'px'"
+              [attr.aria-valuetext]="mosaicBlockSize() + 'px'" />
           </div>
         }
 
-        <!-- Blur Radius (conditional) -->
         @if (censorMode() === 'gaussian_blur') {
-          <div class="c-input g--margin-bottom-4">
-            <label class="c-input__label">
-              Blur Strength: <strong>{{ blurRadiusPx() }}px</strong>
+          <div class="c-input c-fb__mb">
+            <label class="c-input__label" for="blurRadiusRange">
+              {{ 'tools.facePlateBlur.blurStrength' | translate }}: <strong>{{ blurRadiusPx() }}px</strong>
             </label>
             <input
               id="blurRadiusRange"
               type="range"
-              class="c-input__slider"
+              class="c-input__slider c-fb__slider"
               min="2"
               max="30"
               step="1"
               [ngModel]="blurRadiusPx()"
               (ngModelChange)="setBlurRadius($event)"
-             aria-label="Blur Strength: px"/>
+              [attr.aria-label]="('tools.facePlateBlur.blurStrength' | translate) + ': ' + blurRadiusPx() + 'px'"
+              [attr.aria-valuetext]="blurRadiusPx() + 'px'" />
           </div>
         }
 
-        <!-- Quick Add Preset Censor Boxes & Region List -->
-        <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">Censor Targets ({{ regions().length }})</label>
-          <div class="c-face-blur__preset-row g--margin-bottom-2">
-            <div class="c-face-blur__preset-group">
+        <!-- Censor Targets & Presets -->
+        <div class="c-input c-fb__mb">
+          <span class="c-input__label">
+            {{ 'tools.facePlateBlur.targetsLabel' | translate }} ({{ regions().length }})
+          </span>
+          <div class="c-fb__preset-row">
+            <div class="c-fb__btn-group">
               <button
                 type="button"
-                class="c-button c-button--outline c-button--small"
-                (click)="addPresetRegion('face')"
-              >
-                + Add Face Box
+                class="c-button c-button--outline c-button--small c-fb__btn"
+                (click)="addPresetRegion('face')">
+                {{ 'tools.facePlateBlur.addFace' | translate }}
               </button>
               <button
                 type="button"
-                class="c-button c-button--outline c-button--small"
-                (click)="addPresetRegion('plate')"
-              >
-                + Add License Plate Box
+                class="c-button c-button--outline c-button--small c-fb__btn"
+                (click)="addPresetRegion('plate')">
+                {{ 'tools.facePlateBlur.addPlate' | translate }}
               </button>
             </div>
             @if (regions().length > 0) {
               <button
                 type="button"
-                class="c-button c-button--danger c-button--small"
-                (click)="clearAllRegions()"
-              >
-                Clear All
+                class="c-button c-button--danger c-button--small c-fb__btn"
+                (click)="clearAllRegions()">
+                {{ 'tools.facePlateBlur.clearAll' | translate }}
               </button>
             }
           </div>
 
-          <!-- List of active regions with editable coordinates -->
           @if (regions().length > 0) {
-            <div class="c-face-blur__region-list">
+            <div class="c-fb__region-list">
               @for (r of regions(); track r.id; let i = $index) {
-                <div class="c-face-blur__region-item">
-                  <div class="c-face-blur__region-header">
-                    <span class="c-face-blur__badge">#{{ i + 1 }}</span>
+                <div
+                  class="c-fb__region-item"
+                  [class.is-selected]="selectedRegionId() === r.id"
+                  (click)="selectedRegionId.set(r.id)">
+                  <div class="c-fb__region-header">
+                    <span class="c-fb__badge">#{{ i + 1 }}</span>
                     <select
-                      class="c-face-blur__mode-select"
+                      class="c-fb__mode-select"
                       [ngModel]="r.mode"
                       (ngModelChange)="updateRegionMode(r.id, $event)"
-                     aria-label="Redaction mode for region">
-                      <option value="mosaic_pixelate">Mosaic</option>
-                      <option value="blackout_box">Blackout</option>
-                      <option value="gaussian_blur">Blur</option>
+                      [attr.aria-label]="('tools.facePlateBlur.regionModeAria' | translate) + ' #' + (i + 1)">
+                      <option value="mosaic_pixelate">{{ 'tools.facePlateBlur.styleMosaic' | translate }}</option>
+                      <option value="blackout_box">{{ 'tools.facePlateBlur.styleBlackout' | translate }}</option>
+                      <option value="gaussian_blur">{{ 'tools.facePlateBlur.styleBlur' | translate }}</option>
                     </select>
                     <button
                       type="button"
-                      class="c-button c-button--outline c-button--small c-face-blur__remove-btn"
-                      (click)="removeRegion(r.id)"
-                      title="Remove censor region"
-                    >
+                      class="c-button c-button--outline c-button--small c-fb__remove-btn"
+                      [title]="'tools.facePlateBlur.removeRegionTitle' | translate"
+                      [attr.aria-label]="('tools.facePlateBlur.removeRegionTitle' | translate) + ' #' + (i + 1)"
+                      (click)="removeRegion(r.id); $event.stopPropagation()">
                       ✕
                     </button>
                   </div>
 
                   @if (!r.points || r.points.length === 0) {
-                    <!-- Rectangular Region Coordinate Editors -->
-                    <div class="c-face-blur__coords-grid">
-                      <label class="c-face-blur__coord-field">
-                        <span>X:</span>
+                    <div class="c-fb__coords-grid">
+                      <label class="c-fb__coord-field">
+                        <span>X</span>
                         <input
                           type="number"
-                          class="c-face-blur__coord-input"
+                          class="c-fb__coord-input"
+                          min="0"
+                          [attr.aria-label]="'Region ' + (i + 1) + ' X'"
                           [ngModel]="r.x"
-                          (ngModelChange)="updateRegionCoord(r.id, 'x', $event)"
-                        />
+                          (ngModelChange)="updateRegionCoord(r.id, 'x', $event)" />
                       </label>
-                      <label class="c-face-blur__coord-field">
-                        <span>Y:</span>
+                      <label class="c-fb__coord-field">
+                        <span>Y</span>
                         <input
                           type="number"
-                          class="c-face-blur__coord-input"
+                          class="c-fb__coord-input"
+                          min="0"
+                          [attr.aria-label]="'Region ' + (i + 1) + ' Y'"
                           [ngModel]="r.y"
-                          (ngModelChange)="updateRegionCoord(r.id, 'y', $event)"
-                        />
+                          (ngModelChange)="updateRegionCoord(r.id, 'y', $event)" />
                       </label>
-                      <label class="c-face-blur__coord-field">
-                        <span>W:</span>
+                      <label class="c-fb__coord-field">
+                        <span>W</span>
                         <input
                           type="number"
-                          class="c-face-blur__coord-input"
+                          class="c-fb__coord-input"
                           min="4"
+                          [attr.aria-label]="'Region ' + (i + 1) + ' Width'"
                           [ngModel]="r.width"
-                          (ngModelChange)="updateRegionCoord(r.id, 'width', $event)"
-                        />
+                          (ngModelChange)="updateRegionCoord(r.id, 'width', $event)" />
                       </label>
-                      <label class="c-face-blur__coord-field">
-                        <span>H:</span>
+                      <label class="c-fb__coord-field">
+                        <span>H</span>
                         <input
                           type="number"
-                          class="c-face-blur__coord-input"
+                          class="c-fb__coord-input"
                           min="4"
+                          [attr.aria-label]="'Region ' + (i + 1) + ' Height'"
                           [ngModel]="r.height"
-                          (ngModelChange)="updateRegionCoord(r.id, 'height', $event)"
-                        />
+                          (ngModelChange)="updateRegionCoord(r.id, 'height', $event)" />
                       </label>
                     </div>
                   } @else {
-                    <div class="c-face-blur__brush-summary">
-                      <span>Brush stroke: <strong>{{ r.points.length }}</strong> points (radius: {{ r.brushRadius || brushRadiusPx() }}px)</span>
+                    <div class="c-fb__brush-summary">
+                      {{ 'tools.facePlateBlur.brushSummary' | translate: { count: r.points.length, radius: r.brushRadius || brushRadiusPx() } }}
                     </div>
                   }
                 </div>
@@ -310,44 +325,59 @@
         </div>
 
         <!-- Export Format & Quality -->
-        <div class="c-input g--margin-bottom-4">
-          <label class="c-input__label">Export Format</label>
-          <div class="c-button-group">
+        <div class="c-input c-fb__mb">
+          <span class="c-input__label">{{ 'tools.facePlateBlur.exportFormat' | translate }}</span>
+          <div class="c-fb__btn-group">
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="exportFormat() === 'jpeg'"
               [class.c-button--outline]="exportFormat() !== 'jpeg'"
-              (click)="setExportFormat('jpeg')"
-            >
-              JPEG (Stripped EXIF)
+              [attr.aria-pressed]="exportFormat() === 'jpeg'"
+              (click)="setExportFormat('jpeg')">
+              {{ 'tools.facePlateBlur.formatJpeg' | translate }}
             </button>
             <button
               type="button"
-              class="c-button c-button--small"
+              class="c-button c-button--small c-fb__btn"
               [class.c-button--primary]="exportFormat() === 'png'"
               [class.c-button--outline]="exportFormat() !== 'png'"
-              (click)="setExportFormat('png')"
-            >
-              PNG (Lossless)
+              [attr.aria-pressed]="exportFormat() === 'png'"
+              (click)="setExportFormat('png')">
+              {{ 'tools.facePlateBlur.formatPng' | translate }}
             </button>
           </div>
         </div>
 
-        <!-- Privacy Guarantee Badge -->
-        <div class="c-face-blur__privacy-notice g--margin-bottom-4">
-          <span>🔒 <strong>Zero Server Upload:</strong> All pixelation, blurring, and metadata stripping executes strictly on your local device.</span>
+        @if (exportFormat() === 'jpeg') {
+          <div class="c-input c-fb__mb">
+            <label class="c-input__label" for="jpegQualityRange">
+              {{ 'tools.facePlateBlur.exportQuality' | translate }}: <strong>{{ (exportQuality() * 100).toFixed(0) }}%</strong>
+            </label>
+            <input
+              id="jpegQualityRange"
+              type="range"
+              class="c-input__slider c-fb__slider"
+              min="0.5"
+              max="1"
+              step="0.02"
+              [ngModel]="exportQuality()"
+              (ngModelChange)="setExportQuality($event)"
+              [attr.aria-label]="('tools.facePlateBlur.exportQuality' | translate) + ': ' + (exportQuality() * 100).toFixed(0) + '%'"
+              [attr.aria-valuetext]="(exportQuality() * 100).toFixed(0) + '%'" />
+          </div>
+        }
+
+        <div class="c-fb__privacy-notice">
+          <span aria-hidden="true">🔒</span>
+          <span>{{ 'tools.facePlateBlur.privacyNotice' | translate }}</span>
         </div>
       </div>
 
       <div class="c-card__footer l-extremo">
         <div class="l-extremo__area-izquierda">
-          <button
-            type="button"
-            class="c-button c-button--outline"
-            (click)="resetToDefaults()"
-          >
-            Reset
+          <button type="button" class="c-button c-button--outline" (click)="resetToDefaults()">
+            {{ 'tools.facePlateBlur.resetBtn' | translate }}
           </button>
         </div>
         <div class="l-extremo__area-derecha">
@@ -355,70 +385,100 @@
             type="button"
             class="c-button c-button--primary"
             [disabled]="isProcessing() || !originalImage()"
-            (click)="processImage()"
-          >
-            {{ isProcessing() ? 'Processing...' : 'Apply Privacy Censors' }}
+            (click)="processImage()">
+            {{ isProcessing() ? ('tools.facePlateBlur.processingBtn' | translate) : ('tools.facePlateBlur.applyBtn' | translate) }}
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Preview & Deliverable Area -->
-    <section class="l-columns__area c-card">
-      <div class="c-card__header">
-        <h2 class="c-card__title">Interactive Canvas Preview & Export</h2>
+    <!-- Preview & Export Card -->
+    <section class="c-fb__preview c-card">
+      <div class="c-card__header c-fb__preview-header">
+        <h2 class="c-card__title">{{ 'tools.facePlateBlur.previewTitle' | translate }}</h2>
+        @if (originalImage()) {
+          <div class="c-fb__toolbar">
+            <button
+              type="button"
+              class="c-button c-button--ghost c-button--small c-fb__btn"
+              [disabled]="!canUndo()"
+              (click)="undo()">
+              <span aria-hidden="true">↩</span> {{ 'tools.facePlateBlur.undoBtn' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--ghost c-button--small c-fb__btn"
+              [disabled]="!canRedo()"
+              (click)="redo()">
+              <span aria-hidden="true">↪</span> {{ 'tools.facePlateBlur.redoBtn' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--small c-fb__btn"
+              [class.c-button--primary]="compareOriginal()"
+              [class.c-button--outline]="!compareOriginal()"
+              [attr.aria-pressed]="compareOriginal()"
+              [disabled]="regions().length === 0"
+              (click)="toggleCompareOriginal()">
+              {{ compareOriginal() ? ('tools.facePlateBlur.showCensoredBtn' | translate) : ('tools.facePlateBlur.compareBtn' | translate) }}
+            </button>
+          </div>
+        }
       </div>
 
       <div class="c-card__body">
-        <div class="c-face-blur__preview-stage">
-          <!-- Canvas Overlay & Drawing Surface -->
-          <div class="c-face-blur__canvas-wrap">
+        <div class="c-fb__stage">
+          <div class="c-fb__canvas-wrap">
             <canvas
               #previewCanvas
-              class="c-face-blur__canvas"
+              class="c-fb__canvas"
+              [class.c-fb__canvas--hidden]="!originalImage()"
               (pointerdown)="onCanvasPointerDown($event)"
               (pointermove)="onCanvasPointerMove($event)"
               (pointerup)="onCanvasPointerUp($event)"
-              (pointerleave)="onCanvasPointerLeave($event)"
-            ></canvas>
+              (pointerleave)="onCanvasPointerLeave($event)">
+            </canvas>
 
             @if (!originalImage()) {
-              <div class="c-face-blur__empty-overlay">
-                <span class="c-face-blur__empty-icon">🛡️</span>
-                <strong>No Photo Selected</strong>
-                <p>Drop an image or click "Load Sample Photo" to begin censoring.</p>
+              <div class="c-fb__empty">
+                <span class="c-fb__empty-icon" aria-hidden="true">🛡️</span>
+                <strong class="c-fb__empty-title">{{ 'tools.facePlateBlur.emptyTitle' | translate }}</strong>
+                <p class="c-fb__empty-hint">{{ 'tools.facePlateBlur.emptyHint' | translate }}</p>
                 <button
                   type="button"
-                  class="c-button c-button--primary c-button--small g--margin-top-2"
-                  (click)="loadSamplePhoto()"
-                >
-                  Load Sample Photo
+                  class="c-button c-button--primary c-button--small c-fb__btn"
+                  (click)="loadSamplePhoto()">
+                  {{ 'tools.facePlateBlur.loadSample' | translate }}
                 </button>
-              </div>
-            } @else {
-              <div class="c-face-blur__canvas-hint">
-                @if (selectionMode() === 'manual_rect') {
-                  Drag on canvas to draw a censor box • Click "Apply Privacy Censors" to finalize
-                } @else if (selectionMode() === 'brush_stroke') {
-                  Paint on canvas to brush censor • Radius: {{ brushRadiusPx() }}px
-                } @else {
-                  Click "Scan for Faces & Plates" to auto-detect
-                }
               </div>
             }
           </div>
         </div>
 
-        <!-- Result stats -->
+        @if (originalImage()) {
+          <p class="c-fb__canvas-hint">
+            @if (selectionMode() === 'manual_rect') {
+              {{ 'tools.facePlateBlur.hintRect' | translate }}
+            } @else if (selectionMode() === 'brush_stroke') {
+              {{ 'tools.facePlateBlur.hintBrush' | translate: { radius: brushRadiusPx() } }}
+            } @else {
+              {{ 'tools.facePlateBlur.hintAuto' | translate }}
+            }
+          </p>
+        }
+
         @if (lastResult()) {
-          <div class="c-face-blur__result-meta g--margin-top-4">
+          <div class="c-fb__result-meta">
             <div class="c-badge c-badge--success">
-              ✓ Ready for download ({{ formatBytes(lastResult()?.fileSize || 0) }})
+              ✓ {{ 'tools.facePlateBlur.readyBadge' | translate: { size: formatBytes(lastResult()?.fileSize || 0) } }}
             </div>
-            <p class="g--margin-top-2 g--text-small">
-              Censored Regions: <strong>{{ lastResult()?.metadata?.regionsCensored || 0 }}</strong> |
-              Dimensions: <strong>{{ lastResult()?.metadata?.width }} x {{ lastResult()?.metadata?.height }}</strong> |
-              EXIF: <strong>Stripped</strong>
+            <p class="c-fb__stats">
+              {{ 'tools.facePlateBlur.statsRegions' | translate }}
+              <strong>{{ lastResult()?.metadata?.regionsCensored || 0 }}</strong> |
+              {{ 'tools.facePlateBlur.statsDimensions' | translate }}
+              <strong>{{ lastResult()?.metadata?.width }} × {{ lastResult()?.metadata?.height }}</strong> |
+              {{ 'tools.facePlateBlur.statsExif' | translate }}
+              <strong>{{ 'tools.facePlateBlur.statsStripped' | translate }}</strong>
             </p>
           </div>
         }
@@ -430,9 +490,8 @@
             type="button"
             class="c-button c-button--primary"
             [disabled]="!lastResult()"
-            (click)="downloadDeliverable()"
-          >
-            Download Sanitized Image
+            (click)="downloadDeliverable()">
+            {{ 'tools.facePlateBlur.downloadBtn' | translate }}
           </button>
         </div>
       </div>

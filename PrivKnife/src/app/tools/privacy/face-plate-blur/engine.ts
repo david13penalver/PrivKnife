@@ -96,6 +96,11 @@ export function loadImageElement(
   source: string | Blob | File
 ): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
+    if (source instanceof Blob && source.size === 0) {
+      reject(new Error('The selected image file is empty.'));
+      return;
+    }
+
     if (isJsdomEnvironment()) {
       const img = new Image();
       img.width = 800;
@@ -117,7 +122,7 @@ export function loadImageElement(
 
     const timeout = setTimeout(() => {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      reject(new Error('Image loading timed out after 15 seconds'));
+      reject(new Error('Image loading timed out after 15 seconds.'));
     }, 15000);
 
     img.onload = () => {
@@ -129,7 +134,7 @@ export function loadImageElement(
     img.onerror = () => {
       clearTimeout(timeout);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      reject(new Error('Failed to load image source'));
+      reject(new Error('The selected file is not a valid or supported image.'));
     };
   });
 }
@@ -168,10 +173,10 @@ export function applyBlackoutToBuffer(
   rh: number
 ): void {
   const { data, width, height } = buffer;
-  const startY = Math.max(0, ry);
-  const endY = Math.min(height, ry + rh);
-  const startX = Math.max(0, rx);
-  const endX = Math.min(width, rx + rw);
+  const startY = Math.max(0, Math.floor(ry));
+  const endY = Math.min(height, Math.ceil(ry + rh));
+  const startX = Math.max(0, Math.floor(rx));
+  const endX = Math.min(width, Math.ceil(rx + rw));
 
   for (let y = startY; y < endY; y++) {
     const rowOffset = y * width * 4;
@@ -195,10 +200,10 @@ export function applyMosaicToBuffer(
 ): void {
   const { data, width, height } = buffer;
   const block = Math.max(2, Math.round(blockSize));
-  const startY = Math.max(0, ry);
-  const endY = Math.min(height, ry + rh);
-  const startX = Math.max(0, rx);
-  const endX = Math.min(width, rx + rw);
+  const startY = Math.max(0, Math.floor(ry));
+  const endY = Math.min(height, Math.ceil(ry + rh));
+  const startX = Math.max(0, Math.floor(rx));
+  const endX = Math.min(width, Math.ceil(rx + rw));
 
   for (let by = startY; by < endY; by += block) {
     const curBlockH = Math.min(block, endY - by);
@@ -209,7 +214,8 @@ export function applyMosaicToBuffer(
       let sumG = 0;
       let sumB = 0;
       let sumA = 0;
-      let count = 0;
+      const count = curBlockW * curBlockH;
+      if (count === 0) continue;
 
       for (let py = 0; py < curBlockH; py++) {
         const rowOffset = (by + py) * width * 4;
@@ -219,11 +225,9 @@ export function applyMosaicToBuffer(
           sumG += data[idx + 1];
           sumB += data[idx + 2];
           sumA += data[idx + 3];
-          count++;
         }
       }
 
-      if (count === 0) continue;
       const avgR = Math.round(sumR / count);
       const avgG = Math.round(sumG / count);
       const avgB = Math.round(sumB / count);
@@ -243,6 +247,9 @@ export function applyMosaicToBuffer(
   }
 }
 
+/**
+ * O(1)-per-pixel sliding-window separable box blur (2 iterations for smooth Gaussian approximation).
+ */
 export function applyBlurToBuffer(
   buffer: PixelBuffer,
   rx: number,
@@ -253,80 +260,162 @@ export function applyBlurToBuffer(
 ): void {
   const { data, width, height } = buffer;
   const radius = Math.max(1, Math.round(blurRadius));
-  const startY = Math.max(0, ry);
-  const endY = Math.min(height, ry + rh);
-  const startX = Math.max(0, rx);
-  const endX = Math.min(width, rx + rw);
+  const startY = Math.max(0, Math.floor(ry));
+  const endY = Math.min(height, Math.ceil(ry + rh));
+  const startX = Math.max(0, Math.floor(rx));
+  const endX = Math.min(width, Math.ceil(rx + rw));
 
   if (endX <= startX || endY <= startY) return;
 
   const subW = endX - startX;
   const subH = endY - startY;
+  const srcBuf = new Uint8ClampedArray(subW * subH * 4);
+  const tmpBuf = new Uint8ClampedArray(subW * subH * 4);
 
-  // Extract region into temporary buffer
-  const temp = new Uint8ClampedArray(subW * subH * 4);
+  // Copy region into contiguous local buffer
   for (let y = 0; y < subH; y++) {
-    const srcRow = (startY + y) * width * 4;
-    const dstRow = y * subW * 4;
-    for (let x = 0; x < subW; x++) {
-      const srcIdx = srcRow + (startX + x) * 4;
-      const dstIdx = dstRow + x * 4;
-      temp[dstIdx] = data[srcIdx];
-      temp[dstIdx + 1] = data[srcIdx + 1];
-      temp[dstIdx + 2] = data[srcIdx + 2];
-      temp[dstIdx + 3] = data[srcIdx + 3];
-    }
+    const srcStart = ((startY + y) * width + startX) * 4;
+    srcBuf.set(data.subarray(srcStart, srcStart + subW * 4), y * subW * 4);
   }
 
-  // 1st pass: horizontal box blur
-  const hPass = new Uint8ClampedArray(subW * subH * 4);
-  for (let y = 0; y < subH; y++) {
-    const rowOffset = y * subW * 4;
-    for (let x = 0; x < subW; x++) {
-      const minK = Math.max(0, x - radius);
-      const maxK = Math.min(subW - 1, x + radius);
-      let r = 0, g = 0, b = 0, a = 0;
-      let count = 0;
-      for (let k = minK; k <= maxK; k++) {
-        const idx = rowOffset + k * 4;
-        r += temp[idx];
-        g += temp[idx + 1];
-        b += temp[idx + 2];
-        a += temp[idx + 3];
-        count++;
-      }
-      const outIdx = rowOffset + x * 4;
-      hPass[outIdx] = Math.round(r / count);
-      hPass[outIdx + 1] = Math.round(g / count);
-      hPass[outIdx + 2] = Math.round(b / count);
-      hPass[outIdx + 3] = Math.round(a / count);
+  const runHorizontalPass = (src: Uint8ClampedArray, dst: Uint8ClampedArray) => {
+    const r = Math.min(radius, Math.max(0, subW - 1));
+    if (r === 0) {
+      dst.set(src);
+      return;
     }
-  }
-
-  // 2nd pass: vertical box blur and copy back
-  for (let x = 0; x < subW; x++) {
     for (let y = 0; y < subH; y++) {
-      const minK = Math.max(0, y - radius);
-      const maxK = Math.min(subH - 1, y + radius);
-      let r = 0, g = 0, b = 0, a = 0;
-      let count = 0;
-      for (let k = minK; k <= maxK; k++) {
-        const idx = (k * subW + x) * 4;
-        r += hPass[idx];
-        g += hPass[idx + 1];
-        b += hPass[idx + 2];
-        a += hPass[idx + 3];
+      const rowOff = y * subW * 4;
+      let sumR = 0, sumG = 0, sumB = 0, sumA = 0, count = 0;
+
+      for (let k = 0; k <= r; k++) {
+        const idx = rowOff + k * 4;
+        sumR += src[idx];
+        sumG += src[idx + 1];
+        sumB += src[idx + 2];
+        sumA += src[idx + 3];
         count++;
       }
-      const dstIdx = ((startY + y) * width + (startX + x)) * 4;
-      data[dstIdx] = Math.round(r / count);
-      data[dstIdx + 1] = Math.round(g / count);
-      data[dstIdx + 2] = Math.round(b / count);
-      data[dstIdx + 3] = Math.round(a / count);
+
+      for (let x = 0; x < subW; x++) {
+        const outIdx = rowOff + x * 4;
+        dst[outIdx] = Math.round(sumR / count);
+        dst[outIdx + 1] = Math.round(sumG / count);
+        dst[outIdx + 2] = Math.round(sumB / count);
+        dst[outIdx + 3] = Math.round(sumA / count);
+
+        const addX = x + r + 1;
+        if (addX < subW) {
+          const idx = rowOff + addX * 4;
+          sumR += src[idx];
+          sumG += src[idx + 1];
+          sumB += src[idx + 2];
+          sumA += src[idx + 3];
+          count++;
+        }
+        const remX = x - r;
+        if (remX >= 0) {
+          const idx = rowOff + remX * 4;
+          sumR -= src[idx];
+          sumG -= src[idx + 1];
+          sumB -= src[idx + 2];
+          sumA -= src[idx + 3];
+          count--;
+        }
+      }
     }
+  };
+
+  const runVerticalPass = (src: Uint8ClampedArray, dst: Uint8ClampedArray) => {
+    const r = Math.min(radius, Math.max(0, subH - 1));
+    if (r === 0) {
+      dst.set(src);
+      return;
+    }
+    const stride = subW * 4;
+    for (let x = 0; x < subW; x++) {
+      const colOff = x * 4;
+      let sumR = 0, sumG = 0, sumB = 0, sumA = 0, count = 0;
+
+      for (let k = 0; k <= r; k++) {
+        const idx = k * stride + colOff;
+        sumR += src[idx];
+        sumG += src[idx + 1];
+        sumB += src[idx + 2];
+        sumA += src[idx + 3];
+        count++;
+      }
+
+      for (let y = 0; y < subH; y++) {
+        const outIdx = y * stride + colOff;
+        dst[outIdx] = Math.round(sumR / count);
+        dst[outIdx + 1] = Math.round(sumG / count);
+        dst[outIdx + 2] = Math.round(sumB / count);
+        dst[outIdx + 3] = Math.round(sumA / count);
+
+        const addY = y + r + 1;
+        if (addY < subH) {
+          const idx = addY * stride + colOff;
+          sumR += src[idx];
+          sumG += src[idx + 1];
+          sumB += src[idx + 2];
+          sumA += src[idx + 3];
+          count++;
+        }
+        const remY = y - r;
+        if (remY >= 0) {
+          const idx = remY * stride + colOff;
+          sumR -= src[idx];
+          sumG -= src[idx + 1];
+          sumB -= src[idx + 2];
+          sumA -= src[idx + 3];
+          count--;
+        }
+      }
+    }
+  };
+
+  // Two separable passes approximate a smooth Gaussian kernel
+  runHorizontalPass(srcBuf, tmpBuf);
+  runVerticalPass(tmpBuf, srcBuf);
+  runHorizontalPass(srcBuf, tmpBuf);
+  runVerticalPass(tmpBuf, srcBuf);
+
+  for (let y = 0; y < subH; y++) {
+    const dstStart = ((startY + y) * width + startX) * 4;
+    data.set(srcBuf.subarray(y * subW * 4, (y + 1) * subW * 4), dstStart);
   }
 }
 
+function pointToSegmentDistSq(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) {
+    const sx = px - ax;
+    const sy = py - ay;
+    return sx * sx + sy * sy;
+  }
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  const cx = ax + t * dx;
+  const cy = ay + t * dy;
+  const rx = px - cx;
+  const ry = py - cy;
+  return rx * rx + ry * ry;
+}
+
+/**
+ * True capsule-masked brush stroke censoring.
+ * Interpolates continuous segments between points and applies the censor effect
+ * strictly inside the brushed stroke mask rather than the entire bounding rectangle.
+ */
 export function applyBrushStrokeToBuffer(
   buffer: PixelBuffer,
   points: BlurPoint[],
@@ -335,36 +424,12 @@ export function applyBrushStrokeToBuffer(
   blockSize: number,
   blurRadius: number
 ): void {
+  if (points.length === 0) return;
+
   const { data, width, height } = buffer;
   const r = Math.max(2, Math.round(radius));
   const rSquared = r * r;
 
-  if (mode === 'blackout_box') {
-    for (const pt of points) {
-      const minX = Math.max(0, Math.round(pt.x - r));
-      const maxX = Math.min(width, Math.round(pt.x + r));
-      const minY = Math.max(0, Math.round(pt.y - r));
-      const maxY = Math.min(height, Math.round(pt.y + r));
-
-      for (let y = minY; y < maxY; y++) {
-        const dy = y - pt.y;
-        const rowOffset = y * width * 4;
-        for (let x = minX; x < maxX; x++) {
-          const dx = x - pt.x;
-          if (dx * dx + dy * dy <= rSquared) {
-            const idx = rowOffset + x * 4;
-            data[idx] = 0;
-            data[idx + 1] = 0;
-            data[idx + 2] = 0;
-            data[idx + 3] = 255;
-          }
-        }
-      }
-    }
-    return;
-  }
-
-  // For mosaic or blur strokes, determine bounding box and apply
   let minX = width;
   let maxX = 0;
   let minY = height;
@@ -377,16 +442,83 @@ export function applyBrushStrokeToBuffer(
     maxY = Math.max(maxY, pt.y + r);
   }
 
-  const bx = Math.max(0, Math.round(minX));
-  const by = Math.max(0, Math.round(minY));
-  const bw = Math.min(width - bx, Math.round(maxX - minX));
-  const bh = Math.min(height - by, Math.round(maxY - minY));
+  const bx = Math.max(0, Math.floor(minX));
+  const by = Math.max(0, Math.floor(minY));
+  const endX = Math.min(width, Math.ceil(maxX));
+  const endY = Math.min(height, Math.ceil(maxY));
+  const bw = endX - bx;
+  const bh = endY - by;
+  if (bw <= 0 || bh <= 0) return;
 
-  if (bw > 0 && bh > 0) {
-    if (mode === 'gaussian_blur') {
-      applyBlurToBuffer(buffer, bx, by, bw, bh, blurRadius);
-    } else {
-      applyMosaicToBuffer(buffer, bx, by, bw, bh, blockSize);
+  // Rasterize continuous capsule segments into tight local mask
+  const mask = new Uint8Array(bw * bh);
+  const stampSegment = (ax: number, ay: number, cx: number, cy: number) => {
+    const segMinX = Math.max(bx, Math.floor(Math.min(ax, cx) - r));
+    const segMaxX = Math.min(endX, Math.ceil(Math.max(ax, cx) + r));
+    const segMinY = Math.max(by, Math.floor(Math.min(ay, cy) - r));
+    const segMaxY = Math.min(endY, Math.ceil(Math.max(ay, cy) + r));
+
+    for (let y = segMinY; y < segMaxY; y++) {
+      const mRow = (y - by) * bw;
+      for (let x = segMinX; x < segMaxX; x++) {
+        const mIdx = mRow + (x - bx);
+        if (mask[mIdx]) continue;
+        if (pointToSegmentDistSq(x, y, ax, ay, cx, cy) <= rSquared) {
+          mask[mIdx] = 1;
+        }
+      }
+    }
+  };
+
+  if (points.length === 1) {
+    stampSegment(points[0].x, points[0].y, points[0].x, points[0].y);
+  } else {
+    for (let i = 1; i < points.length; i++) {
+      stampSegment(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y);
+    }
+  }
+
+  if (mode === 'blackout_box') {
+    for (let y = 0; y < bh; y++) {
+      const mRow = y * bw;
+      const dRow = (by + y) * width * 4;
+      for (let x = 0; x < bw; x++) {
+        if (!mask[mRow + x]) continue;
+        const idx = dRow + (bx + x) * 4;
+        data[idx] = 0;
+        data[idx + 1] = 0;
+        data[idx + 2] = 0;
+        data[idx + 3] = 255;
+      }
+    }
+    return;
+  }
+
+  // Copy local bounding box, apply censor on copy, write back only masked pixels
+  const subData = new Uint8ClampedArray(bw * bh * 4);
+  for (let y = 0; y < bh; y++) {
+    const srcStart = ((by + y) * width + bx) * 4;
+    subData.set(data.subarray(srcStart, srcStart + bw * 4), y * bw * 4);
+  }
+  const subBuffer: PixelBuffer = { data: subData, width: bw, height: bh };
+  if (mode === 'gaussian_blur') {
+    applyBlurToBuffer(subBuffer, 0, 0, bw, bh, blurRadius);
+  } else {
+    applyMosaicToBuffer(subBuffer, 0, 0, bw, bh, blockSize);
+  }
+
+  for (let y = 0; y < bh; y++) {
+    const mRow = y * bw;
+    const sRow = y * bw * 4;
+    const dRow = (by + y) * width * 4;
+    for (let x = 0; x < bw; x++) {
+      if (!mask[mRow + x]) continue;
+      const sIdx = sRow + x * 4;
+      const dIdx = dRow + (bx + x) * 4;
+      data[dIdx] = subData[sIdx];
+      data[dIdx + 1] = subData[sIdx + 1];
+      data[dIdx + 2] = subData[sIdx + 2];
+      data[dIdx + 3] = subData[sIdx + 3];
     }
   }
 }
@@ -411,10 +543,10 @@ export function censorImageBuffer(
         blurRadius
       );
     } else {
-      const rx = Math.max(0, region.x);
-      const ry = Math.max(0, region.y);
-      const rw = Math.min(buffer.width - rx, region.width);
-      const rh = Math.min(buffer.height - ry, region.height);
+      const rx = Math.max(0, Math.round(region.x));
+      const ry = Math.max(0, Math.round(region.y));
+      const rw = Math.min(buffer.width - rx, Math.round(region.width));
+      const rh = Math.min(buffer.height - ry, Math.round(region.height));
 
       if (rw <= 0 || rh <= 0) continue;
 
@@ -478,6 +610,8 @@ export function applyMosaicPixelation(
       ctx.restore();
     } catch {
       applyBlackoutBox(ctx, x, y, width, height);
+    } finally {
+      offCanvas.width = offCanvas.height = 0;
     }
   } else {
     applyBlackoutBox(ctx, x, y, width, height);
@@ -504,6 +638,8 @@ export function applyGaussianBlur(
       ctx.drawImage(offCanvas, 0, 0, width, height, x, y, width, height);
     } catch {
       applyMosaicPixelation(ctx, x, y, width, height, radius * 1.5);
+    } finally {
+      offCanvas.width = offCanvas.height = 0;
     }
   } else {
     applyBlackoutBox(ctx, x, y, width, height);
@@ -520,7 +656,6 @@ export function censorCanvasRegions(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Use pure buffer processing for full consistency
   try {
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     censorImageBuffer(
@@ -530,7 +665,6 @@ export function censorCanvasRegions(
     );
     ctx.putImageData(imgData, 0, 0);
   } catch {
-    // Canvas fallback if getImageData fails (e.g. cross-origin)
     for (const region of regions) {
       const rx = Math.max(0, region.x);
       const ry = Math.max(0, region.y);
@@ -554,6 +688,17 @@ export function censorCanvasRegions(
 // -------------------------------------------------------------
 // 6. Client-Side Privacy Region Auto-Detection
 // -------------------------------------------------------------
+export function computeRegionIoU(a: BlurRegion, b: BlurRegion): number {
+  const x1 = Math.max(a.x, b.x);
+  const y1 = Math.max(a.y, b.y);
+  const x2 = Math.min(a.x + a.width, b.x + b.width);
+  const y2 = Math.min(a.y + a.height, b.y + b.height);
+  if (x2 <= x1 || y2 <= y1) return 0;
+  const intersection = (x2 - x1) * (y2 - y1);
+  const union = a.width * a.height + b.width * b.height - intersection;
+  return union > 0 ? intersection / union : 0;
+}
+
 export async function detectPrivacyRegions(
   buffer: PixelBuffer
 ): Promise<BlurRegion[]> {
@@ -564,17 +709,23 @@ export async function detectPrivacyRegions(
   if (
     typeof window !== 'undefined' &&
     'FaceDetector' in window &&
-    typeof (window as any).FaceDetector === 'function'
+    typeof (window as unknown as { FaceDetector?: unknown }).FaceDetector === 'function'
   ) {
     try {
-      const faceDetector = new (window as any).FaceDetector({
+      const FaceDetectorCtor = (
+        window as unknown as {
+          FaceDetector: new (opts: { fastMode: boolean; maxDetectedFaces: number }) => {
+            detect: (img: ImageData) => Promise<Array<{ boundingBox: DOMRectReadOnly }>>;
+          };
+        }
+      ).FaceDetector;
+      const faceDetector = new FaceDetectorCtor({
         fastMode: true,
         maxDetectedFaces: 10,
       });
-      // Convert buffer to ImageData / ImageBitmap
-      const imgData = new ImageData(data as any, width, height);
-      const faces: Array<{ boundingBox: DOMRectReadOnly }> =
-        await faceDetector.detect(imgData);
+      const copy = new Uint8ClampedArray(data);
+      const imgData = new ImageData(copy, width, height);
+      const faces = await faceDetector.detect(imgData);
 
       for (const face of faces) {
         detected.push({
@@ -591,27 +742,31 @@ export async function detectPrivacyRegions(
     }
   }
 
-  // Heuristic detector: skin tone detection for faces + high-contrast plate aspect ratio
-  if (detected.length === 0) {
-    let skinSumX = 0;
-    let skinSumY = 0;
-    let skinCount = 0;
-    let minSkinX = width, maxSkinX = 0, minSkinY = height, maxSkinY = 0;
+  // Connected-components grid clustering for multi-face skin tone detection
+  if (detected.length === 0 && width >= 40 && height >= 40) {
+    const step = 4;
+    const cellSize = Math.max(12, Math.round(Math.min(width, height) / 36));
+    const gridW = Math.ceil(width / cellSize);
+    const gridH = Math.ceil(height / cellSize);
+    const cellHits = new Uint16Array(gridW * gridH);
+    const cellMinX = new Int32Array(gridW * gridH).fill(width);
+    const cellMaxX = new Int32Array(gridW * gridH).fill(0);
+    const cellMinY = new Int32Array(gridW * gridH).fill(height);
+    const cellMaxY = new Int32Array(gridW * gridH).fill(0);
 
     let plateCandidate: { x: number; y: number; w: number; h: number } | null = null;
+    const minPlateSpan = Math.max(40, Math.round(width * 0.06));
+    const maxPlateSpan = Math.round(width * 0.45);
 
-    // Scan every 4th pixel for performance
-    const step = 4;
     for (let y = 0; y < height; y += step) {
       const rowOffset = y * width * 4;
+      const gy = Math.floor(y / cellSize);
       for (let x = 0; x < width; x += step) {
         const idx = rowOffset + x * 4;
         const r = data[idx];
         const g = data[idx + 1];
         const b = data[idx + 2];
 
-        // Standard skin tone heuristic in RGB:
-        // R > 95, G > 40, B > 20, max-min > 15, |R-G| > 15, R > G, R > B
         const maxVal = Math.max(r, g, b);
         const minVal = Math.min(r, g, b);
         if (
@@ -623,16 +778,16 @@ export async function detectPrivacyRegions(
           r > g &&
           r > b
         ) {
-          skinSumX += x;
-          skinSumY += y;
-          skinCount++;
-          minSkinX = Math.min(minSkinX, x);
-          maxSkinX = Math.max(maxSkinX, x);
-          minSkinY = Math.min(minSkinY, y);
-          maxSkinY = Math.max(maxSkinY, y);
+          const gx = Math.floor(x / cellSize);
+          const ci = gy * gridW + gx;
+          cellHits[ci]++;
+          if (x < cellMinX[ci]) cellMinX[ci] = x;
+          if (x > cellMaxX[ci]) cellMaxX[ci] = x;
+          if (y < cellMinY[ci]) cellMinY[ci] = y;
+          if (y > cellMaxY[ci]) cellMaxY[ci] = y;
         }
 
-        // License plate heuristic: bright rectangular region in bottom half of image
+        // Scale-relative license plate heuristic: bright horizontal rectangle in bottom half
         if (
           y > height * 0.45 &&
           r > 200 &&
@@ -640,9 +795,9 @@ export async function detectPrivacyRegions(
           b > 200 &&
           !plateCandidate
         ) {
-          // Check for horizontal span
           let spanW = 0;
-          for (let sx = x; sx < Math.min(width, x + 250); sx += 2) {
+          const limit = Math.min(width, x + maxPlateSpan + 10);
+          for (let sx = x; sx < limit; sx += 2) {
             const sIdx = rowOffset + sx * 4;
             if (data[sIdx] > 180 && data[sIdx + 1] > 180 && data[sIdx + 2] > 180) {
               spanW = sx - x;
@@ -650,34 +805,76 @@ export async function detectPrivacyRegions(
               break;
             }
           }
-          if (spanW >= 50 && spanW <= 220) {
-            const plateH = Math.round(spanW * 0.35);
+          if (spanW >= minPlateSpan && spanW <= maxPlateSpan) {
+            const plateH = Math.max(16, Math.round(spanW * 0.35));
             plateCandidate = {
               x: Math.max(0, x - 5),
               y: Math.max(0, y - 5),
-              w: Math.min(width - x, spanW + 10),
-              h: Math.min(height - y, plateH),
+              w: Math.min(width - Math.max(0, x - 5), spanW + 10),
+              h: Math.min(height - Math.max(0, y - 5), plateH),
             };
           }
         }
       }
     }
 
-    // If skin cluster was found, create face box
-    if (skinCount > 20) {
-      const faceW = Math.max(40, Math.min(width, maxSkinX - minSkinX + 20));
-      const faceH = Math.max(50, Math.min(height, maxSkinY - minSkinY + 20));
-      const faceX = Math.max(0, minSkinX - 10);
-      const faceY = Math.max(0, minSkinY - 10);
+    // Flood-fill adjacent active skin cells into separate clusters
+    const samplesPerCell = Math.max(1, Math.floor((cellSize / step) ** 2));
+    const cellThreshold = Math.max(2, Math.floor(samplesPerCell * 0.25));
+    const visited = new Uint8Array(gridW * gridH);
+    const totalArea = width * height;
 
-      detected.push({
-        id: 'auto-face-' + Math.random().toString(36).substring(2, 8),
-        x: faceX,
-        y: faceY,
-        width: Math.min(width - faceX, faceW),
-        height: Math.min(height - faceY, faceH),
-        mode: 'mosaic_pixelate',
-      });
+    for (let cy = 0; cy < gridH; cy++) {
+      for (let cx = 0; cx < gridW; cx++) {
+        const startIdx = cy * gridW + cx;
+        if (visited[startIdx] || cellHits[startIdx] < cellThreshold) continue;
+
+        const queue: number[] = [startIdx];
+        visited[startIdx] = 1;
+        let clusterHits = 0;
+        let minX = width, maxX = 0, minY = height, maxY = 0;
+
+        while (queue.length > 0) {
+          const ci = queue.pop()!;
+          const px = ci % gridW;
+          const py = Math.floor(ci / gridW);
+          clusterHits += cellHits[ci];
+          if (cellMinX[ci] < minX) minX = cellMinX[ci];
+          if (cellMaxX[ci] > maxX) maxX = cellMaxX[ci];
+          if (cellMinY[ci] < minY) minY = cellMinY[ci];
+          if (cellMaxY[ci] > maxY) maxY = cellMaxY[ci];
+
+          for (let ny = py - 1; ny <= py + 1; ny++) {
+            if (ny < 0 || ny >= gridH) continue;
+            for (let nx = px - 1; nx <= px + 1; nx++) {
+              if (nx < 0 || nx >= gridW) continue;
+              const ni = ny * gridW + nx;
+              if (!visited[ni] && cellHits[ni] >= cellThreshold) {
+                visited[ni] = 1;
+                queue.push(ni);
+              }
+            }
+          }
+        }
+
+        if (clusterHits < 15) continue;
+        const pad = 8;
+        const fx = Math.max(0, minX - pad);
+        const fy = Math.max(0, minY - pad);
+        const fw = Math.min(width - fx, Math.max(30, maxX - minX + pad * 2));
+        const fh = Math.min(height - fy, Math.max(30, maxY - minY + pad * 2));
+        // Skip mega background clusters (> 70% of image area)
+        if (fw * fh > totalArea * 0.7) continue;
+
+        detected.push({
+          id: 'auto-face-' + Math.random().toString(36).substring(2, 8),
+          x: fx,
+          y: fy,
+          width: fw,
+          height: fh,
+          mode: 'mosaic_pixelate',
+        });
+      }
     }
 
     if (plateCandidate) {
@@ -703,7 +900,7 @@ export async function createSampleCarSaleBlob(): Promise<Blob> {
     const size = 35000;
     const bytes = new Uint8Array(size);
     bytes[0] = 0x89;
-    bytes[1] = 0x50; // PNG signature
+    bytes[1] = 0x50;
     bytes[2] = 0x4e;
     bytes[3] = 0x47;
     return new Blob([bytes], { type: 'image/png' });
@@ -714,47 +911,50 @@ export async function createSampleCarSaleBlob(): Promise<Blob> {
   canvas.height = 350;
   const ctx = canvas.getContext('2d');
 
-  if (ctx) {
-    // Sky and ground
-    ctx.fillStyle = '#60a5fa';
-    ctx.fillRect(0, 0, 400, 200);
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(0, 200, 400, 150);
+  try {
+    if (ctx) {
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillRect(0, 0, 400, 200);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 200, 400, 150);
 
-    // Car body
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.roundRect(80, 190, 240, 80, 12);
-    ctx.fill();
+      // Car body
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.roundRect(80, 190, 240, 80, 12);
+      ctx.fill();
 
-    // Car cabin / windshield
-    ctx.fillStyle = '#94a3b8';
-    ctx.beginPath();
-    ctx.roundRect(120, 130, 160, 65, 8);
-    ctx.fill();
+      // Car cabin / windshield
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.roundRect(120, 130, 160, 65, 8);
+      ctx.fill();
 
-    // Driver face (Skin tone oval)
-    ctx.fillStyle = '#fbcfe8';
-    ctx.beginPath();
-    ctx.ellipse(160, 155, 18, 24, 0, 0, Math.PI * 2);
-    ctx.fill();
+      // Driver face (Skin tone oval)
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.ellipse(160, 155, 18, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Wheels
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(120, 275, 25, 0, Math.PI * 2);
-    ctx.arc(280, 275, 25, 0, Math.PI * 2);
-    ctx.fill();
+      // Wheels
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(120, 275, 25, 0, Math.PI * 2);
+      ctx.arc(280, 275, 25, 0, Math.PI * 2);
+      ctx.fill();
 
-    // License plate (white rectangle with black text)
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(170, 245, 60, 20);
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 10px monospace';
-    ctx.fillText('PRIV-01', 174, 259);
+      // License plate
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(170, 245, 60, 20);
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('PRIV-01', 174, 259);
+    }
+
+    return await canvasToBlobSafe(canvas, 'image/png');
+  } finally {
+    canvas.width = canvas.height = 0;
   }
-
-  return canvasToBlobSafe(canvas, 'image/png');
 }
 
 // -------------------------------------------------------------
@@ -776,35 +976,38 @@ export async function processPrivacyBlur(
   canvas.width = img.naturalWidth || img.width || 800;
   canvas.height = img.naturalHeight || img.height || 600;
 
-  const ctx = canvas.getContext('2d');
-  if (ctx && !isJsdomEnvironment()) {
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  try {
+    const ctx = canvas.getContext('2d');
+    if (ctx && !isJsdomEnvironment()) {
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
+
+    const regions = options.regions || [];
+    censorCanvasRegions(canvas, regions, options);
+
+    const format = options.exportFormat || 'jpeg';
+    const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+    const ext = format === 'png' ? 'png' : 'jpg';
+
+    const baseName = originalFileName.replace(/\.[^/.]+$/, '');
+    const outFileName = `${baseName}-sanitized.${ext}`;
+
+    const blob = await canvasToBlobSafe(canvas, mimeType, options.exportQuality);
+
+    return {
+      success: true,
+      blob,
+      fileName: outFileName,
+      fileSize: blob.size,
+      mimeType,
+      metadata: {
+        width: canvas.width,
+        height: canvas.height,
+        regionsCensored: regions.length,
+        exifStripped: options.stripExif !== false,
+      },
+    };
+  } finally {
+    canvas.width = canvas.height = 0;
   }
-
-  // Censor regions
-  const regions = options.regions || [];
-  censorCanvasRegions(canvas, regions, options);
-
-  const format = options.exportFormat || 'jpeg';
-  const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
-  const ext = format === 'png' ? 'png' : 'jpg';
-
-  const baseName = originalFileName.replace(/\.[^/.]+$/, '');
-  const outFileName = `${baseName}-sanitized.${ext}`;
-
-  const blob = await canvasToBlobSafe(canvas, mimeType, options.exportQuality);
-
-  return {
-    success: true,
-    blob,
-    fileName: outFileName,
-    fileSize: blob.size,
-    mimeType,
-    metadata: {
-      width: canvas.width,
-      height: canvas.height,
-      regionsCensored: regions.length,
-      exifStripped: true, // Canvas rasterization inherently destroys original EXIF headers
-    },
-  };
 }

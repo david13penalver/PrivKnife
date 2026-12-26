@@ -15,7 +15,7 @@ addEventListener('message', async (event: MessageEvent<FacePlateBlurWorkerReques
         type: 'progress',
         id,
         progress: 50,
-      } as FacePlateBlurWorkerResponse);
+      } satisfies FacePlateBlurWorkerResponse);
 
       const detectedRegions = await detectPrivacyRegions(imageData);
 
@@ -25,7 +25,7 @@ addEventListener('message', async (event: MessageEvent<FacePlateBlurWorkerReques
         success: true,
         detectedRegions,
         progress: 100,
-      } as FacePlateBlurWorkerResponse);
+      } satisfies FacePlateBlurWorkerResponse);
     } else if (type === 'censor') {
       if (!imageData || !options) {
         throw new Error('Image data and options are required for censoring');
@@ -34,26 +34,30 @@ addEventListener('message', async (event: MessageEvent<FacePlateBlurWorkerReques
         type: 'progress',
         id,
         progress: 30,
-      } as FacePlateBlurWorkerResponse);
+      } satisfies FacePlateBlurWorkerResponse);
 
       const censored = censorImageBuffer(imageData, regions || [], options);
+      const transferable = censored.data.buffer as ArrayBuffer;
 
-      postMessage({
-        type: 'censor',
-        id,
-        success: true,
-        imageData: censored,
-        progress: 100,
-      } as FacePlateBlurWorkerResponse);
+      postMessage(
+        {
+          type: 'censor',
+          id,
+          success: true,
+          imageData: censored,
+          progress: 100,
+        } satisfies FacePlateBlurWorkerResponse,
+        [transferable]
+      );
     }
   } catch (err: unknown) {
     const errorMsg =
       err instanceof Error ? err.message : 'Worker processing failed';
     postMessage({
-      type: type,
+      type,
       id,
       success: false,
       error: errorMsg,
-    } as FacePlateBlurWorkerResponse);
+    } satisfies FacePlateBlurWorkerResponse);
   }
 });

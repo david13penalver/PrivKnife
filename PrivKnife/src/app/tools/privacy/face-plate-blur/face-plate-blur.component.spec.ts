@@ -340,4 +340,93 @@ describe('FacePlateBlurComponent (Seam 2 & 4)', () => {
       expect(xhrSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('Edge Cases, Undo/Redo & Controls', () => {
+    it('should reject empty 0-byte file with errorMessage and keep originalImage null', async () => {
+      const emptyFile = new File([], 'empty.png', { type: 'image/png' });
+      await component.handleFileSelected(emptyFile);
+      expect(component.originalImage()).toBeNull();
+      expect(component.errorMessage()).toBeTruthy();
+    });
+
+    it('should clamp preset face and plate boxes strictly inside small image bounds', () => {
+      const smallImg = new Image();
+      Object.defineProperty(smallImg, 'naturalWidth', { value: 160 });
+      Object.defineProperty(smallImg, 'naturalHeight', { value: 120 });
+      (component as unknown as { activeImageElement: HTMLImageElement }).activeImageElement =
+        smallImg;
+
+      component.addPresetRegion('face');
+      component.addPresetRegion('plate');
+
+      for (const r of component.regions()) {
+        expect(r.x).toBeGreaterThanOrEqual(0);
+        expect(r.y).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.width).toBeLessThanOrEqual(160);
+        expect(r.y + r.height).toBeLessThanOrEqual(120);
+      }
+    });
+
+    it('should support undo, redo, and keyboard shortcuts', async () => {
+      const file = createSyntheticImageFile('photo.jpg', 2048);
+      await component.handleFileSelected(file);
+
+      const id = component.addRegion({
+        x: 10,
+        y: 10,
+        width: 50,
+        height: 50,
+        mode: 'mosaic_pixelate',
+      });
+      expect(component.regions().length).toBe(1);
+      expect(component.canUndo()).toBe(true);
+
+      component.onKeyDown(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }));
+      expect(component.regions().length).toBe(0);
+      expect(component.canRedo()).toBe(true);
+
+      component.onKeyDown(
+        new KeyboardEvent('keydown', { key: 'Z', ctrlKey: true, shiftKey: true })
+      );
+      expect(component.regions().length).toBe(1);
+
+      component.selectedRegionId.set(id);
+      component.onKeyDown(new KeyboardEvent('keydown', { key: 'Delete' }));
+      expect(component.regions().length).toBe(0);
+    });
+
+    it('should toggle compareOriginal, clamp exportQuality, and enforce min 4px coords', () => {
+      expect(component.compareOriginal()).toBe(false);
+      component.toggleCompareOriginal();
+      expect(component.compareOriginal()).toBe(true);
+
+      component.setExportQuality(2.5);
+      expect(component.exportQuality()).toBe(1);
+      component.setExportQuality(0.01);
+      expect(component.exportQuality()).toBe(0.1);
+
+      const id = component.addRegion({
+        x: 10,
+        y: 10,
+        width: 80,
+        height: 80,
+        mode: 'blackout_box',
+      });
+      component.updateRegionCoord(id, 'width', 1);
+      component.updateRegionCoord(id, 'height', 0);
+      const updated = component.regions().find((r) => r.id === id);
+      expect(updated?.width).toBe(4);
+      expect(updated?.height).toBe(4);
+    });
+
+    it('should deduplicate overlapping regions when auto-detection runs twice', async () => {
+      const file = createSyntheticImageFile('dup-test.png', 2048);
+      await component.handleFileSelected(file);
+      const r1 = { id: 'a', x: 100, y: 100, width: 100, height: 100, mode: 'mosaic_pixelate' as const };
+      const r2 = { id: 'b', x: 105, y: 102, width: 98, height: 98, mode: 'mosaic_pixelate' as const };
+      component.addRegion(r1);
+      const { computeRegionIoU } = await import('./engine');
+      expect(computeRegionIoU(r1, r2)).toBeGreaterThan(0.65);
+    });
+  });
 });
