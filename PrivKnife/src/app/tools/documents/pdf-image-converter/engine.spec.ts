@@ -9,6 +9,8 @@ import {
   computeRenderDimensions,
   convertImagesToPdf,
   convertPdfToImages,
+  detectSupportedImageMime,
+  parsePageSelectionRange,
   validateImagesToPdfOptions,
   validatePdfToImagesOptions,
 } from './engine';
@@ -338,6 +340,29 @@ describe('PDF to Images & Images to PDF Studio Engine (Seam 1)', () => {
       expect(normalizerSpy).toHaveBeenCalledTimes(1);
       const reloaded = await PDFDocument.load(res.bytes!);
       expect(reloaded.getPageCount()).toBe(1);
+    });
+
+    it('detects PNG, JPEG, WebP, GIF magic bytes and parses page selection ranges strictly', () => {
+      expect(detectSupportedImageMime(LANDSCAPE_PNG_BYTES)).toBe('image/png');
+      expect(detectSupportedImageMime(MINIMAL_JPEG_BYTES)).toBe('image/jpeg');
+      expect(
+        detectSupportedImageMime(Uint8Array.from('RIFF\x00\x00\x00\x00WEBP', (c) => c.charCodeAt(0)))
+      ).toBe('image/webp');
+      expect(
+        detectSupportedImageMime(Uint8Array.from('GIF89a', (c) => c.charCodeAt(0)))
+      ).toBe('image/gif');
+      expect(
+        detectSupportedImageMime(Uint8Array.from('NOT_AN_IMAGE', (c) => c.charCodeAt(0)))
+      ).toBeNull();
+
+      expect(parsePageSelectionRange('all', 4)).toEqual({ valid: true, pages: [1, 2, 3, 4] });
+      expect(parsePageSelectionRange('odd', 5)).toEqual({ valid: true, pages: [1, 3, 5] });
+      expect(parsePageSelectionRange('even', 5)).toEqual({ valid: true, pages: [2, 4] });
+      expect(parsePageSelectionRange('1-3, 5-end', 6)).toEqual({ valid: true, pages: [1, 2, 3, 5, 6] });
+      expect(parsePageSelectionRange('3-1', 5).valid).toBe(false);
+      expect(parsePageSelectionRange('99-100', 5).valid).toBe(false);
+      expect(parsePageSelectionRange('0', 5).valid).toBe(false);
+      expect(parsePageSelectionRange('abc', 5).valid).toBe(false);
     });
   });
 });

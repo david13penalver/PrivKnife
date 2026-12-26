@@ -180,4 +180,69 @@ describe('PdfImageConverterComponent (Seam 3: Angular UI, Privacy & Resource Saf
       revokeUrlSpy.mockRestore();
     }
   });
+
+  it('validates invalid page ranges strictly and resets range on All', async () => {
+    await component.loadSamplePdf();
+    expect(component.canConvertPdfToImages()).toBe(true);
+
+    component.applyRangeSelection('abc');
+    expect(component.rangeError()).toBe(true);
+    expect(component.selectedPages()).toEqual([]);
+    expect(component.canConvertPdfToImages()).toBe(false);
+
+    component.applyRangeSelection('99-100');
+    expect(component.rangeError()).toBe(true);
+    expect(component.canConvertPdfToImages()).toBe(false);
+
+    component.selectAllPages();
+    expect(component.rangeError()).toBe(false);
+    expect(component.rangeInput()).toBe('all');
+    expect(component.selectedPages()).toEqual([1, 2, 3]);
+    expect(component.canConvertPdfToImages()).toBe(true);
+  });
+
+  it('rejects spoofed images, isolates results per direction, detects stale outputs, and cancels held workers', async () => {
+    component.setDirection('images_to_pdf');
+    const spoofed = new File([Uint8Array.from('NOT_A_PNG', (c) => c.charCodeAt(0))], 'fake.png', {
+      type: 'image/png',
+    });
+    await component.onImagesDropped([spoofed]);
+    expect(component.errorMessage()).toBe('tools.pdfImageConverter.errSkippedImages');
+    expect(component.imageQueue()).toHaveLength(0);
+
+    component.setPdfJpegQuality(0.1);
+    expect(component.pdfJpegQuality()).toBe(0.5);
+    component.setPdfJpegQuality(2);
+    expect(component.pdfJpegQuality()).toBe(1);
+
+    await component.loadSampleImages();
+    await component.compileImagesToPdf();
+    expect(component.lastResult()?.success).toBe(true);
+    expect(component.isActiveResultStale()).toBe(false);
+
+    component.setPageSize('letter');
+    expect(component.isActiveResultStale()).toBe(true);
+
+    component.setDirection('pdf_to_images');
+    expect(component.lastResult()).toBeNull();
+    component.setDirection('images_to_pdf');
+    expect(component.lastResult()?.success).toBe(true);
+
+    const terminateSpy = vi.fn();
+    class HeldWorker {
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      onerror: ((e: ErrorEvent) => void) | null = null;
+      onmessageerror: (() => void) | null = null;
+      postMessage(): void {}
+      terminate = terminateSpy;
+    }
+    vi.stubGlobal('Worker', HeldWorker);
+
+    const pending = component.compileImagesToPdf();
+    expect(component.isProcessing()).toBe(true);
+    component.cancelProcessing();
+    await pending;
+    expect(component.isProcessing()).toBe(false);
+    expect(terminateSpy).toHaveBeenCalledOnce();
+  });
 });

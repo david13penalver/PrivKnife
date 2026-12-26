@@ -283,18 +283,133 @@ function isJpegSignature(bytes: Uint8Array): boolean {
   return bytes.byteLength >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8;
 }
 
+export function detectSupportedImageMime(
+  bytes: Uint8Array
+): 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif' | null {
+  if (!bytes || bytes.byteLength < 3) {
+    return null;
+  }
+  if (
+    bytes.byteLength >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes.byteLength >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  ) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.byteLength >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  if (
+    bytes.byteLength >= 6 &&
+    bytes[0] === 0x47 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) &&
+    bytes[5] === 0x61
+  ) {
+    return 'image/gif';
+  }
+  return null;
+}
+
+export interface ParsedPageSelectionResult {
+  valid: boolean;
+  pages: number[];
+  error?: string;
+}
+
+export function parsePageSelectionRange(
+  expression: string,
+  totalPages: number
+): ParsedPageSelectionResult {
+  if (!Number.isInteger(totalPages) || totalPages <= 0) {
+    return { valid: false, pages: [], error: 'Document has zero pages.' };
+  }
+
+  const raw = String(expression ?? '').trim().toLowerCase();
+  if (!raw || raw === 'all') {
+    return {
+      valid: true,
+      pages: Array.from({ length: totalPages }, (_, i) => i + 1),
+    };
+  }
+  if (raw === 'odd') {
+    const pages: number[] = [];
+    for (let i = 1; i <= totalPages; i += 2) pages.push(i);
+    return { valid: true, pages };
+  }
+  if (raw === 'even') {
+    const pages: number[] = [];
+    for (let i = 2; i <= totalPages; i += 2) pages.push(i);
+    return { valid: true, pages };
+  }
+
+  const selected = new Set<number>();
+  for (const segmentRaw of raw.split(',')) {
+    const seg = segmentRaw.trim();
+    if (!seg) {
+      return { valid: false, pages: [], error: 'Empty page range segment.' };
+    }
+    if (/^\d+$/.test(seg)) {
+      const p = Number(seg);
+      if (p < 1 || p > totalPages) {
+        return { valid: false, pages: [], error: `Page ${p} is outside 1..${totalPages}.` };
+      }
+      selected.add(p);
+      continue;
+    }
+    const match = seg.match(/^(\d+)\s*-\s*(\d+|end)$/);
+    if (!match) {
+      return { valid: false, pages: [], error: `Invalid segment "${seg}".` };
+    }
+    const start = Number(match[1]);
+    const end = match[2] === 'end' ? totalPages : Number(match[2]);
+    if (start < 1 || end < 1 || start > totalPages || end > totalPages || start > end) {
+      return { valid: false, pages: [], error: `Invalid bounds in "${seg}".` };
+    }
+    for (let p = start; p <= end; p++) selected.add(p);
+  }
+
+  return { valid: true, pages: Array.from(selected).sort((a, b) => a - b) };
+}
+
 function createCanvasElement(
   width: number,
   height: number
 ): OffscreenCanvas | HTMLCanvasElement | null {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    return new OffscreenCanvas(width, height);
-  }
   if (typeof document !== 'undefined') {
     const el = document.createElement('canvas');
     el.width = width;
     el.height = height;
     return el;
+  }
+  if (typeof OffscreenCanvas !== 'undefined') {
+    return new OffscreenCanvas(width, height);
   }
   return null;
 }
@@ -381,9 +496,16 @@ export const defaultBrowserPageRenderer: PdfPageImageRendererFn = async (
 
         let encoded = await canvasToBytes(canvas, options.format, options.quality);
         let actualMime: OutputImageFormat = options.format;
-        if (!encoded && options.format === 'image/webp') {
-          actualMime = 'image/png';
-          encoded = await canvasToBytes(canvas, 'image/png', 1);
+        const isWebpBytes =
+          encoded && detectSupportedImageMime(encoded) === 'image/webp';
+        if (options.format === 'image/webp' && (!encoded || !isWebpBytes)) {
+          const detected = encoded ? detectSupportedImageMime(encoded) : null;
+          if (detected === 'image/png' || detected === 'image/jpeg') {
+            actualMime = detected;
+          } else {
+            actualMime = 'image/png';
+            encoded = await canvasToBytes(canvas, 'image/png', 1);
+          }
         }
         if (!encoded) {
           throw new Error(`Failed to encode page ${pageNum} as ${options.format}`);
@@ -397,8 +519,13 @@ export const defaultBrowserPageRenderer: PdfPageImageRendererFn = async (
         });
         hooks?.onProgress?.(i + 1, pageNumbers.length);
       } finally {
+        page.cleanup();
         canvas.width = 0;
         canvas.height = 0;
+      }
+
+      if (i < pageNumbers.length - 1) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
       }
     }
   } finally {
@@ -459,8 +586,11 @@ export const defaultBrowserImageNormalizer: ImageNormalizerFn = async (
       throw new Error('Canvas 2D context unavailable.');
     }
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, outW, outH);
+    const usePng = isPng && input.scanFilter === 'none';
+    if (!usePng) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, outW, outH);
+    }
 
     ctx.save();
     ctx.translate(outW / 2, outH / 2);
@@ -474,7 +604,6 @@ export const defaultBrowserImageNormalizer: ImageNormalizerFn = async (
       ctx.putImageData(imgData, 0, 0);
     }
 
-    const usePng = isPng && input.scanFilter === 'none';
     const outBytes = await canvasToBytes(
       canvas,
       usePng ? 'image/png' : 'image/jpeg',

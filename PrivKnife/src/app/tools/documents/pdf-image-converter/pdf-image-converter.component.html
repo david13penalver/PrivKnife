@@ -34,9 +34,9 @@
     </button>
   </div>
 
-  @if (errorMessage()) {
+  @if (errorMessage(); as errKey) {
     <div class="c-pdf-image-converter__error g--margin-bottom-4" role="alert" aria-live="polite">
-      {{ errorMessage() }}
+      {{ errKey | translate:errorParams() }}
     </div>
   }
 
@@ -46,7 +46,7 @@
         <app-card [title]="'tools.pdfImageConverter.uploadPdfTitle' | translate" class="g--margin-bottom-4">
           <app-dropzone
             [title]="'tools.pdfImageConverter.uploadPdfTitle' | translate"
-            subtitle="Drop a .pdf file to extract crisp PNG, JPG, or WebP pages"
+            [subtitle]="'tools.pdfImageConverter.uploadPdfSubtitle' | translate"
             accept=".pdf,application/pdf"
             [multiple]="false"
             [maxSizeMb]="250"
@@ -61,7 +61,9 @@
               {{ 'tools.pdfImageConverter.loadSamplePdf' | translate }}
             </button>
             @if (pdfTotalPages() > 0) {
-              <span class="c-pdf-image-converter__meta">{{ pdfFileName() }} ({{ pdfTotalPages() }} pages)</span>
+              <span class="c-pdf-image-converter__meta">
+                {{ 'tools.pdfImageConverter.fileMeta' | translate:{ name: pdfFileName(), count: pdfTotalPages() } }}
+              </span>
             }
           </div>
         </app-card>
@@ -69,37 +71,39 @@
         <app-card [title]="'tools.pdfImageConverter.settingsTitle' | translate">
           <div class="c-pdf-image-converter__grid-2 g--margin-bottom-3">
             <div class="c-input">
-              <label class="c-input__label" for="p2i-fmt">Output Format</label>
+              <label class="c-input__label" for="p2i-fmt">{{ 'tools.pdfImageConverter.outputFormatLabel' | translate }}</label>
               <select
                 id="p2i-fmt"
                 class="c-input__control"
                 [ngModel]="outputFormat()"
                 (ngModelChange)="setOutputFormat($event)"
               >
-                <option value="image/png">PNG (Lossless)</option>
-                <option value="image/jpeg">JPEG (Compact)</option>
-                <option value="image/webp">WebP (Modern)</option>
+                <option value="image/png">{{ 'tools.pdfImageConverter.formatPng' | translate }}</option>
+                <option value="image/jpeg">{{ 'tools.pdfImageConverter.formatJpeg' | translate }}</option>
+                <option value="image/webp">{{ 'tools.pdfImageConverter.formatWebp' | translate }}</option>
               </select>
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="p2i-dpi">Resolution (DPI)</label>
+              <label class="c-input__label" for="p2i-dpi">{{ 'tools.pdfImageConverter.dpiLabel' | translate }}</label>
               <select
                 id="p2i-dpi"
                 class="c-input__control"
                 [ngModel]="dpi()"
                 (ngModelChange)="setDpi($event)"
               >
-                <option [value]="72">72 DPI (Screen)</option>
-                <option [value]="150">150 DPI (Standard)</option>
-                <option [value]="200">200 DPI (Sharp)</option>
-                <option [value]="300">300 DPI (Print Quality)</option>
+                <option [value]="72">{{ 'tools.pdfImageConverter.dpi72' | translate }}</option>
+                <option [value]="150">{{ 'tools.pdfImageConverter.dpi150' | translate }}</option>
+                <option [value]="200">{{ 'tools.pdfImageConverter.dpi200' | translate }}</option>
+                <option [value]="300">{{ 'tools.pdfImageConverter.dpi300' | translate }}</option>
               </select>
             </div>
           </div>
 
           @if (outputFormat() !== 'image/png') {
             <div class="c-input g--margin-bottom-3">
-              <label class="c-input__label" for="p2i-q">Quality: {{ (imageQuality() * 100).toFixed(0) }}%</label>
+              <label class="c-input__label" for="p2i-q">
+                {{ 'tools.pdfImageConverter.qualityLabel' | translate:{ quality: (imageQuality() * 100).toFixed(0) } }}
+              </label>
               <input
                 id="p2i-q"
                 type="range"
@@ -109,52 +113,72 @@
                 step="0.05"
                 [ngModel]="imageQuality()"
                 (ngModelChange)="setImageQuality($event)"
+                [attr.aria-valuetext]="(imageQuality() * 100).toFixed(0) + '%'"
               />
             </div>
           } @else {
-            <label class="c-pdf-image-converter__check g--margin-bottom-3">
+            <div class="c-pdf-image-converter__check g--margin-bottom-3">
               <input
+                id="p2i-transparent"
                 type="checkbox"
                 [checked]="transparentBackground()"
                 (change)="setTransparentBackground($any($event.target).checked)"
               />
-              <span>Preserve transparent page background</span>
-            </label>
+              <label for="p2i-transparent">{{ 'tools.pdfImageConverter.transparentBgLabel' | translate }}</label>
+            </div>
           }
 
           @if (pdfTotalPages() > 0) {
             <div class="c-input g--margin-bottom-3">
-              <label class="c-input__label" for="p2i-range">Select Pages (e.g. all, 1-3, 5)</label>
+              <label class="c-input__label" for="p2i-range">{{ 'tools.pdfImageConverter.selectPagesLabel' | translate }}</label>
               <div class="c-pdf-image-converter__row">
                 <input
                   id="p2i-range"
                   type="text"
-                  class="c-input__control"
+                  class="c-input__control c-pdf-image-converter__range-input"
                   [ngModel]="rangeInput()"
                   (ngModelChange)="applyRangeSelection($event)"
+                  [attr.aria-invalid]="rangeError()"
                 />
-                <button type="button" class="c-button c-button--small c-button--outline" (click)="selectAllPages()">All</button>
-                <button type="button" class="c-button c-button--small c-button--outline" (click)="deselectAllPages()">None</button>
+                <button type="button" class="c-button c-button--small c-button--outline" (click)="selectAllPages()">
+                  {{ 'tools.pdfImageConverter.selectAllBtn' | translate }}
+                </button>
+                <button type="button" class="c-button c-button--small c-button--outline" (click)="deselectAllPages()">
+                  {{ 'tools.pdfImageConverter.selectNoneBtn' | translate }}
+                </button>
               </div>
+              @if (rangeError()) {
+                <small class="c-pdf-image-converter__field-err" role="alert">
+                  {{ 'tools.pdfImageConverter.invalidRangeErr' | translate:{ count: pdfTotalPages() } }}
+                </small>
+              }
             </div>
 
-            <div class="c-pdf-image-converter__page-chips g--margin-bottom-3">
+            <div class="c-pdf-image-converter__page-chips g--margin-bottom-3" role="group" [attr.aria-label]="'tools.pdfImageConverter.selectPagesLabel' | translate">
               @for (p of pdfPagesList(); track p) {
                 <button
                   type="button"
                   class="c-pdf-image-converter__chip"
                   [class.is-active]="selectedPages().includes(p)"
+                  [attr.aria-pressed]="selectedPages().includes(p)"
                   (click)="togglePageSelection(p)"
                 >
-                  P{{ p }}
+                  {{ 'tools.pdfImageConverter.pageChipPrefix' | translate }}{{ p }}
                 </button>
               }
             </div>
           }
 
           @if (isProcessing()) {
-            <div class="g--margin-top-3" aria-live="polite">
+            <div class="c-pdf-image-converter__progress g--margin-top-3" aria-live="polite">
               <app-progress-bar [value]="progressPercent()" [label]="progressStage()" />
+              <button
+                type="button"
+                class="c-button c-button--small c-button--outline"
+                (click)="cancelProcessing()"
+              >
+                {{ 'tools.pdfImageConverter.cancelBtn' | translate }}
+              </button>
             </div>
           }
 
@@ -176,7 +200,7 @@
         <app-card [title]="'tools.pdfImageConverter.uploadImagesTitle' | translate" class="g--margin-bottom-4">
           <app-dropzone
             [title]="'tools.pdfImageConverter.uploadImagesTitle' | translate"
-            subtitle="Drop PNG, JPEG, WebP, or GIF photos/scans to combine into PDF"
+            [subtitle]="'tools.pdfImageConverter.uploadImagesSubtitle' | translate"
             accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif"
             [multiple]="true"
             [maxSizeMb]="200"
@@ -196,37 +220,39 @@
         <app-card [title]="'tools.pdfImageConverter.settingsTitle' | translate">
           <div class="c-pdf-image-converter__grid-2 g--margin-bottom-3">
             <div class="c-input">
-              <label class="c-input__label" for="i2p-size">Page Size</label>
+              <label class="c-input__label" for="i2p-size">{{ 'tools.pdfImageConverter.pageSizeLabel' | translate }}</label>
               <select
                 id="i2p-size"
                 class="c-input__control"
                 [ngModel]="pageSize()"
                 (ngModelChange)="setPageSize($event)"
               >
-                <option value="a4">A4</option>
-                <option value="letter">US Letter</option>
-                <option value="legal">Legal</option>
-                <option value="fit_to_image">Fit to Image</option>
+                <option value="a4">{{ 'tools.pdfImageConverter.sizeA4' | translate }}</option>
+                <option value="letter">{{ 'tools.pdfImageConverter.sizeLetter' | translate }}</option>
+                <option value="legal">{{ 'tools.pdfImageConverter.sizeLegal' | translate }}</option>
+                <option value="fit_to_image">{{ 'tools.pdfImageConverter.sizeFitImage' | translate }}</option>
               </select>
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="i2p-ori">Orientation</label>
+              <label class="c-input__label" for="i2p-ori">{{ 'tools.pdfImageConverter.orientationLabel' | translate }}</label>
               <select
                 id="i2p-ori"
                 class="c-input__control"
                 [ngModel]="orientation()"
                 (ngModelChange)="setOrientation($event)"
               >
-                <option value="auto">Auto (Match Image)</option>
-                <option value="portrait">Portrait</option>
-                <option value="landscape">Landscape</option>
+                <option value="auto">{{ 'tools.pdfImageConverter.oriAuto' | translate }}</option>
+                <option value="portrait">{{ 'tools.pdfImageConverter.oriPortrait' | translate }}</option>
+                <option value="landscape">{{ 'tools.pdfImageConverter.oriLandscape' | translate }}</option>
               </select>
             </div>
           </div>
 
           <div class="c-pdf-image-converter__grid-2 g--margin-bottom-3">
             <div class="c-input">
-              <label class="c-input__label" for="i2p-margin">Margin: {{ marginPt() }} pt</label>
+              <label class="c-input__label" for="i2p-margin">
+                {{ 'tools.pdfImageConverter.marginLabel' | translate:{ margin: marginPt() } }}
+              </label>
               <input
                 id="i2p-margin"
                 type="range"
@@ -236,23 +262,48 @@
                 step="6"
                 [ngModel]="marginPt()"
                 (ngModelChange)="setMarginPt($event)"
+                [attr.aria-valuetext]="marginPt() + ' pt'"
               />
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="i2p-name">Output Filename</label>
+              <label class="c-input__label" for="i2p-jpeg-q">
+                {{ 'tools.pdfImageConverter.jpegQualityLabel' | translate:{ quality: (pdfJpegQuality() * 100).toFixed(0) } }}
+              </label>
               <input
-                id="i2p-name"
-                type="text"
-                class="c-input__control"
-                [ngModel]="outputPdfFileName()"
-                (ngModelChange)="setOutputPdfFileName($event)"
+                id="i2p-jpeg-q"
+                type="range"
+                class="c-input__slider"
+                min="0.5"
+                max="1"
+                step="0.05"
+                [ngModel]="pdfJpegQuality()"
+                (ngModelChange)="setPdfJpegQuality($event)"
+                [attr.aria-valuetext]="(pdfJpegQuality() * 100).toFixed(0) + '%'"
               />
             </div>
           </div>
 
+          <div class="c-input g--margin-bottom-3">
+            <label class="c-input__label" for="i2p-name">{{ 'tools.pdfImageConverter.outputNameLabel' | translate }}</label>
+            <input
+              id="i2p-name"
+              type="text"
+              class="c-input__control"
+              [ngModel]="outputPdfFileName()"
+              (ngModelChange)="setOutputPdfFileName($event)"
+            />
+          </div>
+
           @if (isProcessing()) {
-            <div class="g--margin-top-3" aria-live="polite">
+            <div class="c-pdf-image-converter__progress g--margin-top-3" aria-live="polite">
               <app-progress-bar [value]="progressPercent()" [label]="progressStage()" />
+              <button
+                type="button"
+                class="c-button c-button--small c-button--outline"
+                (click)="cancelProcessing()"
+              >
+                {{ 'tools.pdfImageConverter.cancelBtn' | translate }}
+              </button>
             </div>
           }
 
@@ -274,7 +325,7 @@
     </div>
 
     <!-- Right Column: Queue / Selection Overview & Download -->
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-image-converter__output-col">
       <app-card [title]="'tools.pdfImageConverter.outputTitle' | translate">
         @if (direction() === 'images_to_pdf' && imageQueue().length > 0) {
           <ul class="c-pdf-image-converter__queue g--margin-bottom-4">
@@ -291,7 +342,7 @@
                   }
                   <div class="c-pdf-image-converter__queue-info">
                     <strong>{{ $index + 1 }}. {{ img.fileName }}</strong>
-                    <span>{{ img.rotationDeg }}° · {{ img.scanFilter }}</span>
+                    <span>{{ img.rotationDeg }}° · {{ scanFilterLabelKey(img.scanFilter) | translate }}</span>
                   </div>
                 </div>
                 <div class="c-pdf-image-converter__queue-actions">
@@ -299,28 +350,83 @@
                     class="c-input__control"
                     [ngModel]="img.scanFilter"
                     (ngModelChange)="setImageScanFilter($index, $event)"
-                    [attr.aria-label]="'Scan filter for ' + img.fileName"
+                    [attr.aria-label]="'tools.pdfImageConverter.scanFilterAria' | translate:{ name: img.fileName }"
                   >
-                    <option value="none">Original</option>
-                    <option value="enhanced_color">Enhanced Scan</option>
-                    <option value="bw_document">B&W Document</option>
+                    <option value="none">{{ 'tools.pdfImageConverter.filterOriginal' | translate }}</option>
+                    <option value="enhanced_color">{{ 'tools.pdfImageConverter.filterEnhanced' | translate }}</option>
+                    <option value="bw_document">{{ 'tools.pdfImageConverter.filterBw' | translate }}</option>
                   </select>
-                  <button type="button" class="c-button c-button--small c-button--outline" (click)="rotateImage($index)">↻ 90°</button>
-                  <button type="button" class="c-button c-button--small c-button--outline" [disabled]="$index === 0" (click)="moveImageUp($index)">↑</button>
-                  <button type="button" class="c-button c-button--small c-button--outline" [disabled]="$index === imageQueue().length - 1" (click)="moveImageDown($index)">↓</button>
-                  <button type="button" class="c-button c-button--small c-button--outline" (click)="removeImage($index)">✕</button>
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-button--outline"
+                    [attr.aria-label]="'tools.pdfImageConverter.rotateAria' | translate:{ name: img.fileName }"
+                    [title]="'tools.pdfImageConverter.rotateAria' | translate:{ name: img.fileName }"
+                    (click)="rotateImage($index)"
+                  >
+                    ↻ 90°
+                  </button>
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-button--outline"
+                    [disabled]="$index === 0"
+                    [attr.aria-label]="'tools.pdfImageConverter.moveUpAria' | translate:{ name: img.fileName }"
+                    [title]="'tools.pdfImageConverter.moveUpAria' | translate:{ name: img.fileName }"
+                    (click)="moveImageUp($index)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-button--outline"
+                    [disabled]="$index === imageQueue().length - 1"
+                    [attr.aria-label]="'tools.pdfImageConverter.moveDownAria' | translate:{ name: img.fileName }"
+                    [title]="'tools.pdfImageConverter.moveDownAria' | translate:{ name: img.fileName }"
+                    (click)="moveImageDown($index)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-button--outline"
+                    [attr.aria-label]="'tools.pdfImageConverter.removeAria' | translate:{ name: img.fileName }"
+                    [title]="'tools.pdfImageConverter.removeAria' | translate:{ name: img.fileName }"
+                    (click)="removeImage($index)"
+                  >
+                    ✕
+                  </button>
                 </div>
               </li>
             }
           </ul>
+        } @else if (direction() === 'pdf_to_images' && pdfTotalPages() > 0 && !lastResult()) {
+          <div class="c-pdf-image-converter__summary">
+            <strong>{{ pdfFileName() }}</strong>
+            <p class="c-pdf-image-converter__meta">
+              {{ 'tools.pdfImageConverter.loadedSummary' | translate:{ selected: selectedPages().length, total: pdfTotalPages(), format: outputFormatShortLabel(), dpi: dpi() } }}
+            </p>
+          </div>
         }
 
         @if (lastResult(); as res) {
+          @if (isActiveResultStale()) {
+            <div class="c-pdf-image-converter__stale g--margin-bottom-3" role="status" aria-live="polite">
+              {{ 'tools.pdfImageConverter.staleNotice' | translate }}
+            </div>
+          }
+          @if (direction() === 'pdf_to_images' && pdfToImagesPreviewUrl(); as previewUrl) {
+            <div class="c-pdf-image-converter__preview g--margin-bottom-3">
+              <img
+                [src]="previewUrl"
+                [alt]="res.fileName"
+                class="c-pdf-image-converter__preview-img"
+              />
+            </div>
+          }
           <div class="c-pdf-image-converter__result" aria-live="polite">
             <div>
               <strong>{{ res.fileName }}</strong>
               <p class="c-pdf-image-converter__meta">
-                {{ res.itemCount }} item(s) · {{ (res.fileSize / 1024).toFixed(1) }} KB ({{ res.mimeType }})
+                {{ 'tools.pdfImageConverter.resultMeta' | translate:{ count: res.itemCount, size: formatKb(res.fileSize), mime: res.mimeType } }}
               </p>
               @for (w of res.warnings; track w) {
                 <small class="c-pdf-image-converter__meta">{{ w }}</small>
@@ -330,9 +436,9 @@
               {{ 'tools.pdfImageConverter.downloadBtn' | translate }}
             </button>
           </div>
-        } @else if (direction() === 'pdf_to_images' || imageQueue().length === 0) {
+        } @else if ((direction() === 'pdf_to_images' && pdfTotalPages() === 0) || (direction() === 'images_to_pdf' && imageQueue().length === 0)) {
           <div class="c-pdf-image-converter__empty">
-            <p>Select a PDF or add images on the left to convert and download privately in your browser.</p>
+            <p>{{ 'tools.pdfImageConverter.emptyState' | translate }}</p>
           </div>
         }
       </app-card>
