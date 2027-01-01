@@ -40,15 +40,21 @@
     </div>
   }
 
+  @if (statusMessage()) {
+    <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--status g--margin-bottom-4" role="status" aria-live="polite">
+      {{ statusMessage() }}
+    </div>
+  }
+
   @if (hasXfa()) {
-    <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--warn g--margin-bottom-4">
-      Notice: This PDF contains legacy Adobe XFA form data. Print it to static PDF first for full interactive compatibility.
+    <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfFormStudio.xfaWarning' | translate }}
     </div>
   }
 
   @if (largeFileWarning()) {
-    <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--warn g--margin-bottom-4">
-      Large file (&gt;100 MB) loaded. All form PII remains strictly in ephemeral browser memory.
+    <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfFormStudio.largeFileWarning' | translate }}
     </div>
   }
 
@@ -57,7 +63,7 @@
       <app-card [title]="'tools.pdfFormStudio.uploadTitle' | translate" class="g--margin-bottom-4">
         <app-dropzone
           [title]="'tools.pdfFormStudio.uploadTitle' | translate"
-          subtitle="Drop any AcroForm or flat PDF (zero PII leaves your device)"
+          [subtitle]="'tools.pdfFormStudio.dropzoneSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="250"
@@ -73,7 +79,7 @@
           </button>
           @if (pdfBytes()) {
             <span class="c-pdf-form-studio__meta">
-              {{ pdfFileName() }} ({{ formattedInputSize() }} • {{ pageCount() }} pages)
+              {{ 'tools.pdfFormStudio.fileMeta' | translate:{ name: pdfFileName(), size: formattedInputSize(), count: pageCount() } }}
             </span>
           }
         </div>
@@ -87,18 +93,18 @@
               class="c-input__control c-pdf-form-studio__search"
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
-              placeholder="Search fields by name..."
-              aria-label="Filter form fields"
+              [placeholder]="'tools.pdfFormStudio.searchPlaceholder' | translate"
+              [attr.aria-label]="'tools.pdfFormStudio.searchAria' | translate"
             />
             <span class="c-pdf-form-studio__meta">
-              {{ filledCount() }} / {{ fields().length }} filled
+              {{ 'tools.pdfFormStudio.filledCounter' | translate:{ filled: filledCount(), total: fields().length } }}
             </span>
           </div>
         }
 
         @if (mode() === 'create' && pdfBytes()) {
           <div class="c-pdf-form-studio__create-bar g--margin-bottom-3">
-            <label class="c-input__label" for="create-kind">New Field Type</label>
+            <label class="c-input__label" for="create-kind">{{ 'tools.pdfFormStudio.newFieldType' | translate }}</label>
             <div class="c-pdf-form-studio__row">
               <select
                 id="create-kind"
@@ -106,20 +112,23 @@
                 [ngModel]="activeCreateKind()"
                 (ngModelChange)="activeCreateKind.set($event)"
               >
-                <option value="text">Text Field</option>
-                <option value="textarea">Multiline Notes</option>
-                <option value="checkbox">Checkbox</option>
-                <option value="dropdown">Dropdown List</option>
-                <option value="radio">Radio Group</option>
+                <option value="text">{{ 'tools.pdfFormStudio.kindText' | translate }}</option>
+                <option value="textarea">{{ 'tools.pdfFormStudio.kindTextarea' | translate }}</option>
+                <option value="checkbox">{{ 'tools.pdfFormStudio.kindCheckbox' | translate }}</option>
+                <option value="dropdown">{{ 'tools.pdfFormStudio.kindDropdown' | translate }}</option>
+                <option value="radio">{{ 'tools.pdfFormStudio.kindRadio' | translate }}</option>
               </select>
               <button
                 type="button"
                 class="c-button c-button--small c-button--outline"
-                (click)="addFieldAt(activeCreateKind(), currentPage() - 1, 64, 640)"
+                (click)="addFieldToCurrentPage()"
               >
-                + Add to Page {{ currentPage() }}
+                {{ 'tools.pdfFormStudio.addToPageBtn' | translate:{ page: currentPage() } }}
               </button>
             </div>
+            <p class="c-pdf-form-studio__meta g--margin-top-2">
+              {{ 'tools.pdfFormStudio.createStageHint' | translate }}
+            </p>
           </div>
         }
 
@@ -133,41 +142,43 @@
                     class="c-input__control c-pdf-form-studio__name-input"
                     [ngModel]="field.name"
                     (ngModelChange)="updateFieldName(field.id, $event)"
-                    aria-label="Custom field name"
+                    [attr.aria-label]="'tools.pdfFormStudio.customFieldNameAria' | translate"
                   />
                   <button
                     type="button"
                     class="c-button c-button--small c-button--outline"
                     (click)="removeNewField(field.id)"
                   >
-                    Remove
+                    {{ 'tools.pdfFormStudio.removeBtn' | translate }}
                   </button>
                 } @else {
-                  <strong>{{ field.name }}</strong>
+                  <strong class="c-pdf-form-studio__field-name">{{ field.name }}</strong>
                   <span class="c-pdf-form-studio__meta">
-                    {{ field.kind }}@if (field.readOnly) { (Read-only) }
+                    {{ getFieldKindLabelKey(field.kind) | translate }}@if (field.readOnly) { {{ 'tools.pdfFormStudio.readOnlyTag' | translate }} }
                   </span>
                 }
               </div>
 
               @if (field.kind === 'checkbox') {
-                <label class="c-pdf-form-studio__check">
+                <label class="c-pdf-form-studio__check" [attr.for]="'field-' + field.id">
                   <input
+                    [id]="'field-' + field.id"
                     type="checkbox"
                     [disabled]="field.readOnly"
                     [ngModel]="field.value === true || field.value === 'true'"
                     (ngModelChange)="updateFieldValue(field.id, $event)"
                   />
-                  Checked
+                  <span>{{ 'tools.pdfFormStudio.checkedLabel' | translate }}</span>
                 </label>
               } @else if (field.kind === 'dropdown' || field.kind === 'radio') {
                 <select
                   class="c-input__control"
                   [disabled]="field.readOnly"
+                  [attr.aria-label]="field.name"
                   [ngModel]="field.value"
                   (ngModelChange)="updateFieldValue(field.id, $event)"
                 >
-                  <option value="">-- Select --</option>
+                  <option value="">{{ 'tools.pdfFormStudio.selectPlaceholder' | translate }}</option>
                   @for (opt of field.options ?? []; track opt) {
                     <option [value]="opt">{{ opt }}</option>
                   }
@@ -177,6 +188,7 @@
                   rows="3"
                   class="c-input__control"
                   [disabled]="field.readOnly"
+                  [attr.aria-label]="field.name"
                   [ngModel]="field.value"
                   (ngModelChange)="updateFieldValue(field.id, $event)"
                 ></textarea>
@@ -185,6 +197,7 @@
                   type="text"
                   class="c-input__control"
                   [disabled]="field.readOnly"
+                  [attr.aria-label]="field.name"
                   [maxlength]="field.maxLength ?? null"
                   [ngModel]="field.value"
                   (ngModelChange)="updateFieldValue(field.id, $event)"
@@ -193,16 +206,20 @@
             </div>
           } @empty {
             <p class="c-pdf-form-studio__meta">
-              Upload a PDF form to inspect editable fields, or switch to Create Fields mode to add fillable controls to any flat PDF.
+              {{ 'tools.pdfFormStudio.emptyState' | translate }}
             </p>
           }
         </div>
       </app-card>
+
+      @if (pdfBytes()) {
+        <ng-container *ngTemplateOutlet="exportAndOutput" />
+      }
     </div>
 
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-form-studio__preview-col">
       @if (pdfBytes()) {
-        <app-card title="Page Viewer" class="g--margin-bottom-4">
+        <app-card [title]="'tools.pdfFormStudio.pageViewerTitle' | translate" class="g--margin-bottom-4">
           <div class="c-pdf-form-studio__row g--margin-bottom-3">
             <button
               type="button"
@@ -210,10 +227,10 @@
               [disabled]="currentPage() <= 1"
               (click)="selectPage(currentPage() - 1)"
             >
-              Prev
+              {{ 'tools.pdfFormStudio.prevPage' | translate }}
             </button>
             <span class="c-pdf-form-studio__meta">
-              Page {{ currentPage() }} / {{ pageCount() }}
+              {{ 'tools.pdfFormStudio.pageIndicator' | translate:{ current: currentPage(), total: pageCount() } }}
             </span>
             <button
               type="button"
@@ -221,11 +238,15 @@
               [disabled]="currentPage() >= pageCount()"
               (click)="selectPage(currentPage() + 1)"
             >
-              Next
+              {{ 'tools.pdfFormStudio.nextPage' | translate }}
             </button>
           </div>
 
-          <div class="c-pdf-form-studio__stage" (click)="onStageClick($event)">
+          <div
+            class="c-pdf-form-studio__stage"
+            [class.c-pdf-form-studio__stage--create]="mode() === 'create'"
+            (click)="onStageClick($event)"
+          >
             <canvas #pageCanvas class="c-pdf-form-studio__canvas"></canvas>
             @if (previewAvailable()) {
               @for (item of currentPageOverlays(); track item.field.id + '-' + item.placementIndex) {
@@ -241,11 +262,16 @@
             }
           </div>
         </app-card>
+      } @else {
+        <ng-container *ngTemplateOutlet="exportAndOutput" />
       }
+    </div>
+  </div>
 
+  <ng-template #exportAndOutput>
       <app-card [title]="'tools.pdfFormStudio.exportTitle' | translate" class="g--margin-bottom-4">
         <div class="c-input g--margin-bottom-3">
-          <label class="c-input__label" for="form-font">Field Appearance Font</label>
+          <label class="c-input__label" for="form-font">{{ 'tools.pdfFormStudio.appearanceFontLabel' | translate }}</label>
           <select
             id="form-font"
             class="c-input__control"
@@ -258,13 +284,14 @@
           </select>
         </div>
 
-        <label class="c-pdf-form-studio__check g--margin-bottom-3">
+        <label class="c-pdf-form-studio__check g--margin-bottom-3" for="flatten-output">
           <input
+            id="flatten-output"
             type="checkbox"
             [ngModel]="flattenOutput()"
             (ngModelChange)="flattenOutput.set($event)"
           />
-          Flatten Form Fields (Burn into static non-editable PDF text)
+          <span>{{ 'tools.pdfFormStudio.flattenLabel' | translate }}</span>
         </label>
 
         <div class="c-pdf-form-studio__row g--margin-bottom-4">
@@ -274,7 +301,7 @@
             [disabled]="fields().length === 0"
             (click)="downloadJsonSnapshot()"
           >
-            Export JSON Template
+            {{ 'tools.pdfFormStudio.exportJsonBtn' | translate }}
           </button>
           <label class="c-button c-button--small c-button--outline c-pdf-form-studio__file-btn">
             {{ 'tools.pdfFormStudio.importJsonBtn' | translate }}
@@ -303,7 +330,7 @@
       </app-card>
 
       @if (warningMessages().length > 0) {
-        <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--warn g--margin-bottom-4">
+        <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--warn g--margin-bottom-4" role="status">
           @for (w of warningMessages(); track $index) {
             <div>{{ w }}</div>
           }
@@ -312,19 +339,33 @@
 
       @if (isProcessing()) {
         <app-card class="g--margin-bottom-4">
-          <app-progress-bar
-            [value]="progressPercent()"
-            [label]="progressStage()"
-          />
+          <div class="c-pdf-form-studio__progress">
+            <app-progress-bar
+              [value]="progressPercent()"
+              [label]="progressStage()"
+            />
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="cancelCompile()"
+            >
+              {{ 'tools.pdfFormStudio.cancelBtn' | translate }}
+            </button>
+          </div>
         </app-card>
       }
 
       @if (lastResult(); as res) {
         @if (res.success) {
-          <app-card title="Output Ready">
+          <app-card [title]="'tools.pdfFormStudio.outputReadyTitle' | translate">
+            @if (isResultStale()) {
+              <div class="c-pdf-form-studio__alert c-pdf-form-studio__alert--status g--margin-bottom-3" role="status">
+                {{ 'tools.pdfFormStudio.staleNotice' | translate }}
+              </div>
+            }
             <p class="c-pdf-form-studio__meta g--margin-bottom-3">
               {{ res.fileName }} ({{ formattedOutputSize() }}) •
-              {{ res.flattened ? 'Flattened / Locked' : 'Editable AcroForm' }}
+              {{ (res.flattened ? 'tools.pdfFormStudio.statusFlattened' : 'tools.pdfFormStudio.statusEditable') | translate }}
             </p>
             <button
               type="button"
@@ -336,6 +377,5 @@
           </app-card>
         }
       }
-    </div>
-  </div>
+  </ng-template>
 </div>

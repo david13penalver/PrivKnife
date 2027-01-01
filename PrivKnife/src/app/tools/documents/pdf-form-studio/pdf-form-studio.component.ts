@@ -1,16 +1,18 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
   ViewChild,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Card, Dropzone, ProgressBar } from '../../../components';
-import { TranslatePipe } from '../../../core/i18n';
+import { I18nService, TranslatePipe } from '../../../core/i18n';
 import {
   compileFormPdf,
   ensureUniqueFieldName,
@@ -54,6 +56,9 @@ type PdfJsDocProxyLike = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PdfFormStudioComponent implements OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly i18n = inject(I18nService);
+
   @ViewChild('pageCanvas') pageCanvasRef?: ElementRef<HTMLCanvasElement>;
 
   readonly mode = signal<FormStudioMode>('fill');
@@ -77,14 +82,18 @@ export class PdfFormStudioComponent implements OnDestroy {
   readonly progressPercent = signal<number>(0);
   readonly progressStage = signal<string>('');
   readonly errorMessage = signal<string | null>(null);
+  readonly statusMessage = signal<string | null>(null);
   readonly warningMessages = signal<string[]>([]);
   readonly largeFileWarning = signal<boolean>(false);
   readonly lastResult = signal<PdfFormStudioResult | null>(null);
+  readonly lastCompileSignature = signal<string | null>(null);
 
   private activeWorker: Worker | null = null;
   private pdfProxy: PdfJsDocProxyLike | null = null;
   private createdObjectUrls = new Set<string>();
   private nextFieldSeq = 1;
+  private renderSeq = 0;
+  private compileAborted = false;
 
   readonly formattedInputSize = computed(() => formatFileSize(this.pdfSizeBytes()));
 
@@ -92,6 +101,31 @@ export class PdfFormStudioComponent implements OnDestroy {
     const res = this.lastResult();
     return res?.success ? formatFileSize(res.fileSize) : '';
   });
+
+  private readonly currentCompileSignature = computed(() =>
+    JSON.stringify({
+      file: this.pdfFileName(),
+      size: this.pdfSizeBytes(),
+      flatten: this.flattenOutput(),
+      font: this.fontFamily(),
+      fields: this.fields().map((f) => ({
+        id: f.id,
+        name: f.name,
+        kind: f.kind,
+        value: f.value,
+        isNew: f.isNew,
+        placements: f.placements.map((p) => [p.pageIndex, p.x, p.y, p.width, p.height]),
+      })),
+    })
+  );
+
+  readonly isResultStale = computed<boolean>(() =>
+    Boolean(
+      this.lastResult()?.success &&
+        this.lastCompileSignature() &&
+        this.lastCompileSignature() !== this.currentCompileSignature()
+    )
+  );
 
   readonly filteredFields = computed<PdfFormFieldModel[]>(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -146,6 +180,22 @@ export class PdfFormStudioComponent implements OnDestroy {
     this.clearMemoryState();
   }
 
+  getFieldKindLabelKey(kind: PdfFieldKind): string {
+    switch (kind) {
+      case 'textarea':
+        return 'tools.pdfFormStudio.kindTextarea';
+      case 'checkbox':
+        return 'tools.pdfFormStudio.kindCheckbox';
+      case 'dropdown':
+        return 'tools.pdfFormStudio.kindDropdown';
+      case 'radio':
+        return 'tools.pdfFormStudio.kindRadio';
+      case 'text':
+      default:
+        return 'tools.pdfFormStudio.kindText';
+    }
+  }
+
   setMode(nextMode: FormStudioMode): void {
     this.mode.set(nextMode);
     this.errorMessage.set(null);
@@ -156,18 +206,23 @@ export class PdfFormStudioComponent implements OnDestroy {
     const file = files[0];
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      this.errorMessage.set('Please select a valid .pdf document.');
+      this.errorMessage.set(this.i18n.t('tools.pdfFormStudio.errInvalidPdf'));
       return;
     }
 
     this.errorMessage.set(null);
+    this.statusMessage.set(null);
     this.warningMessages.set([]);
     this.lastResult.set(null);
+    this.lastCompileSignature.set(null);
     this.largeFileWarning.set(file.size > LARGE_FILE_THRESHOLD_BYTES);
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const inspection = await this.runWorkerInspect(bytes);
+      this.destroyPdfProxy();
+      this.renderSeq++;
+      this.previewAvailable.set(false);
       this.pdfBytes.set(bytes);
       this.pdfFileName.set(file.name);
       this.pdfSizeBytes.set(file.size || bytes.byteLength);
@@ -177,15 +232,12 @@ export class PdfFormStudioComponent implements OnDestroy {
       this.fields.set(inspection.fields);
       this.currentPage.set(1);
 
-      this.destroyPdfProxy();
+      this.cdr.detectChanges();
       await this.renderCurrentPagePreview();
     } catch (err: unknown) {
+      this.destroyPdfProxy();
       this.clearMemoryState();
-      this.errorMessage.set(
-        err instanceof Error
-          ? err.message
-          : 'Unable to open PDF. It may be corrupted or encrypted.'
-      );
+      this.errorMessage.set(this.mapPdfError(err));
     }
   }
 
@@ -204,6 +256,7 @@ export class PdfFormStudioComponent implements OnDestroy {
   }
 
   updateFieldValue(fieldId: string, nextValue: string | boolean): void {
+    this.statusMessage.set(null);
     this.fields.update((list) =>
       list.map((f) =>
         f.id === fieldId && !f.readOnly ? { ...f, value: nextValue } : f
@@ -214,15 +267,29 @@ export class PdfFormStudioComponent implements OnDestroy {
   updateFieldName(fieldId: string, nextName: string): void {
     const trimmed = nextName.trim();
     if (!trimmed) return;
+    this.statusMessage.set(null);
     this.fields.update((list) =>
       list.map((f) => (f.id === fieldId && f.isNew ? { ...f, name: trimmed } : f))
     );
   }
 
   removeNewField(fieldId: string): void {
+    this.statusMessage.set(null);
     this.fields.update((list) =>
       list.filter((f) => !(f.id === fieldId && f.isNew))
     );
+  }
+
+  addFieldToCurrentPage(): void {
+    const pageIndex = Math.max(0, this.currentPage() - 1);
+    const kind = this.activeCreateKind();
+    const pageSize = this.pageSizes()[pageIndex] ?? { width: 595, height: 842 };
+    const existingOnPage = this.fields().filter(
+      (f) => f.isNew && f.placements.some((p) => p.pageIndex === pageIndex)
+    ).length;
+    const xPt = 64 + Math.floor(existingOnPage / 12) * 40;
+    const rawY = Math.min(pageSize.height - 80, 660) - (existingOnPage % 12) * 44;
+    this.addFieldAt(kind, pageIndex, xPt, Math.max(24, rawY));
   }
 
   addFieldAt(
@@ -313,11 +380,13 @@ export class PdfFormStudioComponent implements OnDestroy {
 
     const pageIdx = this.currentPage() - 1;
     const size = this.pageSizes()[pageIdx] ?? { width: 595, height: 842 };
+    const kind = this.activeCreateKind();
+    const fieldHeight = kind === 'textarea' ? 60 : kind === 'checkbox' || kind === 'radio' ? 18 : 24;
     const xPt = ((event.clientX - rect.left) / rect.width) * size.width;
     const yPt =
-      size.height - ((event.clientY - rect.top) / rect.height) * size.height - 24;
+      size.height - ((event.clientY - rect.top) / rect.height) * size.height - fieldHeight / 2;
 
-    this.addFieldAt(this.activeCreateKind(), pageIdx, xPt, yPt);
+    this.addFieldAt(kind, pageIdx, xPt, yPt);
   }
 
   exportJsonSnapshot(): string {
@@ -334,23 +403,29 @@ export class PdfFormStudioComponent implements OnDestroy {
   importJsonSnapshot(jsonText: string): boolean {
     const parsed = parseFormSnapshot(jsonText);
     if (!parsed.valid) {
-      this.errorMessage.set(parsed.error || 'Invalid JSON snapshot.');
+      this.statusMessage.set(null);
+      this.errorMessage.set(this.i18n.t('tools.pdfFormStudio.errInvalidJson'));
       return false;
     }
 
     this.errorMessage.set(null);
+    let updatedCount = 0;
     this.fields.update((list) =>
       list.map((f) => {
         if (f.readOnly) return f;
         if (!Object.prototype.hasOwnProperty.call(parsed.values, f.name)) {
           return f;
         }
+        updatedCount++;
         const incoming = parsed.values[f.name];
         if (f.kind === 'checkbox') {
           return { ...f, value: Boolean(incoming) };
         }
         return { ...f, value: String(incoming) };
       })
+    );
+    this.statusMessage.set(
+      this.i18n.t('tools.pdfFormStudio.importJsonSuccess', { count: updatedCount })
     );
     return true;
   }
@@ -367,16 +442,30 @@ export class PdfFormStudioComponent implements OnDestroy {
     }
   }
 
+  cancelCompile(): void {
+    if (!this.isProcessing()) return;
+    this.compileAborted = true;
+    this.terminateWorker();
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
+    this.progressStage.set('');
+  }
+
   async compileDocument(): Promise<void> {
     const bytes = this.pdfBytes();
     if (!bytes || !this.canCompile()) return;
 
+    this.compileAborted = false;
     this.isProcessing.set(true);
     this.progressPercent.set(5);
-    this.progressStage.set('Preparing local AcroForm export');
+    this.progressStage.set(this.i18n.t('tools.pdfFormStudio.stagePreparing'));
     this.errorMessage.set(null);
+    this.statusMessage.set(null);
     this.warningMessages.set([]);
     this.lastResult.set(null);
+    this.lastCompileSignature.set(null);
+
+    const signatureAtStart = this.currentCompileSignature();
 
     try {
       const result = await this.runWorkerCompile({
@@ -389,19 +478,28 @@ export class PdfFormStudioComponent implements OnDestroy {
           outputFileName: this.pdfFileName(),
         },
       });
+      if (this.compileAborted) return;
+
       this.lastResult.set(result);
       if (result.warnings?.length) {
-        this.warningMessages.set(result.warnings);
+        this.warningMessages.set(result.warnings.map((w) => this.mapWarning(w)));
       }
-      if (!result.success) {
-        this.errorMessage.set(result.error || 'Failed to compile PDF form.');
+      if (result.success) {
+        this.lastCompileSignature.set(signatureAtStart);
+      } else {
+        this.errorMessage.set(
+          result.error
+            ? this.mapPdfError(result.error)
+            : this.i18n.t('tools.pdfFormStudio.errCompileFailed')
+        );
       }
     } catch (err: unknown) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'PDF form compilation failed.'
-      );
+      if (this.compileAborted) return;
+      this.errorMessage.set(this.mapPdfError(err));
     } finally {
-      this.isProcessing.set(false);
+      if (!this.compileAborted) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
@@ -422,6 +520,13 @@ export class PdfFormStudioComponent implements OnDestroy {
   }
 
   private clearMemoryState(): void {
+    this.renderSeq++;
+    this.compileAborted = false;
+    const canvas = this.pageCanvasRef?.nativeElement;
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
     this.pdfBytes.set(null);
     this.pdfFileName.set('document.pdf');
     this.pdfSizeBytes.set(0);
@@ -436,9 +541,38 @@ export class PdfFormStudioComponent implements OnDestroy {
     this.progressPercent.set(0);
     this.progressStage.set('');
     this.errorMessage.set(null);
+    this.statusMessage.set(null);
     this.warningMessages.set([]);
     this.largeFileWarning.set(false);
     this.lastResult.set(null);
+    this.lastCompileSignature.set(null);
+  }
+
+  private mapPdfError(err: unknown): string {
+    const raw = err instanceof Error ? err.message : String(err ?? '');
+    if (/encrypt/i.test(raw)) return this.i18n.t('tools.pdfFormStudio.errEncryptedPdf');
+    if (/zero pages/i.test(raw)) return this.i18n.t('tools.pdfFormStudio.errZeroPages');
+    if (/valid %PDF-|Invalid PDF buffer/i.test(raw)) {
+      return this.i18n.t('tools.pdfFormStudio.errInvalidPdf');
+    }
+    return this.i18n.t('tools.pdfFormStudio.errCorruptPdf');
+  }
+
+  private mapWarning(warning: string): string {
+    if (/Non-WinAnsi Unicode characters/i.test(warning)) {
+      return this.i18n.t('tools.pdfFormStudio.warnWinAnsiNormalized');
+    }
+    return warning;
+  }
+
+  private mapProgressStage(stage: string): string {
+    if (stage === 'Loading AcroForm PDF') return this.i18n.t('tools.pdfFormStudio.stageLoading');
+    if (stage === 'Applying form field values') return this.i18n.t('tools.pdfFormStudio.stageApplying');
+    if (stage === 'Creating custom AcroForm fields') return this.i18n.t('tools.pdfFormStudio.stageCreating');
+    if (stage === 'Flattening form fields') return this.i18n.t('tools.pdfFormStudio.stageFlattening');
+    if (stage === 'Updating form appearances') return this.i18n.t('tools.pdfFormStudio.stageUpdating');
+    if (stage === 'Complete') return this.i18n.t('tools.pdfFormStudio.stageComplete');
+    return stage;
   }
 
   private triggerBlobDownload(blob: Blob, fileName: string): void {
@@ -459,22 +593,32 @@ export class PdfFormStudioComponent implements OnDestroy {
   }
 
   private async renderCurrentPagePreview(): Promise<void> {
+    const seq = ++this.renderSeq;
     const bytes = this.pdfBytes();
     const canvas = this.pageCanvasRef?.nativeElement;
     if (!bytes || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    let page: any = null;
     try {
       if (!this.pdfProxy?.getPage) {
         const pdfjsLib = await import('pdfjs-dist');
+        if (seq !== this.renderSeq) return;
         pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-        this.pdfProxy = await pdfjsLib
+        const proxy = (await pdfjsLib
           .getDocument({ data: new Uint8Array(bytes) })
-          .promise;
+          .promise) as unknown as PdfJsDocProxyLike;
+        if (seq !== this.renderSeq) {
+          void proxy?.destroy?.();
+          return;
+        }
+        this.pdfProxy = proxy;
       }
 
-      const page = await this.pdfProxy!.getPage!(this.currentPage());
+      page = await this.pdfProxy!.getPage!(this.currentPage());
+      if (seq !== this.renderSeq) return;
+
       const unscaled = page.getViewport({ scale: 1 });
       const scale = Math.min(1.5, 480 / Math.max(1, unscaled.width));
       const viewport = page.getViewport({ scale });
@@ -482,102 +626,98 @@ export class PdfFormStudioComponent implements OnDestroy {
       canvas.height = Math.max(1, Math.round(viewport.height));
 
       await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+      if (seq !== this.renderSeq) return;
+
       this.previewAvailable.set(true);
     } catch {
-      this.previewAvailable.set(false);
+      if (seq === this.renderSeq) {
+        this.previewAvailable.set(false);
+      }
+    } finally {
+      try {
+        page?.cleanup?.();
+      } catch {
+        // Ignore cleanup errors on destroyed proxies
+      }
+      this.cdr.markForCheck();
+    }
+  }
+
+  private createWorkerSafe(): Worker | null {
+    if (typeof Worker === 'undefined') return null;
+    try {
+      return new Worker(new URL('./worker', import.meta.url), { type: 'module' });
+    } catch {
+      return null;
     }
   }
 
   private async runWorkerInspect(
     pdfBytes: Uint8Array
   ): Promise<PdfFormInspection> {
-    if (typeof Worker !== 'undefined') {
-      try {
-        return await new Promise<PdfFormInspection>((resolve, reject) => {
-          try {
-            const worker = new Worker(new URL('./worker', import.meta.url), {
-              type: 'module',
-            });
-            this.activeWorker = worker;
-
-            worker.onmessage = (event: MessageEvent<PdfFormWorkerResponse>) => {
-              const msg = event.data;
-              if (msg.type === 'inspect_done') {
-                this.terminateWorker();
-                if (msg.inspection) {
-                  resolve(msg.inspection);
-                } else {
-                  reject(new Error(msg.error || 'Unable to inspect form.'));
-                }
-              }
-            };
-
-            worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
-            };
-
-            const req: PdfFormWorkerRequest = { type: 'inspect', pdfBytes };
-            worker.postMessage(req);
-          } catch (err) {
-            this.terminateWorker();
-            reject(err);
-          }
-        });
-      } catch {
-        // Fallback in tests without Web Worker runtime
-      }
+    const worker = this.createWorkerSafe();
+    if (!worker) {
+      return inspectPdfForm(pdfBytes);
     }
 
-    return inspectPdfForm(pdfBytes);
+    this.activeWorker = worker;
+    return new Promise<PdfFormInspection>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<PdfFormWorkerResponse>) => {
+        const msg = event.data;
+        if (msg.type === 'inspect_done') {
+          this.terminateWorker();
+          if (msg.inspection) {
+            resolve(msg.inspection);
+          } else {
+            reject(new Error(msg.error || 'Unable to inspect form.'));
+          }
+        }
+      };
+
+      worker.onerror = (err) => {
+        this.terminateWorker();
+        reject(new Error(err.message || 'Worker execution failed.'));
+      };
+
+      const req: PdfFormWorkerRequest = { type: 'inspect', pdfBytes };
+      worker.postMessage(req);
+    });
   }
 
   private async runWorkerCompile(
     request: Extract<PdfFormWorkerRequest, { type: 'compile' }>
   ): Promise<PdfFormStudioResult> {
-    if (typeof Worker !== 'undefined') {
-      try {
-        return await new Promise<PdfFormStudioResult>((resolve, reject) => {
-          try {
-            const worker = new Worker(new URL('./worker', import.meta.url), {
-              type: 'module',
-            });
-            this.activeWorker = worker;
-
-            worker.onmessage = (event: MessageEvent<PdfFormWorkerResponse>) => {
-              const msg = event.data;
-              if (msg.type === 'progress') {
-                this.progressPercent.set(msg.percent);
-                this.progressStage.set(msg.stage);
-                return;
-              }
-              if (msg.type === 'done') {
-                this.terminateWorker();
-                resolve(msg.result);
-              }
-            };
-
-            worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
-            };
-
-            worker.postMessage(request);
-          } catch (err) {
-            this.terminateWorker();
-            reject(err);
-          }
-        });
-      } catch {
-        // Fallback when Worker runtime is unavailable
-      }
+    const worker = this.createWorkerSafe();
+    if (!worker) {
+      return compileFormPdf(request.pdfBytes, request.fields, request.options, {
+        onProgress: (percent, stage) => {
+          this.progressPercent.set(percent);
+          this.progressStage.set(this.mapProgressStage(stage));
+        },
+      });
     }
 
-    return compileFormPdf(request.pdfBytes, request.fields, request.options, {
-      onProgress: (percent, stage) => {
-        this.progressPercent.set(percent);
-        this.progressStage.set(stage);
-      },
+    this.activeWorker = worker;
+    return new Promise<PdfFormStudioResult>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<PdfFormWorkerResponse>) => {
+        const msg = event.data;
+        if (msg.type === 'progress') {
+          this.progressPercent.set(msg.percent);
+          this.progressStage.set(this.mapProgressStage(msg.stage));
+          return;
+        }
+        if (msg.type === 'done') {
+          this.terminateWorker();
+          resolve(msg.result);
+        }
+      };
+
+      worker.onerror = (err) => {
+        this.terminateWorker();
+        reject(new Error(err.message || 'Worker execution failed.'));
+      };
+
+      worker.postMessage(request);
     });
   }
 

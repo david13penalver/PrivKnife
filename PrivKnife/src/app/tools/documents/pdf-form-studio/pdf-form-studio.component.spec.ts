@@ -27,6 +27,7 @@ describe('PdfFormStudioComponent (Seam 3: Angular UI, Zero-Knowledge PII Hygiene
 
     i18nService = TestBed.inject(I18nService);
     await i18nService.setLanguage('en');
+    await i18nService.loadEnglishTools('pdfFormStudio');
 
     fixture = TestBed.createComponent(PdfFormStudioComponent);
     component = fixture.componentInstance;
@@ -179,5 +180,89 @@ describe('PdfFormStudioComponent (Seam 3: Angular UI, Zero-Knowledge PII Hygiene
 
     createUrlSpy.mockRestore();
     revokeUrlSpy.mockRestore();
+  });
+
+  it('tracks stale output after editing fields or options and clears on recompile or reset', async () => {
+    const sampleBytes = await createSampleAcroFormPdf();
+    await component.onFileDropped([
+      new File([sampleBytes.buffer as ArrayBuffer], 'stale-check.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+
+    await component.compileDocument();
+    expect(component.lastResult()?.success).toBe(true);
+    expect(component.isResultStale()).toBe(false);
+
+    const fullName = component.fields().find((f) => f.name === 'full_name')!;
+    component.updateFieldValue(fullName.id, 'Updated Name');
+    expect(component.isResultStale()).toBe(true);
+
+    await component.compileDocument();
+    expect(component.isResultStale()).toBe(false);
+
+    component.flattenOutput.set(true);
+    expect(component.isResultStale()).toBe(true);
+
+    component.fontFamily.set('times');
+    expect(component.isResultStale()).toBe(true);
+
+    component.reset();
+    expect(component.isResultStale()).toBe(false);
+    expect(component.lastCompileSignature()).toBeNull();
+  });
+
+  it('maps corrupt PDF errors to user-friendly localized messages and clears largeFileWarning', async () => {
+    const corrupt = new File(
+      [new TextEncoder().encode('%PDF-1.4\ncorrupt!!')],
+      'corrupt.pdf',
+      { type: 'application/pdf' }
+    );
+    Object.defineProperty(corrupt, 'size', { value: 120 * 1024 * 1024 });
+
+    await component.onFileDropped([corrupt]);
+    expect(component.pdfBytes()).toBeNull();
+    expect(component.largeFileWarning()).toBe(false);
+    expect(component.errorMessage()).toBe(
+      i18nService.t('tools.pdfFormStudio.errCorruptPdf')
+    );
+    expect(component.errorMessage()).not.toContain('Cannot read properties');
+  });
+
+  it('shows localized invalid JSON error and sets statusMessage on valid snapshot import', async () => {
+    const sampleBytes = await createSampleAcroFormPdf();
+    await component.onFileDropped([
+      new File([sampleBytes.buffer as ArrayBuffer], 'snapshot.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+
+    expect(component.importJsonSnapshot('{bad json')).toBe(false);
+    expect(component.errorMessage()).toBe(
+      i18nService.t('tools.pdfFormStudio.errInvalidJson')
+    );
+    expect(component.statusMessage()).toBeNull();
+
+    expect(component.importJsonSnapshot(JSON.stringify({ full_name: 'Ada Lovelace' }))).toBe(true);
+    expect(component.errorMessage()).toBeNull();
+    expect(component.statusMessage()).toContain('1');
+  });
+
+  it('cascades coordinates when adding fields via addFieldToCurrentPage', async () => {
+    const flatBytes = await createFlatPdf(1);
+    await component.onFileDropped([
+      new File([flatBytes.buffer as ArrayBuffer], 'cascade.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+
+    component.setMode('create');
+    component.addFieldToCurrentPage();
+    component.addFieldToCurrentPage();
+
+    const [first, second] = component.fields();
+    expect(first.placements[0].x).toBe(64);
+    expect(second.placements[0].x).toBe(64);
+    expect(second.placements[0].y).toBeLessThan(first.placements[0].y);
   });
 });
