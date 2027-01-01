@@ -1,17 +1,19 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
   ViewChild,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Card, Dropzone, ProgressBar } from '../../../components';
-import { TranslatePipe } from '../../../core/i18n';
+import { I18nService, TranslatePipe } from '../../../core/i18n';
 import {
   exportTablesToCsv,
   exportTablesToJson,
@@ -66,6 +68,9 @@ type PdfJsDocProxyLike = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PdfTableExtractorComponent implements OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly i18n = inject(I18nService);
+
   @ViewChild('previewCanvas') previewCanvasRef?: ElementRef<HTMLCanvasElement>;
 
   readonly pdfBytes = signal<Uint8Array | null>(null);
@@ -116,7 +121,11 @@ export class PdfTableExtractorComponent implements OnDestroy {
   private pageSizes: Array<{ width: number; height: number }> = [];
   private activeWorker: Worker | null = null;
   private pdfProxy: PdfJsDocProxyLike | null = null;
+  private pdfLoadingTask: { destroy?: () => Promise<void> | void } | null = null;
+  private pdfPreviewWorker: { destroy?: () => void } | null = null;
   private createdObjectUrls = new Set<string>();
+  private renderSeq = 0;
+  private processingAborted = false;
 
   readonly formattedInputSize = computed(() => formatFileSize(this.pdfSizeBytes()));
 
@@ -151,25 +160,42 @@ export class PdfTableExtractorComponent implements OnDestroy {
     this.clearMemoryState();
   }
 
+  cancelProcessing(): void {
+    if (!this.isProcessing()) return;
+    this.processingAborted = true;
+    this.terminateWorker();
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
+    this.progressStage.set('');
+  }
+
   async onFileDropped(files: File[]): Promise<void> {
     if (!files || files.length === 0) return;
     const file = files[0];
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      this.errorMessage.set('Please select a valid .pdf document.');
+      this.errorMessage.set(this.i18n.t('tools.pdfTableExtractor.errInvalidPdf'));
       return;
     }
 
+    this.processingAborted = false;
     this.errorMessage.set(null);
     this.copiedTsv.set(false);
     this.largeFileWarning.set(file.size > LARGE_FILE_THRESHOLD_BYTES);
     this.isProcessing.set(true);
     this.progressPercent.set(10);
-    this.progressStage.set('Extracting PDF text coordinates');
+    this.progressStage.set(this.i18n.t('tools.pdfTableExtractor.stageExtracting'));
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (this.processingAborted) return;
       const extracted = await extractTextTokensWithPdfJs(bytes);
+      if (this.processingAborted) return;
+
+      this.destroyPdfProxy();
+      this.renderSeq++;
+      this.previewAvailable.set(false);
+
       this.cachedTokens = extracted.tokens;
       this.pageSizes = extracted.pageSizes;
       this.pdfBytes.set(bytes);
@@ -180,18 +206,19 @@ export class PdfTableExtractorComponent implements OnDestroy {
       this.currentPageWidthPt.set(extracted.pageSizes[0]?.width ?? 595);
       this.manualSplits.set(undefined);
 
-      this.destroyPdfProxy();
+      this.cdr.detectChanges();
       await this.renderPagePreview();
+      if (this.processingAborted) return;
       await this.recluster();
     } catch (err: unknown) {
+      if (this.processingAborted) return;
+      this.destroyPdfProxy();
       this.clearMemoryState();
-      this.errorMessage.set(
-        err instanceof Error
-          ? err.message
-          : 'Unable to extract tables from PDF.'
-      );
+      this.errorMessage.set(this.mapPdfError(err));
     } finally {
-      this.isProcessing.set(false);
+      if (!this.processingAborted) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
@@ -346,6 +373,13 @@ export class PdfTableExtractorComponent implements OnDestroy {
   }
 
   private clearMemoryState(): void {
+    this.renderSeq++;
+    this.processingAborted = false;
+    const canvas = this.previewCanvasRef?.nativeElement;
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
     this.cachedTokens = [];
     this.pageSizes = [];
     this.pdfBytes.set(null);
@@ -363,6 +397,23 @@ export class PdfTableExtractorComponent implements OnDestroy {
     this.errorMessage.set(null);
     this.largeFileWarning.set(false);
     this.copiedTsv.set(false);
+  }
+
+  private mapPdfError(err: unknown): string {
+    const raw = err instanceof Error ? err.message : String(err ?? '');
+    if (/encrypt|password/i.test(raw)) return this.i18n.t('tools.pdfTableExtractor.errEncryptedPdf');
+    if (/zero pages/i.test(raw)) return this.i18n.t('tools.pdfTableExtractor.errZeroPages');
+    if (/valid %PDF-|Invalid PDF buffer/i.test(raw)) {
+      return this.i18n.t('tools.pdfTableExtractor.errInvalidPdf');
+    }
+    return this.i18n.t('tools.pdfTableExtractor.errCorruptPdf');
+  }
+
+  private mapProgressStage(stage: string): string {
+    if (/complete/i.test(stage)) return this.i18n.t('tools.pdfTableExtractor.stageComplete');
+    if (/gutter|row|cluster/i.test(stage)) return this.i18n.t('tools.pdfTableExtractor.stageClustering');
+    if (/extract/i.test(stage)) return this.i18n.t('tools.pdfTableExtractor.stageExtracting');
+    return stage;
   }
 
   private triggerBlobDownload(blob: Blob, fileName: string): void {
@@ -383,132 +434,149 @@ export class PdfTableExtractorComponent implements OnDestroy {
   }
 
   private async renderPagePreview(): Promise<void> {
+    const seq = ++this.renderSeq;
     const bytes = this.pdfBytes();
     const canvas = this.previewCanvasRef?.nativeElement;
     if (!bytes || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    let page: any = null;
     try {
       if (!this.pdfProxy?.getPage) {
         const pdfjsLib = await import('pdfjs-dist');
+        if (seq !== this.renderSeq) return;
         pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-        this.pdfProxy = await pdfjsLib
-          .getDocument({ data: new Uint8Array(bytes) })
-          .promise;
+        const previewWorker =
+          typeof pdfjsLib.PDFWorker === 'function' ? new pdfjsLib.PDFWorker() : null;
+        const loadingTask = pdfjsLib.getDocument({
+          data: new Uint8Array(bytes),
+          useWorkerFetch: false,
+          useSystemFonts: true,
+          verbosity: 0,
+          ...(previewWorker ? { worker: previewWorker } : {}),
+        });
+        this.pdfPreviewWorker = previewWorker;
+        this.pdfLoadingTask = loadingTask;
+        const proxy = (await loadingTask.promise) as unknown as PdfJsDocProxyLike;
+        if (seq !== this.renderSeq) {
+          void loadingTask.destroy?.().catch(() => {});
+          previewWorker?.destroy?.();
+          return;
+        }
+        this.pdfProxy = proxy;
       }
-      const page = await this.pdfProxy!.getPage!(this.currentPage());
+
+      page = await this.pdfProxy!.getPage!(this.currentPage());
+      if (seq !== this.renderSeq) return;
+
       const unscaled = page.getViewport({ scale: 1 });
       const scale = Math.min(1.4, 460 / Math.max(1, unscaled.width));
       const vp = page.getViewport({ scale });
       canvas.width = Math.max(1, Math.round(vp.width));
       canvas.height = Math.max(1, Math.round(vp.height));
       await page.render({ canvasContext: ctx, viewport: vp, canvas }).promise;
+      if (seq !== this.renderSeq) return;
+
       this.previewAvailable.set(true);
     } catch {
-      this.previewAvailable.set(false);
+      if (seq === this.renderSeq) {
+        this.previewAvailable.set(false);
+      }
+    } finally {
+      try {
+        page?.cleanup?.();
+      } catch {
+        // Ignore cleanup errors on destroyed proxies
+      }
+      this.cdr.markForCheck();
+    }
+  }
+
+  private createWorkerSafe(): Worker | null {
+    if (typeof Worker === 'undefined') return null;
+    try {
+      return new Worker(new URL('./worker', import.meta.url), { type: 'module' });
+    } catch {
+      return null;
     }
   }
 
   private async runWorkerCluster(
     request: Extract<PdfTableWorkerRequest, { type: 'cluster' }>
   ): Promise<PdfTableExtractorResult> {
-    if (typeof Worker !== 'undefined') {
-      try {
-        return await new Promise<PdfTableExtractorResult>((resolve, reject) => {
-          try {
-            const worker = new Worker(new URL('./worker', import.meta.url), {
-              type: 'module',
-            });
-            this.activeWorker = worker;
-
-            worker.onmessage = (event: MessageEvent<PdfTableWorkerResponse>) => {
-              const msg = event.data;
-              if (msg.type === 'progress') {
-                this.progressPercent.set(msg.percent);
-                this.progressStage.set(msg.stage);
-                return;
-              }
-              if (msg.type === 'cluster_done') {
-                this.terminateWorker();
-                resolve(msg.result);
-              }
-            };
-
-            worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
-            };
-
-            worker.postMessage(request);
-          } catch (err) {
-            this.terminateWorker();
-            reject(err);
-          }
-        });
-      } catch {
-        // Fallback when Worker runtime is unavailable
-      }
+    const worker = this.createWorkerSafe();
+    if (!worker) {
+      return extractTablesFromTokens(
+        request.tokens,
+        request.pageCount,
+        request.options
+      );
     }
 
-    return extractTablesFromTokens(
-      request.tokens,
-      request.pageCount,
-      request.options
-    );
+    this.activeWorker = worker;
+    return new Promise<PdfTableExtractorResult>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<PdfTableWorkerResponse>) => {
+        const msg = event.data;
+        if (msg.type === 'progress') {
+          this.progressPercent.set(msg.percent);
+          this.progressStage.set(this.mapProgressStage(msg.stage));
+          return;
+        }
+        if (msg.type === 'cluster_done') {
+          this.terminateWorker();
+          resolve(msg.result);
+        }
+      };
+
+      worker.onerror = (err) => {
+        this.terminateWorker();
+        reject(new Error(err.message || 'Worker execution failed.'));
+      };
+
+      worker.postMessage(request);
+    });
   }
 
   private async runWorkerExport(
     request: Extract<PdfTableWorkerRequest, { type: 'export' }>
   ): Promise<TableExportArtifact> {
-    if (typeof Worker !== 'undefined') {
-      try {
-        return await new Promise<TableExportArtifact>((resolve, reject) => {
-          try {
-            const worker = new Worker(new URL('./worker', import.meta.url), {
-              type: 'module',
-            });
-            this.activeWorker = worker;
-
-            worker.onmessage = (event: MessageEvent<PdfTableWorkerResponse>) => {
-              const msg = event.data;
-              if (msg.type === 'export_done') {
-                this.terminateWorker();
-                resolve(msg.artifact);
-              }
-            };
-
-            worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
-            };
-
-            worker.postMessage(request);
-          } catch (err) {
-            this.terminateWorker();
-            reject(err);
-          }
-        });
-      } catch {
-        // Fallback when Worker runtime is unavailable
+    const worker = this.createWorkerSafe();
+    if (!worker) {
+      if (request.format === 'xlsx') {
+        return exportTablesToXlsx(
+          request.tables,
+          request.baseFileName,
+          request.sanitizeCsvFormulas
+        );
       }
+      if (request.format === 'csv') {
+        return exportTablesToCsv(
+          request.tables,
+          request.baseFileName,
+          request.sanitizeCsvFormulas
+        );
+      }
+      return exportTablesToJson(request.tables, request.baseFileName);
     }
 
-    if (request.format === 'xlsx') {
-      return exportTablesToXlsx(
-        request.tables,
-        request.baseFileName,
-        request.sanitizeCsvFormulas
-      );
-    }
-    if (request.format === 'csv') {
-      return exportTablesToCsv(
-        request.tables,
-        request.baseFileName,
-        request.sanitizeCsvFormulas
-      );
-    }
-    return exportTablesToJson(request.tables, request.baseFileName);
+    this.activeWorker = worker;
+    return new Promise<TableExportArtifact>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<PdfTableWorkerResponse>) => {
+        const msg = event.data;
+        if (msg.type === 'export_done') {
+          this.terminateWorker();
+          resolve(msg.artifact);
+        }
+      };
+
+      worker.onerror = (err) => {
+        this.terminateWorker();
+        reject(new Error(err.message || 'Worker execution failed.'));
+      };
+
+      worker.postMessage(request);
+    });
   }
 
   private terminateWorker(): void {
@@ -519,10 +587,28 @@ export class PdfTableExtractorComponent implements OnDestroy {
   }
 
   private destroyPdfProxy(): void {
-    if (this.pdfProxy?.destroy) {
-      void this.pdfProxy.destroy();
+    try {
+      if (typeof this.pdfProxy?.destroy === 'function') {
+        void this.pdfProxy.destroy();
+      }
+    } catch {
+      // Ignore proxy teardown errors
     }
     this.pdfProxy = null;
+
+    try {
+      void this.pdfLoadingTask?.destroy?.();
+    } catch {
+      // Ignore loading task teardown errors
+    }
+    this.pdfLoadingTask = null;
+
+    try {
+      this.pdfPreviewWorker?.destroy?.();
+    } catch {
+      // Ignore worker teardown errors
+    }
+    this.pdfPreviewWorker = null;
   }
 
   private revokeAllObjectUrls(): void {

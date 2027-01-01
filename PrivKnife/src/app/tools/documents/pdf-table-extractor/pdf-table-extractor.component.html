@@ -16,16 +16,16 @@
   }
 
   @if (largeFileWarning()) {
-    <div class="c-pdf-table-extractor__alert c-pdf-table-extractor__alert--warn g--margin-bottom-4">
-      Large PDF (&gt;100 MB) loaded. Spatial table clustering and export run strictly inside local browser memory.
+    <div class="c-pdf-table-extractor__alert c-pdf-table-extractor__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfTableExtractor.largeFileWarning' | translate }}
     </div>
   }
 
   @if (isScannedFallbackNeeded()) {
-    <div class="c-pdf-table-extractor__alert c-pdf-table-extractor__alert--warn g--margin-bottom-4">
+    <div class="c-pdf-table-extractor__alert c-pdf-table-extractor__alert--warn g--margin-bottom-4" role="status">
       {{ 'tools.pdfTableExtractor.scannedNotice' | translate }}
       <a class="c-pdf-table-extractor__link" routerLink="/tools/local-ocr-text-extractor">
-        Open Local OCR Text Extractor →
+        {{ 'tools.pdfTableExtractor.openOcrLink' | translate }}
       </a>
     </div>
   }
@@ -35,7 +35,7 @@
       <app-card [title]="'tools.pdfTableExtractor.uploadTitle' | translate" class="g--margin-bottom-4">
         <app-dropzone
           [title]="'tools.pdfTableExtractor.uploadTitle' | translate"
-          subtitle="Drop a digital PDF ledger, bank statement, or report (zero upload)"
+          [subtitle]="'tools.pdfTableExtractor.dropzoneSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="250"
@@ -51,7 +51,7 @@
           </button>
           @if (pdfBytes()) {
             <span class="c-pdf-table-extractor__meta">
-              {{ pdfFileName() }} ({{ formattedInputSize() }} • {{ pageCount() }} pages)
+              {{ 'tools.pdfTableExtractor.fileMeta' | translate:{ name: pdfFileName(), size: formattedInputSize(), count: pageCount() } }}
             </span>
           }
         </div>
@@ -60,51 +60,56 @@
       @if (pdfBytes()) {
         <app-card [title]="'tools.pdfTableExtractor.settingsTitle' | translate" class="g--margin-bottom-4">
           <div class="c-pdf-table-extractor__checks g--margin-bottom-3">
-            <label class="c-pdf-table-extractor__check">
+            <label class="c-pdf-table-extractor__check" for="tbl-merge">
               <input
+                id="tbl-merge"
                 type="checkbox"
                 [ngModel]="mergeAllPages()"
                 (ngModelChange)="setMergeAllPages($event)"
               />
-              Merge All Pages into Single Table
+              <span>{{ 'tools.pdfTableExtractor.mergeAllPagesLabel' | translate }}</span>
             </label>
-            <label class="c-pdf-table-extractor__check">
+            <label class="c-pdf-table-extractor__check" for="tbl-strip">
               <input
+                id="tbl-strip"
                 type="checkbox"
                 [ngModel]="stripRepeatedHeaders()"
                 (ngModelChange)="setStripRepeatedHeaders($event)"
               />
-              Strip Repeated Page Headers
+              <span>{{ 'tools.pdfTableExtractor.stripRepeatedHeadersLabel' | translate }}</span>
             </label>
-            <label class="c-pdf-table-extractor__check">
+            <label class="c-pdf-table-extractor__check" for="tbl-header">
               <input
+                id="tbl-header"
                 type="checkbox"
                 [ngModel]="firstRowAsHeader()"
                 (ngModelChange)="setFirstRowAsHeader($event)"
               />
-              First Row as Column Headers
+              <span>{{ 'tools.pdfTableExtractor.firstRowAsHeaderLabel' | translate }}</span>
             </label>
-            <label class="c-pdf-table-extractor__check">
+            <label class="c-pdf-table-extractor__check" for="tbl-numeric">
               <input
+                id="tbl-numeric"
                 type="checkbox"
                 [ngModel]="detectNumericTypes()"
                 (ngModelChange)="setDetectNumericTypes($event)"
               />
-              Parse Currency, Percentages &amp; Numbers
+              <span>{{ 'tools.pdfTableExtractor.detectNumericTypesLabel' | translate }}</span>
             </label>
-            <label class="c-pdf-table-extractor__check">
+            <label class="c-pdf-table-extractor__check" for="tbl-formulas">
               <input
+                id="tbl-formulas"
                 type="checkbox"
                 [ngModel]="sanitizeCsvFormulas()"
                 (ngModelChange)="setSanitizeCsvFormulas($event)"
               />
-              Formula Injection Protection (=, +, @)
+              <span>{{ 'tools.pdfTableExtractor.sanitizeCsvFormulasLabel' | translate }}</span>
             </label>
           </div>
 
           <div class="c-pdf-table-extractor__grid-2 g--margin-bottom-3">
             <div class="c-input">
-              <label class="c-input__label" for="tbl-gap">Min Column Gap (pt)</label>
+              <label class="c-input__label" for="tbl-gap">{{ 'tools.pdfTableExtractor.minColumnGapLabel' | translate }}</label>
               <input
                 id="tbl-gap"
                 type="number"
@@ -116,22 +121,22 @@
               />
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="tbl-dec">Decimal Separator</label>
+              <label class="c-input__label" for="tbl-dec">{{ 'tools.pdfTableExtractor.decimalSeparatorLabel' | translate }}</label>
               <select
                 id="tbl-dec"
                 class="c-input__control"
                 [ngModel]="decimalSeparator()"
                 (ngModelChange)="setDecimalSeparator($event)"
               >
-                <option value=".">Dot (1,234.56)</option>
-                <option value=",">Comma (1.234,56)</option>
+                <option value=".">{{ 'tools.pdfTableExtractor.decimalDotOption' | translate }}</option>
+                <option value=",">{{ 'tools.pdfTableExtractor.decimalCommaOption' | translate }}</option>
               </select>
             </div>
           </div>
 
           <div class="c-pdf-table-extractor__row">
             <button type="button" class="c-button c-button--small c-button--outline" (click)="resetAutoSplits()">
-              Reset Auto Column Dividers
+              {{ 'tools.pdfTableExtractor.resetAutoSplitsBtn' | translate }}
             </button>
             <button type="button" class="c-button c-button--small c-button--outline" (click)="reset()">
               {{ 'tools.pdfTableExtractor.resetBtn' | translate }}
@@ -139,7 +144,31 @@
           </div>
         </app-card>
 
-        <app-card title="Visual Column Guides (Click page to add split)">
+        <app-card [title]="'tools.pdfTableExtractor.visualGuidesTitle' | translate">
+          @if (pageCount() > 1) {
+            <div class="c-pdf-table-extractor__row g--margin-bottom-3">
+              <button
+                type="button"
+                class="c-button c-button--small c-button--outline"
+                [disabled]="currentPage() <= 1"
+                (click)="selectPage(currentPage() - 1)"
+              >
+                {{ 'tools.pdfTableExtractor.prevPage' | translate }}
+              </button>
+              <span class="c-pdf-table-extractor__meta">
+                {{ 'tools.pdfTableExtractor.pageIndicator' | translate:{ current: currentPage(), total: pageCount() } }}
+              </span>
+              <button
+                type="button"
+                class="c-button c-button--small c-button--outline"
+                [disabled]="currentPage() >= pageCount()"
+                (click)="selectPage(currentPage() + 1)"
+              >
+                {{ 'tools.pdfTableExtractor.nextPage' | translate }}
+              </button>
+            </div>
+          }
+
           <div class="c-pdf-table-extractor__stage" (click)="onPreviewClick($event)">
             <canvas #previewCanvas class="c-pdf-table-extractor__canvas"></canvas>
             @if (previewAvailable()) {
@@ -156,9 +185,9 @@
                   type="button"
                   class="c-button c-button--small c-button--outline"
                   (click)="removeColumnSplit($index)"
-                  [title]="'Remove column split at ' + x + ' pt'"
+                  [title]="'tools.pdfTableExtractor.splitChipTitle' | translate:{ x: x }"
                 >
-                  Split {{ x }}pt ×
+                  {{ 'tools.pdfTableExtractor.splitChipLabel' | translate:{ x: x } }}
                 </button>
               }
             </div>
@@ -167,17 +196,26 @@
       }
     </div>
 
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-table-extractor__preview-col">
       @if (isProcessing()) {
         <app-card class="g--margin-bottom-4">
-          <app-progress-bar [value]="progressPercent()" [label]="progressStage()" />
+          <div class="c-pdf-table-extractor__progress">
+            <app-progress-bar [value]="progressPercent()" [label]="progressStage()" />
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="cancelProcessing()"
+            >
+              {{ 'tools.pdfTableExtractor.cancelBtn' | translate }}
+            </button>
+          </div>
         </app-card>
       }
 
       <app-card [title]="'tools.pdfTableExtractor.previewTitle' | translate" class="g--margin-bottom-4">
         @if (tables().length > 0) {
           <p class="c-pdf-table-extractor__meta g--margin-bottom-3">
-            Detected {{ tables().length }} table(s) • {{ totalRows() }} data rows
+            {{ 'tools.pdfTableExtractor.detectedSummary' | translate:{ tables: tables().length, rows: totalRows() } }}
           </p>
 
           <div class="c-pdf-table-extractor__actions g--margin-bottom-4">
@@ -191,7 +229,7 @@
               {{ 'tools.pdfTableExtractor.exportJsonBtn' | translate }}
             </button>
             <button type="button" class="c-button c-button--outline" (click)="copyTsv()">
-              {{ copiedTsv() ? 'Copied TSV!' : ('tools.pdfTableExtractor.copyTsvBtn' | translate) }}
+              {{ (copiedTsv() ? 'tools.pdfTableExtractor.copiedTsvLabel' : 'tools.pdfTableExtractor.copyTsvBtn') | translate }}
             </button>
           </div>
 
@@ -219,7 +257,7 @@
           }
         } @else {
           <p class="c-pdf-table-extractor__meta">
-            Upload a digital PDF or click "Load Sample Ledger PDF" to preview extracted rows and export to Excel/CSV/JSON.
+            {{ 'tools.pdfTableExtractor.emptyPreviewState' | translate }}
           </p>
         }
       </app-card>

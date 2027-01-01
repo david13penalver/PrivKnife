@@ -26,6 +26,7 @@ describe('PdfTableExtractorComponent (Seam 3: Angular UI, Column Splitters, Scan
 
     i18nService = TestBed.inject(I18nService);
     await i18nService.setLanguage('en');
+    await i18nService.loadEnglishTools('pdfTableExtractor');
 
     fixture = TestBed.createComponent(PdfTableExtractorComponent);
     component = fixture.componentInstance;
@@ -139,5 +140,51 @@ describe('PdfTableExtractorComponent (Seam 3: Angular UI, Column Splitters, Scan
 
     createUrlSpy.mockRestore();
     revokeUrlSpy.mockRestore();
+  });
+
+  it('maps corrupt PDF errors cleanly, clears largeFileWarning, and recovers on subsequent valid PDF', async () => {
+    const corrupt = new File(
+      [new TextEncoder().encode('%PDF-1.4\ncorrupt!!')],
+      'corrupt.pdf',
+      { type: 'application/pdf' }
+    );
+    Object.defineProperty(corrupt, 'size', { value: 120 * 1024 * 1024 });
+
+    await component.onFileDropped([corrupt]);
+    expect(component.pdfBytes()).toBeNull();
+    expect(component.largeFileWarning()).toBe(false);
+    expect(component.errorMessage()).toBe(
+      i18nService.t('tools.pdfTableExtractor.errCorruptPdf')
+    );
+    expect(component.errorMessage()).not.toContain('Invalid PDF structure');
+
+    const ledgerBytes = await createTwoPageLedgerPdf();
+    await component.onFileDropped([
+      new File([ledgerBytes.buffer as ArrayBuffer], 'recovered.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+    expect(component.errorMessage()).toBeNull();
+    expect(component.tables()).toHaveLength(1);
+    expect(component.totalRows()).toBe(5);
+  });
+
+  it('updates currentPage and clamps within 1..pageCount via selectPage', async () => {
+    const ledgerBytes = await createTwoPageLedgerPdf();
+    await component.onFileDropped([
+      new File([ledgerBytes.buffer as ArrayBuffer], 'two-page.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+
+    expect(component.pageCount()).toBe(2);
+    await component.selectPage(2);
+    expect(component.currentPage()).toBe(2);
+
+    await component.selectPage(99);
+    expect(component.currentPage()).toBe(2);
+
+    await component.selectPage(0);
+    expect(component.currentPage()).toBe(1);
   });
 });

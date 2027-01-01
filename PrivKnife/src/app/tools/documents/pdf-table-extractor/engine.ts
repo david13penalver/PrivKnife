@@ -568,15 +568,22 @@ export async function extractTextTokensWithPdfJs(
   pdfBytes: Uint8Array
 ): Promise<ExtractedPdfTokensResult> {
   const pdfjsLib = await import('pdfjs-dist');
-  if (!isNodeRuntime() && pdfjsLib.GlobalWorkerOptions) {
+  const isNode = isNodeRuntime();
+  if (!isNode && pdfjsLib.GlobalWorkerOptions) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
   }
+
+  const pdfWorker =
+    !isNode && typeof pdfjsLib.PDFWorker === 'function'
+      ? new pdfjsLib.PDFWorker()
+      : undefined;
 
   const loadingTask = pdfjsLib.getDocument({
     data: new Uint8Array(pdfBytes),
     useWorkerFetch: false,
     useSystemFonts: true,
     verbosity: 0,
+    ...(pdfWorker ? { worker: pdfWorker } : {}),
   });
 
   let docProxy: any = null;
@@ -624,10 +631,24 @@ export async function extractTextTokensWithPdfJs(
 
     return { pageCount, pageSizes, tokens };
   } finally {
-    if (typeof docProxy?.destroy === 'function') {
-      await docProxy.destroy();
-    } else if (typeof loadingTask?.destroy === 'function') {
-      await loadingTask.destroy();
+    try {
+      if (typeof docProxy?.destroy === 'function') {
+        await docProxy.destroy();
+      }
+    } catch {
+      // Ignore cleanup errors on failed documents
+    }
+    try {
+      if (typeof loadingTask?.destroy === 'function') {
+        await loadingTask.destroy();
+      }
+    } catch {
+      // Ignore cleanup errors on corrupt/aborted loading tasks
+    }
+    try {
+      pdfWorker?.destroy?.();
+    } catch {
+      // Ignore worker teardown errors
     }
   }
 }
