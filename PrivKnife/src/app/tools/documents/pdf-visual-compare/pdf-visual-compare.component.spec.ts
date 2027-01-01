@@ -22,6 +22,7 @@ describe('PdfVisualCompareComponent (Seam 3: Angular UI, Diff Filters, XSS Safet
 
     i18nService = TestBed.inject(I18nService);
     await i18nService.setLanguage('en');
+    await i18nService.loadEnglishTools('pdfVisualCompare');
 
     fixture = TestBed.createComponent(PdfVisualCompareComponent);
     component = fixture.componentInstance;
@@ -152,5 +153,66 @@ describe('PdfVisualCompareComponent (Seam 3: Angular UI, Diff Filters, XSS Safet
 
     createUrlSpy.mockRestore();
     revokeUrlSpy.mockRestore();
+  });
+
+  it('tracks stale comparison results when options change and clears on re-compare or reset', async () => {
+    const { pdfA, pdfB } = await createContractPdfPair();
+    await component.onFileADropped([
+      new File([pdfA.buffer as ArrayBuffer], 'v1.pdf', { type: 'application/pdf' }),
+    ]);
+    await component.onFileBDropped([
+      new File([pdfB.buffer as ArrayBuffer], 'v2.pdf', { type: 'application/pdf' }),
+    ]);
+
+    await component.compareDocuments();
+    expect(component.isResultStale()).toBe(false);
+
+    component.onSensitivityChange(0.25);
+    expect(component.isResultStale()).toBe(true);
+
+    await component.compareDocuments();
+    expect(component.isResultStale()).toBe(false);
+
+    component.onPageOffsetChange(1);
+    expect(component.isResultStale()).toBe(true);
+
+    component.ignoreCase.set(true);
+    expect(component.isResultStale()).toBe(true);
+
+    component.overlayStyle.set('highlight');
+    expect(component.isResultStale()).toBe(true);
+
+    component.reset();
+    expect(component.isResultStale()).toBe(false);
+    expect(component.lastCompareSignature()).toBeNull();
+  });
+
+  it('maps corrupt PDF errors to user-friendly localized messages', async () => {
+    const { pdfB } = await createContractPdfPair();
+    await component.onFileADropped([
+      new File([new TextEncoder().encode('%PDF-1.4\ncorrupt!!')], 'corrupt.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+    await component.onFileBDropped([
+      new File([pdfB.buffer as ArrayBuffer], 'v2.pdf', { type: 'application/pdf' }),
+    ]);
+
+    await component.compareDocuments();
+    expect(component.compareResult()).toBeNull();
+    expect(component.errorMessage()).toBe(
+      i18nService.t('tools.pdfVisualCompare.errCorruptPdf')
+    );
+  });
+
+  it('sanitizes NaN and floating-point values in onPageOffsetChange', () => {
+    component.onPageOffsetChange('not-a-number');
+    expect(component.pageOffsetB()).toBe(0);
+
+    component.onPageOffsetChange(2.9);
+    expect(component.pageOffsetB()).toBe(2);
+
+    component.onPageOffsetChange(-1.7);
+    expect(component.pageOffsetB()).toBe(-1);
   });
 });

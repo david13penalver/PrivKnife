@@ -1,17 +1,19 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   HostListener,
   OnDestroy,
   ViewChild,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Card, Dropzone, ProgressBar } from '../../../components';
-import { TranslatePipe } from '../../../core/i18n';
+import { I18nService, TranslatePipe } from '../../../core/i18n';
 import {
   buildHtmlDiffReport,
   buildPdfDiffReport,
@@ -51,6 +53,9 @@ function formatFileSize(bytes: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PdfVisualCompareComponent implements OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly i18n = inject(I18nService);
+
   @ViewChild('overlayCanvas') overlayCanvasRef?: ElementRef<HTMLCanvasElement>;
   @ViewChild('sideACanvas') sideACanvasRef?: ElementRef<HTMLCanvasElement>;
   @ViewChild('sideBCanvas') sideBCanvasRef?: ElementRef<HTMLCanvasElement>;
@@ -87,14 +92,38 @@ export class PdfVisualCompareComponent implements OnDestroy {
   readonly errorMessage = signal<string | null>(null);
   readonly largeFileWarning = signal<boolean>(false);
   readonly compareResult = signal<PdfVisualCompareResult | null>(null);
+  readonly lastCompareSignature = signal<string | null>(null);
 
   private activeWorker: Worker | null = null;
   private extractedA: ExtractedPageData[] = [];
   private extractedB: ExtractedPageData[] = [];
   private createdObjectUrls = new Set<string>();
+  private compareAborted = false;
 
   readonly formattedSizeA = computed(() => formatFileSize(this.fileSizeA()));
   readonly formattedSizeB = computed(() => formatFileSize(this.fileSizeB()));
+
+  private readonly currentCompareSignature = computed(() =>
+    JSON.stringify({
+      fileA: this.fileNameA(),
+      sizeA: this.fileSizeA(),
+      fileB: this.fileNameB(),
+      sizeB: this.fileSizeB(),
+      overlayStyle: this.overlayStyle(),
+      sensitivity: this.pixelSensitivity(),
+      ignoreWhitespace: this.ignoreWhitespace(),
+      ignoreCase: this.ignoreCase(),
+      offsetB: this.pageOffsetB(),
+    })
+  );
+
+  readonly isResultStale = computed<boolean>(() =>
+    Boolean(
+      this.compareResult()?.success &&
+        this.lastCompareSignature() &&
+        this.lastCompareSignature() !== this.currentCompareSignature()
+    )
+  );
 
   readonly currentOptions = computed<PdfCompareOptions>(() => ({
     viewMode: this.viewMode(),
@@ -152,7 +181,36 @@ export class PdfVisualCompareComponent implements OnDestroy {
 
   setViewMode(nextMode: CompareViewMode): void {
     this.viewMode.set(nextMode);
-    setTimeout(() => this.paintActivePairCanvases(), 0);
+    this.cdr.detectChanges();
+    this.paintActivePairCanvases();
+  }
+
+  onSensitivityChange(value: number | string): void {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      this.pixelSensitivity.set(Math.min(0.45, Math.max(0.05, parsed)));
+    }
+  }
+
+  onPageOffsetChange(value: number | string): void {
+    const parsed = Number(value);
+    this.pageOffsetB.set(Number.isFinite(parsed) ? Math.trunc(parsed) : 0);
+  }
+
+  onCurtainSplitChange(value: number | string): void {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) {
+      this.curtainSplitPct.set(Math.min(100, Math.max(0, parsed)));
+    }
+  }
+
+  cancelCompare(): void {
+    if (!this.isProcessing()) return;
+    this.compareAborted = true;
+    this.terminateWorker();
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
+    this.progressStage.set('');
   }
 
   async onFileADropped(files: File[]): Promise<void> {
@@ -179,7 +237,8 @@ export class PdfVisualCompareComponent implements OnDestroy {
 
   selectPair(pairIndex: number): void {
     this.activePairIndex.set(pairIndex);
-    setTimeout(() => this.paintActivePairCanvases(), 0);
+    this.cdr.detectChanges();
+    this.paintActivePairCanvases();
   }
 
   jumpToNextChangedPage(): void {
@@ -217,19 +276,25 @@ export class PdfVisualCompareComponent implements OnDestroy {
     const bytesB = this.pdfBytesB();
     if (!bytesA || !bytesB || this.isProcessing()) return;
 
+    this.compareAborted = false;
     this.isProcessing.set(true);
     this.progressPercent.set(5);
-    this.progressStage.set('Extracting PDF pages locally');
+    this.progressStage.set(this.i18n.t('tools.pdfVisualCompare.stageExtracting'));
     this.errorMessage.set(null);
+    this.lastCompareSignature.set(null);
+
+    const signatureAtStart = this.currentCompareSignature();
 
     try {
       this.extractedA = await extractPagesWithPdfJs(bytesA);
+      if (this.compareAborted) return;
       this.progressPercent.set(20);
-      this.progressStage.set('Extracted Original (A)');
+      this.progressStage.set(this.i18n.t('tools.pdfVisualCompare.stageExtractedA'));
 
       this.extractedB = await extractPagesWithPdfJs(bytesB);
+      if (this.compareAborted) return;
       this.progressPercent.set(35);
-      this.progressStage.set('Running YIQ Pixel & Text Diff');
+      this.progressStage.set(this.i18n.t('tools.pdfVisualCompare.stageRunningDiff'));
 
       const result = await this.runWorkerCompare({
         type: 'compare_frames',
@@ -239,20 +304,28 @@ export class PdfVisualCompareComponent implements OnDestroy {
         pagesB: this.extractedB,
         options: this.currentOptions(),
       });
+      if (this.compareAborted) return;
 
       this.compareResult.set(result);
       if (!result.success) {
-        this.errorMessage.set(result.error || 'PDF comparison failed.');
+        this.errorMessage.set(
+          result.error
+            ? this.mapCompareError(result.error)
+            : this.i18n.t('tools.pdfVisualCompare.errCompareFailed')
+        );
       } else {
+        this.lastCompareSignature.set(signatureAtStart);
         this.activePairIndex.set(1);
-        setTimeout(() => this.paintActivePairCanvases(), 0);
+        this.cdr.detectChanges();
+        this.paintActivePairCanvases();
       }
     } catch (err: unknown) {
-      this.errorMessage.set(
-        err instanceof Error ? err.message : 'Unable to compare PDFs.'
-      );
+      if (this.compareAborted) return;
+      this.errorMessage.set(this.mapCompareError(err));
     } finally {
-      this.isProcessing.set(false);
+      if (!this.compareAborted) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
@@ -295,15 +368,13 @@ export class PdfVisualCompareComponent implements OnDestroy {
     const file = files[0];
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      this.errorMessage.set('Please select a valid .pdf file.');
+      this.errorMessage.set(this.i18n.t('tools.pdfVisualCompare.errInvalidPdf'));
       return;
     }
 
     this.errorMessage.set(null);
     this.compareResult.set(null);
-    if (file.size > LARGE_FILE_THRESHOLD_BYTES) {
-      this.largeFileWarning.set(true);
-    }
+    this.lastCompareSignature.set(null);
 
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (slot === 'A') {
@@ -317,25 +388,64 @@ export class PdfVisualCompareComponent implements OnDestroy {
       this.fileSizeB.set(file.size || bytes.byteLength);
       this.extractedB = [];
     }
+
+    this.largeFileWarning.set(
+      this.fileSizeA() > LARGE_FILE_THRESHOLD_BYTES ||
+        this.fileSizeB() > LARGE_FILE_THRESHOLD_BYTES
+    );
+  }
+
+  private mapCompareError(err: unknown): string {
+    const raw = err instanceof Error ? err.message : String(err ?? '');
+    if (/encrypt/i.test(raw)) return this.i18n.t('tools.pdfVisualCompare.errEncryptedPdf');
+    if (/zero pages/i.test(raw)) return this.i18n.t('tools.pdfVisualCompare.errZeroPages');
+    if (/valid %PDF-|Invalid PDF buffer/i.test(raw)) {
+      return this.i18n.t('tools.pdfVisualCompare.errInvalidPdf');
+    }
+    return this.i18n.t('tools.pdfVisualCompare.errCorruptPdf');
+  }
+
+  private mapProgressStage(stage: string): string {
+    if (/complete/i.test(stage)) return this.i18n.t('tools.pdfVisualCompare.stageComplete');
+    if (/extract/i.test(stage)) return this.i18n.t('tools.pdfVisualCompare.stageExtracting');
+    if (/diff|compar/i.test(stage)) return this.i18n.t('tools.pdfVisualCompare.stageRunningDiff');
+    return stage;
+  }
+
+  private clearCanvas(ref?: ElementRef<HTMLCanvasElement>): void {
+    const canvas = ref?.nativeElement;
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
 
   private paintActivePairCanvases(): void {
     const summary = this.activeSummary();
-    if (!summary) return;
+    if (!summary) {
+      this.clearCanvas(this.overlayCanvasRef);
+      this.clearCanvas(this.sideACanvasRef);
+      this.clearCanvas(this.sideBCanvasRef);
+      return;
+    }
 
     const frameOverlay = summary.overlayFrame;
     const overlayCanvas = this.overlayCanvasRef?.nativeElement;
-    if (overlayCanvas && frameOverlay) {
-      const ctx = overlayCanvas.getContext('2d');
-      if (ctx) {
-        overlayCanvas.width = frameOverlay.width;
-        overlayCanvas.height = frameOverlay.height;
-        const imgData = new ImageData(
-          new Uint8ClampedArray(frameOverlay.data),
-          frameOverlay.width,
-          frameOverlay.height
-        );
-        ctx.putImageData(imgData, 0, 0);
+    if (overlayCanvas) {
+      if (frameOverlay) {
+        const ctx = overlayCanvas.getContext('2d');
+        if (ctx) {
+          overlayCanvas.width = frameOverlay.width;
+          overlayCanvas.height = frameOverlay.height;
+          const imgData = new ImageData(
+            new Uint8ClampedArray(frameOverlay.data),
+            frameOverlay.width,
+            frameOverlay.height
+          );
+          ctx.putImageData(imgData, 0, 0);
+        }
+      } else {
+        this.clearCanvas(this.overlayCanvasRef);
       }
     }
 
@@ -347,96 +457,99 @@ export class PdfVisualCompareComponent implements OnDestroy {
       : undefined;
 
     const canvasA = this.sideACanvasRef?.nativeElement;
-    if (canvasA && pageDataA?.frame) {
-      const ctx = canvasA.getContext('2d');
-      if (ctx) {
-        canvasA.width = pageDataA.frame.width;
-        canvasA.height = pageDataA.frame.height;
-        ctx.putImageData(
-          new ImageData(
-            new Uint8ClampedArray(pageDataA.frame.data),
-            pageDataA.frame.width,
-            pageDataA.frame.height
-          ),
-          0,
-          0
-        );
+    if (canvasA) {
+      if (pageDataA?.frame) {
+        const ctx = canvasA.getContext('2d');
+        if (ctx) {
+          canvasA.width = pageDataA.frame.width;
+          canvasA.height = pageDataA.frame.height;
+          ctx.putImageData(
+            new ImageData(
+              new Uint8ClampedArray(pageDataA.frame.data),
+              pageDataA.frame.width,
+              pageDataA.frame.height
+            ),
+            0,
+            0
+          );
+        }
+      } else {
+        this.clearCanvas(this.sideACanvasRef);
       }
     }
 
     const canvasB = this.sideBCanvasRef?.nativeElement;
-    if (canvasB && pageDataB?.frame) {
-      const ctx = canvasB.getContext('2d');
-      if (ctx) {
-        canvasB.width = pageDataB.frame.width;
-        canvasB.height = pageDataB.frame.height;
-        ctx.putImageData(
-          new ImageData(
-            new Uint8ClampedArray(pageDataB.frame.data),
-            pageDataB.frame.width,
-            pageDataB.frame.height
-          ),
-          0,
-          0
-        );
+    if (canvasB) {
+      if (pageDataB?.frame) {
+        const ctx = canvasB.getContext('2d');
+        if (ctx) {
+          canvasB.width = pageDataB.frame.width;
+          canvasB.height = pageDataB.frame.height;
+          ctx.putImageData(
+            new ImageData(
+              new Uint8ClampedArray(pageDataB.frame.data),
+              pageDataB.frame.width,
+              pageDataB.frame.height
+            ),
+            0,
+            0
+          );
+        }
+      } else {
+        this.clearCanvas(this.sideBCanvasRef);
       }
+    }
+  }
+
+  private createWorkerSafe(): Worker | null {
+    if (typeof Worker === 'undefined') return null;
+    try {
+      return new Worker(new URL('./worker', import.meta.url), { type: 'module' });
+    } catch {
+      return null;
     }
   }
 
   private async runWorkerCompare(
     request: Extract<PdfCompareWorkerRequest, { type: 'compare_frames' }>
   ): Promise<PdfVisualCompareResult> {
-    if (typeof Worker !== 'undefined') {
-      try {
-        return await new Promise<PdfVisualCompareResult>((resolve, reject) => {
-          try {
-            const worker = new Worker(new URL('./worker', import.meta.url), {
-              type: 'module',
-            });
-            this.activeWorker = worker;
-
-            worker.onmessage = (
-              event: MessageEvent<PdfCompareWorkerResponse>
-            ) => {
-              const msg = event.data;
-              if (msg.type === 'progress') {
-                this.progressPercent.set(msg.percent);
-                this.progressStage.set(msg.stage);
-                return;
-              }
-              if (msg.type === 'done') {
-                this.terminateWorker();
-                resolve(msg.result);
-              }
-            };
-
-            worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
-            };
-
-            worker.postMessage(request);
-          } catch (err) {
-            this.terminateWorker();
-            reject(err);
-          }
-        });
-      } catch {
-        // Fallback when Worker runtime is unavailable
-      }
+    const worker = this.createWorkerSafe();
+    if (!worker) {
+      return compareExtractedDocuments(
+        request.fileNameA,
+        request.fileNameB,
+        request.pagesA,
+        request.pagesB,
+        request.options,
+        (percent, stage) => {
+          this.progressPercent.set(percent);
+          this.progressStage.set(this.mapProgressStage(stage));
+        }
+      );
     }
 
-    return compareExtractedDocuments(
-      request.fileNameA,
-      request.fileNameB,
-      request.pagesA,
-      request.pagesB,
-      request.options,
-      (percent, stage) => {
-        this.progressPercent.set(percent);
-        this.progressStage.set(stage);
-      }
-    );
+    this.activeWorker = worker;
+    return new Promise<PdfVisualCompareResult>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<PdfCompareWorkerResponse>) => {
+        const msg = event.data;
+        if (msg.type === 'progress') {
+          this.progressPercent.set(msg.percent);
+          this.progressStage.set(this.mapProgressStage(msg.stage));
+          return;
+        }
+        if (msg.type === 'done') {
+          this.terminateWorker();
+          resolve(msg.result);
+        }
+      };
+
+      worker.onerror = (err) => {
+        this.terminateWorker();
+        reject(new Error(err.message || 'Worker execution failed.'));
+      };
+
+      worker.postMessage(request);
+    });
   }
 
   private triggerBlobDownload(blob: Blob, fileName: string): void {
@@ -457,6 +570,10 @@ export class PdfVisualCompareComponent implements OnDestroy {
   }
 
   private clearMemory(): void {
+    this.compareAborted = false;
+    this.clearCanvas(this.overlayCanvasRef);
+    this.clearCanvas(this.sideACanvasRef);
+    this.clearCanvas(this.sideBCanvasRef);
     this.pdfBytesA.set(null);
     this.fileNameA.set('original.pdf');
     this.fileSizeA.set(0);
@@ -466,6 +583,7 @@ export class PdfVisualCompareComponent implements OnDestroy {
     this.extractedA = [];
     this.extractedB = [];
     this.compareResult.set(null);
+    this.lastCompareSignature.set(null);
     this.activePairIndex.set(1);
     this.isProcessing.set(false);
     this.progressPercent.set(0);

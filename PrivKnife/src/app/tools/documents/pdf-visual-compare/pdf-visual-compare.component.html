@@ -16,8 +16,8 @@
   }
 
   @if (largeFileWarning()) {
-    <div class="c-pdf-compare__alert c-pdf-compare__alert--warn g--margin-bottom-4">
-      Large file (&gt;100 MB) loaded. All comparison pixels and text layers stay strictly in local RAM.
+    <div class="c-pdf-compare__alert c-pdf-compare__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfVisualCompare.largeFileWarning' | translate }}
     </div>
   }
 
@@ -26,7 +26,7 @@
       <app-card [title]="'tools.pdfVisualCompare.uploadATitle' | translate">
         <app-dropzone
           [title]="'tools.pdfVisualCompare.uploadATitle' | translate"
-          subtitle="Original PDF (Version A)"
+          [subtitle]="'tools.pdfVisualCompare.dropzoneASubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="250"
@@ -41,7 +41,7 @@
       <app-card [title]="'tools.pdfVisualCompare.uploadBTitle' | translate">
         <app-dropzone
           [title]="'tools.pdfVisualCompare.uploadBTitle' | translate"
-          subtitle="Revised PDF (Version B)"
+          [subtitle]="'tools.pdfVisualCompare.dropzoneBSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="250"
@@ -65,7 +65,22 @@
       </button>
 
       <div class="c-input">
-        <label class="c-input__label" for="cmp-sens">Pixel Sensitivity</label>
+        <label class="c-input__label" for="cmp-style">{{ 'tools.pdfVisualCompare.overlayStyleLabel' | translate }}</label>
+        <select
+          id="cmp-style"
+          class="c-input__control c-pdf-compare__select"
+          [ngModel]="overlayStyle()"
+          (ngModelChange)="overlayStyle.set($event)"
+        >
+          <option value="overlay">{{ 'tools.pdfVisualCompare.overlayStyleOverlay' | translate }}</option>
+          <option value="highlight">{{ 'tools.pdfVisualCompare.overlayStyleHighlight' | translate }}</option>
+        </select>
+      </div>
+
+      <div class="c-input">
+        <label class="c-input__label" for="cmp-sens">
+          {{ 'tools.pdfVisualCompare.pixelSensitivityLabel' | translate:{ value: (pixelSensitivity() | number:'1.2-2') ?? '0.15' } }}
+        </label>
         <input
           id="cmp-sens"
           type="range"
@@ -73,46 +88,49 @@
           max="0.45"
           step="0.05"
           [ngModel]="pixelSensitivity()"
-          (ngModelChange)="pixelSensitivity.set($event)"
+          (ngModelChange)="onSensitivityChange($event)"
         />
       </div>
 
       <div class="c-input">
-        <label class="c-input__label" for="cmp-offset">Page Offset B</label>
+        <label class="c-input__label" for="cmp-offset">{{ 'tools.pdfVisualCompare.pageOffsetBLabel' | translate }}</label>
         <input
           id="cmp-offset"
           type="number"
           class="c-input__control c-pdf-compare__offset"
           [ngModel]="pageOffsetB()"
-          (ngModelChange)="pageOffsetB.set($event)"
+          (ngModelChange)="onPageOffsetChange($event)"
         />
       </div>
 
-      <label class="c-pdf-compare__check">
+      <label class="c-pdf-compare__check" for="cmp-ws">
         <input
+          id="cmp-ws"
           type="checkbox"
           [ngModel]="ignoreWhitespace()"
           (ngModelChange)="ignoreWhitespace.set($event)"
         />
-        Ignore Whitespace
+        <span>{{ 'tools.pdfVisualCompare.ignoreWhitespaceLabel' | translate }}</span>
       </label>
 
-      <label class="c-pdf-compare__check">
+      <label class="c-pdf-compare__check" for="cmp-case">
         <input
+          id="cmp-case"
           type="checkbox"
           [ngModel]="ignoreCase()"
           (ngModelChange)="ignoreCase.set($event)"
         />
-        Ignore Case
+        <span>{{ 'tools.pdfVisualCompare.ignoreCaseLabel' | translate }}</span>
       </label>
 
-      <label class="c-pdf-compare__check">
+      <label class="c-pdf-compare__check" for="cmp-changed">
         <input
+          id="cmp-changed"
           type="checkbox"
           [ngModel]="showChangedOnly()"
           (ngModelChange)="showChangedOnly.set($event)"
         />
-        Changed Pages Only
+        <span>{{ 'tools.pdfVisualCompare.showChangedOnlyLabel' | translate }}</span>
       </label>
 
       <button
@@ -131,10 +149,19 @@
 
   @if (isProcessing()) {
     <app-card class="g--margin-bottom-4">
-      <app-progress-bar
-        [value]="progressPercent()"
-        [label]="progressStage()"
-      />
+      <div class="c-pdf-compare__progress">
+        <app-progress-bar
+          [value]="progressPercent()"
+          [label]="progressStage()"
+        />
+        <button
+          type="button"
+          class="c-button c-button--small c-button--outline"
+          (click)="cancelCompare()"
+        >
+          {{ 'tools.pdfVisualCompare.cancelBtn' | translate }}
+        </button>
+      </div>
     </app-card>
   }
 
@@ -187,17 +214,23 @@
     </div>
 
     <app-card class="g--margin-bottom-4">
+      @if (isResultStale()) {
+        <div class="c-pdf-compare__alert c-pdf-compare__alert--status g--margin-bottom-3" role="status">
+          {{ 'tools.pdfVisualCompare.staleNotice' | translate }}
+        </div>
+      }
+
       <div class="c-pdf-compare__summary-bar">
-        <strong>Changed Pages: {{ res.changedPageCount }} / {{ res.totalPairs }}</strong>
+        <strong>{{ 'tools.pdfVisualCompare.changedPagesSummary' | translate:{ changed: res.changedPageCount, total: res.totalPairs } }}</strong>
         <div class="c-pdf-compare__row">
           <button type="button" class="c-button c-button--small c-button--outline" (click)="jumpToPrevChangedPage()">
-            ← Prev Change
+            {{ 'tools.pdfVisualCompare.prevChangeBtn' | translate }}
           </button>
           <button type="button" class="c-button c-button--small c-button--outline" (click)="jumpToNextChangedPage()">
-            Next Change →
+            {{ 'tools.pdfVisualCompare.nextChangeBtn' | translate }}
           </button>
           <button type="button" class="c-button c-button--small c-button--outline" (click)="downloadHtmlReport()">
-            Export HTML Report
+            {{ 'tools.pdfVisualCompare.exportHtmlBtn' | translate }}
           </button>
           <button type="button" class="c-button c-button--small c-button--primary" (click)="downloadPdfReport()">
             {{ 'tools.pdfVisualCompare.downloadReportBtn' | translate }}
@@ -214,11 +247,11 @@
             [class.c-button--outline]="activePairIndex() !== s.pairIndex"
             (click)="selectPair(s.pairIndex)"
           >
-            Pair {{ s.pairIndex }}
-            @if (s.hasVisualDiff || s.hasTextDiff) {
-              <span>• Diff</span>
+            {{ 'tools.pdfVisualCompare.pairLabel' | translate:{ index: s.pairIndex } }}
+            @if (s.hasVisualDiff || s.hasTextDiff || s.dimensionMismatch) {
+              <span>• {{ 'tools.pdfVisualCompare.pairDiffTag' | translate }}</span>
             } @else {
-              <span>• Match</span>
+              <span>• {{ 'tools.pdfVisualCompare.pairMatchTag' | translate }}</span>
             }
           </button>
         }
@@ -226,9 +259,9 @@
     </app-card>
 
     @if (activeSummary(); as summary) {
-      <app-card [title]="'Pair ' + summary.pairIndex + ' (A: ' + (summary.pageA ?? '-') + ', B: ' + (summary.pageB ?? '-') + ')'">
+      <app-card [title]="'tools.pdfVisualCompare.pairCardTitle' | translate:{ index: summary.pairIndex, pageA: summary.pageA ?? '-', pageB: summary.pageB ?? '-' }">
         <p class="c-pdf-compare__meta g--margin-bottom-3">
-          Visual Delta: {{ summary.visualChangePercent }}% • Text Additions: +{{ summary.textAdditions }} • Deletions: -{{ summary.textDeletions }}
+          {{ 'tools.pdfVisualCompare.pairStats' | translate:{ delta: summary.visualChangePercent, additions: summary.textAdditions, deletions: summary.textDeletions } }}
         </p>
 
         @if (viewMode() === 'text_diff') {
@@ -250,31 +283,59 @@
         } @else if (viewMode() === 'side_by_side') {
           <div class="l-columns l-columns--2">
             <div class="l-columns__area">
-              <p class="c-pdf-compare__meta">Original (A)</p>
-              <canvas #sideACanvas class="c-pdf-compare__canvas"></canvas>
+              <p class="c-pdf-compare__meta g--margin-bottom-2">{{ 'tools.pdfVisualCompare.originalALabel' | translate }}</p>
+              @if (summary.pageA !== null) {
+                <canvas #sideACanvas class="c-pdf-compare__canvas"></canvas>
+              } @else {
+                <div class="c-pdf-compare__empty-page">{{ 'tools.pdfVisualCompare.noMatchingPageA' | translate }}</div>
+              }
             </div>
             <div class="l-columns__area">
-              <p class="c-pdf-compare__meta">Revised (B)</p>
-              <canvas #sideBCanvas class="c-pdf-compare__canvas"></canvas>
+              <p class="c-pdf-compare__meta g--margin-bottom-2">{{ 'tools.pdfVisualCompare.revisedBLabel' | translate }}</p>
+              @if (summary.pageB !== null) {
+                <canvas #sideBCanvas class="c-pdf-compare__canvas"></canvas>
+              } @else {
+                <div class="c-pdf-compare__empty-page">{{ 'tools.pdfVisualCompare.noMatchingPageB' | translate }}</div>
+              }
             </div>
           </div>
         } @else {
-          <div class="g--margin-bottom-3">
-            <label class="c-input__label" for="curtain-range">Curtain Divider ({{ curtainSplitPct() }}%)</label>
+          <div class="g--margin-bottom-3 c-pdf-compare__curtain-control">
+            <label class="c-input__label" for="curtain-range">
+              {{ 'tools.pdfVisualCompare.curtainDividerLabel' | translate:{ pct: curtainSplitPct() } }}
+            </label>
             <input
               id="curtain-range"
               type="range"
               min="0"
               max="100"
               [ngModel]="curtainSplitPct()"
-              (ngModelChange)="curtainSplitPct.set($event)"
+              (ngModelChange)="onCurtainSplitChange($event)"
             />
           </div>
           <div class="c-pdf-compare__curtain">
-            <canvas #sideACanvas class="c-pdf-compare__canvas"></canvas>
-            <div class="c-pdf-compare__curtain-b" [style.width.%]="curtainSplitPct()">
-              <canvas #sideBCanvas class="c-pdf-compare__canvas"></canvas>
+            @if (summary.pageA !== null) {
+              <canvas #sideACanvas class="c-pdf-compare__canvas"></canvas>
+            } @else {
+              <div class="c-pdf-compare__empty-page">{{ 'tools.pdfVisualCompare.noMatchingPageA' | translate }}</div>
+            }
+            <div
+              class="c-pdf-compare__curtain-b"
+              [style.clip-path]="'inset(0 ' + (100 - curtainSplitPct()) + '% 0 0)'"
+            >
+              @if (summary.pageB !== null) {
+                <canvas #sideBCanvas class="c-pdf-compare__canvas c-pdf-compare__canvas--overlay"></canvas>
+              } @else {
+                <div class="c-pdf-compare__empty-page c-pdf-compare__empty-page--overlay">
+                  {{ 'tools.pdfVisualCompare.noMatchingPageB' | translate }}
+                </div>
+              }
             </div>
+            <div
+              class="c-pdf-compare__curtain-line"
+              [style.left.%]="curtainSplitPct()"
+              aria-hidden="true"
+            ></div>
           </div>
         }
       </app-card>
