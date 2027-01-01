@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   OnDestroy,
@@ -8,7 +9,7 @@ import {
   inject,
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { PDFDocument } from 'pdf-lib';
+import { EncryptedPDFError, PDFDocument } from 'pdf-lib';
 import { Card, Dropzone, ProgressBar } from '../../../components';
 import { TranslatePipe } from '../../../core/i18n';
 import { PdfPreview } from '../../../core/pdf/pdf-preview';
@@ -29,14 +30,18 @@ const LARGE_FILE_THRESHOLD_BYTES = 100 * 1024 * 1024;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PdfCropperBookletComponent implements OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
   private canvas?: HTMLCanvasElement;
   private readonly preview = new PdfPreview();
   private selection = 0;
+  private isLoadingPdf = false;
 
   @ViewChild('previewCanvas')
   set previewCanvasRef(ref: ElementRef<HTMLCanvasElement> | undefined) {
-    this.canvas = ref?.nativeElement;
-    if (this.canvas) void this.renderPreviewCanvas();
+    const next = ref?.nativeElement;
+    if (next === this.canvas) return;
+    this.canvas = next;
+    if (this.canvas && !this.isLoadingPdf) void this.renderPreviewCanvas();
   }
 
   readonly vm = inject(PdfCropperBookletViewModel);
@@ -57,6 +62,14 @@ export class PdfCropperBookletComponent implements OnDestroy {
     this.preview.clear();
     this.vm.clearJob();
     this.vm.pdfBytes.set(null);
+    if (this.canvas) {
+      this.canvas.width = 0;
+      this.canvas.height = 0;
+    }
+  }
+
+  formatImpositionPages(pages: Array<number | null>, blankLabel: string): string {
+    return `[${pages.map((p) => (p === null ? blankLabel : String(p))).join(' | ')}]`;
   }
 
   onHandlePointerDown(side: keyof MarginInsetsPt, event: PointerEvent): void {
@@ -148,11 +161,13 @@ export class PdfCropperBookletComponent implements OnDestroy {
     const file = files[0];
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      this.vm.errorMessage.set('Please select a valid .pdf document.');
+      this.vm.largeFileWarning.set(false);
+      this.vm.errorMessage.set('tools.pdfCropperBooklet.errInvalidPdf');
       return;
     }
 
     const selection = ++this.selection;
+    this.isLoadingPdf = true;
     this.vm.clearJob();
     this.preview.clear();
     this.vm.pdfBytes.set(null);
@@ -169,7 +184,8 @@ export class PdfCropperBookletComponent implements OnDestroy {
       if (selection !== this.selection) return;
       const count = doc.getPageCount();
       if (count <= 0) {
-        this.vm.errorMessage.set('PDF contains zero pages.');
+        this.vm.largeFileWarning.set(false);
+        this.vm.errorMessage.set('tools.pdfCropperBooklet.errZeroPages');
         return;
       }
 
@@ -190,18 +206,27 @@ export class PdfCropperBookletComponent implements OnDestroy {
       this.vm.pageCount.set(count);
       this.vm.currentPage.set(1);
       this.syncCurrentPageDimensions(1);
-
-        await this.renderPreviewCanvas();
+      this.cdr.detectChanges();
+      this.isLoadingPdf = false;
+      await this.renderPreviewCanvas();
     } catch (err: unknown) {
       if (selection !== this.selection) return;
       this.vm.pdfBytes.set(null);
       this.vm.pageCount.set(0);
+      this.vm.largeFileWarning.set(false);
       this.pageVisualSizes = [];
+      const isEncrypted =
+        err instanceof EncryptedPDFError ||
+        (err instanceof Error && /encrypt/i.test(err.message));
       this.vm.errorMessage.set(
-        err instanceof Error
-          ? err.message
-          : 'Unable to open PDF. It may be corrupted or encrypted.'
+        isEncrypted
+          ? 'tools.pdfCropperBooklet.errEncryptedPdf'
+          : 'tools.pdfCropperBooklet.errCorruptPdf'
       );
+    } finally {
+      if (selection === this.selection) {
+        this.isLoadingPdf = false;
+      }
     }
   }
 
@@ -223,7 +248,7 @@ export class PdfCropperBookletComponent implements OnDestroy {
       const offscreen = document.createElement('canvas');
       const ctx = offscreen.getContext('2d');
       if (!ctx) {
-        this.vm.errorMessage.set('Canvas 2D context is unavailable for whitespace scan.');
+        this.vm.errorMessage.set('tools.pdfCropperBooklet.errCanvasUnavailable');
         return;
       }
 
@@ -246,7 +271,7 @@ export class PdfCropperBookletComponent implements OnDestroy {
       offscreen.height = 0;
 
       if (scan.isBlank) {
-        this.vm.errorMessage.set('Selected page appears blank; keeping current margins.');
+        this.vm.errorMessage.set('tools.pdfCropperBooklet.errBlankPage');
         return;
       }
 
@@ -254,9 +279,9 @@ export class PdfCropperBookletComponent implements OnDestroy {
       this.vm.form.controls.insetRightPt.setValue(scan.insetsPt.right);
       this.vm.form.controls.insetBottomPt.setValue(scan.insetsPt.bottom);
       this.vm.form.controls.insetLeftPt.setValue(scan.insetsPt.left);
-    } catch (err: unknown) {
+    } catch {
       if (bytes === this.vm.pdfBytes()) {
-        this.vm.errorMessage.set(err instanceof Error ? err.message : 'Auto-trim scan failed.');
+        this.vm.errorMessage.set('tools.pdfCropperBooklet.errAutoTrimFailed');
       }
     } finally {
       if (bytes === this.vm.pdfBytes()) this.vm.isScanningWhitespace.set(false);

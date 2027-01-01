@@ -63,8 +63,8 @@
   }
 
   @if (vm.largeFileWarning()) {
-    <div class="c-pdf-cropper__alert c-pdf-cropper__alert--warn g--margin-bottom-4">
-      Large file (&gt;100 MB) loaded. Page boxes and impositions run locally in browser memory.
+    <div class="c-pdf-cropper__alert c-pdf-cropper__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfCropperBooklet.largeFileWarn' | translate }}
     </div>
   }
 
@@ -73,7 +73,7 @@
       <app-card [title]="'tools.pdfCropperBooklet.uploadTitle' | translate" class="g--margin-bottom-4">
         <app-dropzone
           [title]="'tools.pdfCropperBooklet.uploadTitle' | translate"
-          subtitle="Drop a .pdf file to crop margins, normalize sizes, or build a printable booklet"
+          [subtitle]="'tools.pdfCropperBooklet.uploadSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="250"
@@ -89,14 +89,14 @@
           </button>
           @if (vm.pdfBytes()) {
             <span class="c-pdf-cropper__meta">
-              {{ vm.pdfFileName() }} ({{ vm.formattedInputSize() }} • {{ vm.pageCount() }} pages)
+              {{ 'tools.pdfCropperBooklet.fileMeta' | translate:{ name: vm.pdfFileName(), size: vm.formattedInputSize(), count: vm.pageCount() } }}
             </span>
           }
         </div>
       </app-card>
 
       @if (vm.pdfBytes() && vm.mode() === 'crop') {
-        <app-card title="Interactive Crop Preview" class="g--margin-bottom-4">
+        <app-card [title]="'tools.pdfCropperBooklet.cropPreviewTitle' | translate" class="g--margin-bottom-4">
           <div class="c-pdf-cropper__row g--margin-bottom-3">
             <button
               type="button"
@@ -104,10 +104,10 @@
               [disabled]="vm.currentPage() <= 1"
               (click)="selectPreviewPage(vm.currentPage() - 1)"
             >
-              Prev
+              {{ 'tools.pdfCropperBooklet.prevBtn' | translate }}
             </button>
             <span class="c-pdf-cropper__meta">
-              Page {{ vm.currentPage() }} / {{ vm.pageCount() }} ({{ vm.currentPageWidthPt() | number:'1.0-0' }} × {{ vm.currentPageHeightPt() | number:'1.0-0' }} pt)
+              {{ 'tools.pdfCropperBooklet.pageInfo' | translate:{ current: vm.currentPage(), total: vm.pageCount(), w: ((vm.currentPageWidthPt() | number:'1.0-0') ?? 0), h: ((vm.currentPageHeightPt() | number:'1.0-0') ?? 0) } }}
             </span>
             <button
               type="button"
@@ -115,7 +115,7 @@
               [disabled]="vm.currentPage() >= vm.pageCount()"
               (click)="selectPreviewPage(vm.currentPage() + 1)"
             >
-              Next
+              {{ 'tools.pdfCropperBooklet.nextBtn' | translate }}
             </button>
           </div>
 
@@ -136,28 +136,28 @@
                 <button
                   type="button"
                   class="c-pdf-cropper__handle c-pdf-cropper__handle--top"
-                  aria-label="Adjust top crop margin"
+                  [attr.aria-label]="'tools.pdfCropperBooklet.handleTopAria' | translate"
                   (pointerdown)="onHandlePointerDown('top', $event)"
                   (keydown)="onOverlayKeydown('top', $event)"
                 ></button>
                 <button
                   type="button"
                   class="c-pdf-cropper__handle c-pdf-cropper__handle--right"
-                  aria-label="Adjust right crop margin"
+                  [attr.aria-label]="'tools.pdfCropperBooklet.handleRightAria' | translate"
                   (pointerdown)="onHandlePointerDown('right', $event)"
                   (keydown)="onOverlayKeydown('right', $event)"
                 ></button>
                 <button
                   type="button"
                   class="c-pdf-cropper__handle c-pdf-cropper__handle--bottom"
-                  aria-label="Adjust bottom crop margin"
+                  [attr.aria-label]="'tools.pdfCropperBooklet.handleBottomAria' | translate"
                   (pointerdown)="onHandlePointerDown('bottom', $event)"
                   (keydown)="onOverlayKeydown('bottom', $event)"
                 ></button>
                 <button
                   type="button"
                   class="c-pdf-cropper__handle c-pdf-cropper__handle--left"
-                  aria-label="Adjust left crop margin"
+                  [attr.aria-label]="'tools.pdfCropperBooklet.handleLeftAria' | translate"
                   (pointerdown)="onHandlePointerDown('left', $event)"
                   (keydown)="onOverlayKeydown('left', $event)"
                 ></button>
@@ -166,28 +166,28 @@
           </div>
 
           <p class="c-pdf-cropper__meta g--margin-top-3">
-            Note: PDF CropBox updates visible margins non-destructively. For permanent redaction of sensitive margin text, use the PDF Redaction tool.
+            {{ 'tools.pdfCropperBooklet.cropBoxNote' | translate }}
           </p>
         </app-card>
       }
 
       @if (vm.pdfBytes() && (vm.mode() === 'booklet' || vm.mode() === 'nup')) {
-        <app-card title="Sheet Imposition Map Preview" class="g--margin-bottom-4">
+        <app-card [title]="'tools.pdfCropperBooklet.impositionTitle' | translate" class="g--margin-bottom-4">
           <div class="c-pdf-cropper__table-wrap">
             <table class="c-pdf-cropper__table">
               <thead>
                 <tr>
-                  <th>Sheet</th>
-                  <th>Side</th>
-                  <th>Page Order</th>
+                  <th>{{ 'tools.pdfCropperBooklet.colSheet' | translate }}</th>
+                  <th>{{ 'tools.pdfCropperBooklet.colSide' | translate }}</th>
+                  <th>{{ 'tools.pdfCropperBooklet.colOrder' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (entry of (vm.mode() === 'booklet' ? vm.bookletPreviewMap() : vm.nupPreviewMap()); track $index) {
                   <tr>
                     <td>{{ entry.sheet }}</td>
-                    <td>{{ entry.side | uppercase }}</td>
-                    <td>[{{ entry.pages.join(' | ') }}]</td>
+                    <td>{{ (entry.side === 'front' ? 'tools.pdfCropperBooklet.sideFront' : 'tools.pdfCropperBooklet.sideBack') | translate }}</td>
+                    <td>{{ formatImpositionPages(entry.pages, ('tools.pdfCropperBooklet.blankSlot' | translate)) }}</td>
                   </tr>
                 }
               </tbody>
@@ -197,50 +197,63 @@
       }
     </div>
 
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-cropper__right-col">
       <app-card [title]="'tools.pdfCropperBooklet.settingsTitle' | translate" class="g--margin-bottom-4">
         @if (vm.mode() === 'crop') {
           <div class="c-pdf-cropper__row g--margin-bottom-3">
-            <button
-              type="button"
-              class="c-button c-button--small"
-              [class.c-button--primary]="vm.unit() === 'pt'"
-              [class.c-button--outline]="vm.unit() !== 'pt'"
-              (click)="vm.setUnit('pt')"
-            >
-              pt
-            </button>
-            <button
-              type="button"
-              class="c-button c-button--small"
-              [class.c-button--primary]="vm.unit() === 'mm'"
-              [class.c-button--outline]="vm.unit() !== 'mm'"
-              (click)="vm.setUnit('mm')"
-            >
-              mm
-            </button>
-            <button
-              type="button"
-              class="c-button c-button--small"
-              [class.c-button--primary]="vm.unit() === 'in'"
-              [class.c-button--outline]="vm.unit() !== 'in'"
-              (click)="vm.setUnit('in')"
-            >
-              in
-            </button>
+            <div class="c-pdf-cropper__row" role="group" [attr.aria-label]="'tools.pdfCropperBooklet.unitGroupAria' | translate">
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="vm.unit() === 'pt'"
+                [class.c-button--outline]="vm.unit() !== 'pt'"
+                [attr.aria-pressed]="vm.unit() === 'pt'"
+                (click)="vm.setUnit('pt')"
+              >
+                pt
+              </button>
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="vm.unit() === 'mm'"
+                [class.c-button--outline]="vm.unit() !== 'mm'"
+                [attr.aria-pressed]="vm.unit() === 'mm'"
+                (click)="vm.setUnit('mm')"
+              >
+                mm
+              </button>
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="vm.unit() === 'in'"
+                [class.c-button--outline]="vm.unit() !== 'in'"
+                [attr.aria-pressed]="vm.unit() === 'in'"
+                (click)="vm.setUnit('in')"
+              >
+                in
+              </button>
+            </div>
             <button
               type="button"
               class="c-button c-button--small c-button--outline"
               [disabled]="!vm.pdfBytes() || vm.isScanningWhitespace()"
               (click)="autoTrimWhitespace()"
             >
-              Auto-Trim Whitespace
+              {{ 'tools.pdfCropperBooklet.autoTrimBtn' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              [disabled]="!vm.hasAnyCropInset()"
+              (click)="vm.clearCropInsets()"
+            >
+              {{ 'tools.pdfCropperBooklet.clearMarginsBtn' | translate }}
             </button>
           </div>
 
           <div class="c-pdf-cropper__grid-2 g--margin-bottom-3">
             <div class="c-input">
-              <label class="c-input__label" for="crop-top">Top ({{ vm.unit() }})</label>
+              <label class="c-input__label" for="crop-top">{{ 'tools.pdfCropperBooklet.marginTopLabel' | translate:{ unit: vm.unit() } }}</label>
               <input
                 id="crop-top"
                 type="number"
@@ -252,7 +265,7 @@
               />
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="crop-right">Right ({{ vm.unit() }})</label>
+              <label class="c-input__label" for="crop-right">{{ 'tools.pdfCropperBooklet.marginRightLabel' | translate:{ unit: vm.unit() } }}</label>
               <input
                 id="crop-right"
                 type="number"
@@ -264,7 +277,7 @@
               />
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="crop-bottom">Bottom ({{ vm.unit() }})</label>
+              <label class="c-input__label" for="crop-bottom">{{ 'tools.pdfCropperBooklet.marginBottomLabel' | translate:{ unit: vm.unit() } }}</label>
               <input
                 id="crop-bottom"
                 type="number"
@@ -276,7 +289,7 @@
               />
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="crop-left">Left ({{ vm.unit() }})</label>
+              <label class="c-input__label" for="crop-left">{{ 'tools.pdfCropperBooklet.marginLeftLabel' | translate:{ unit: vm.unit() } }}</label>
               <input
                 id="crop-left"
                 type="number"
@@ -290,62 +303,68 @@
           </div>
 
           @if (vm.hasInvalidCropInsets()) {
-            <div class="c-pdf-cropper__alert c-pdf-cropper__alert--error g--margin-bottom-3">
-              Crop insets exceed current page dimensions (&lt;10 pt remaining).
+            <div class="c-pdf-cropper__alert c-pdf-cropper__alert--error g--margin-bottom-3" role="alert">
+              {{ 'tools.pdfCropperBooklet.invalidInsetsErr' | translate }}
             </div>
           }
 
           <div class="c-input g--margin-bottom-3">
-            <label class="c-input__label" for="crop-scope">Apply Scope</label>
+            <label class="c-input__label" for="crop-scope">{{ 'tools.pdfCropperBooklet.applyScopeLabel' | translate }}</label>
             <select
               id="crop-scope"
               class="c-input__control"
               [formControl]="vm.form.controls.cropScope"
             >
-              <option value="all">All Pages</option>
-              <option value="odd_even_mirrored">Odd / Even Mirrored Margins (Scanned Books)</option>
-              <option value="current">Current Page Only</option>
-              <option value="range">Custom Page Range</option>
+              <option value="all">{{ 'tools.pdfCropperBooklet.scopeAll' | translate }}</option>
+              <option value="odd_even_mirrored">{{ 'tools.pdfCropperBooklet.scopeMirrored' | translate }}</option>
+              <option value="current">{{ 'tools.pdfCropperBooklet.scopeCurrent' | translate }}</option>
+              <option value="range">{{ 'tools.pdfCropperBooklet.scopeRange' | translate }}</option>
             </select>
           </div>
 
           @if (vm.cropScope() === 'range') {
             <div class="c-input g--margin-bottom-3">
-              <label class="c-input__label" for="crop-range">Page Range (e.g. 1-3, 5)</label>
+              <label class="c-input__label" for="crop-range">{{ 'tools.pdfCropperBooklet.pageRangeLabel' | translate }}</label>
               <input
                 id="crop-range"
                 type="text"
                 class="c-input__control"
                 [formControl]="vm.form.controls.pageRange"
+                [attr.aria-invalid]="vm.hasInvalidCropRange()"
               />
+              @if (vm.hasInvalidCropRange()) {
+                <small class="c-pdf-cropper__field-err" role="alert">
+                  {{ 'tools.pdfCropperBooklet.invalidRangeErr' | translate:{ count: vm.pageCount() } }}
+                </small>
+              }
             </div>
           }
         } @else if (vm.mode() === 'resize') {
           <div class="c-pdf-cropper__grid-2 g--margin-bottom-3">
             <div class="c-input">
-              <label class="c-input__label" for="resize-paper">Target Paper</label>
+              <label class="c-input__label" for="resize-paper">{{ 'tools.pdfCropperBooklet.targetPaperLabel' | translate }}</label>
               <select
                 id="resize-paper"
                 class="c-input__control"
                 [formControl]="vm.form.controls.targetPaper"
               >
-                <option value="a4">ISO A4 (210 × 297 mm)</option>
-                <option value="letter">US Letter (8.5 × 11 in)</option>
-                <option value="legal">US Legal (8.5 × 14 in)</option>
-                <option value="a5">ISO A5 (148 × 210 mm)</option>
-                <option value="custom">Custom Dimensions (pt)</option>
+                <option value="a4">{{ 'tools.pdfCropperBooklet.paperA4' | translate }}</option>
+                <option value="letter">{{ 'tools.pdfCropperBooklet.paperLetter' | translate }}</option>
+                <option value="legal">{{ 'tools.pdfCropperBooklet.paperLegal' | translate }}</option>
+                <option value="a5">{{ 'tools.pdfCropperBooklet.paperA5' | translate }}</option>
+                <option value="custom">{{ 'tools.pdfCropperBooklet.paperCustom' | translate }}</option>
               </select>
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="resize-orient">Orientation</label>
+              <label class="c-input__label" for="resize-orient">{{ 'tools.pdfCropperBooklet.orientationLabel' | translate }}</label>
               <select
                 id="resize-orient"
                 class="c-input__control"
                 [formControl]="vm.form.controls.resizeOrientation"
               >
-                <option value="auto">Auto per Page</option>
-                <option value="portrait">Portrait</option>
-                <option value="landscape">Landscape</option>
+                <option value="auto">{{ 'tools.pdfCropperBooklet.oriAuto' | translate }}</option>
+                <option value="portrait">{{ 'tools.pdfCropperBooklet.oriPortrait' | translate }}</option>
+                <option value="landscape">{{ 'tools.pdfCropperBooklet.oriLandscape' | translate }}</option>
               </select>
             </div>
           </div>
@@ -353,43 +372,50 @@
           @if (vm.targetPaper() === 'custom') {
             <div class="c-pdf-cropper__grid-2 g--margin-bottom-3">
               <div class="c-input">
-                <label class="c-input__label" for="resize-cw">Custom Width (pt)</label>
+                <label class="c-input__label" for="resize-cw">{{ 'tools.pdfCropperBooklet.customWidthLabel' | translate }}</label>
                 <input
                   id="resize-cw"
                   type="number"
                   min="20"
                   class="c-input__control"
                   [formControl]="vm.form.controls.customWidthPt"
+                  [attr.aria-invalid]="vm.hasInvalidCustomSize()"
                 />
               </div>
               <div class="c-input">
-                <label class="c-input__label" for="resize-ch">Custom Height (pt)</label>
+                <label class="c-input__label" for="resize-ch">{{ 'tools.pdfCropperBooklet.customHeightLabel' | translate }}</label>
                 <input
                   id="resize-ch"
                   type="number"
                   min="20"
                   class="c-input__control"
                   [formControl]="vm.form.controls.customHeightPt"
+                  [attr.aria-invalid]="vm.hasInvalidCustomSize()"
                 />
               </div>
             </div>
+            @if (vm.hasInvalidCustomSize()) {
+              <div class="c-pdf-cropper__alert c-pdf-cropper__alert--error g--margin-bottom-3" role="alert">
+                {{ 'tools.pdfCropperBooklet.invalidCustomSizeErr' | translate }}
+              </div>
+            }
           }
 
           <div class="c-pdf-cropper__grid-2 g--margin-bottom-4">
             <div class="c-input">
-              <label class="c-input__label" for="resize-scale">Fit Mode</label>
+              <label class="c-input__label" for="resize-scale">{{ 'tools.pdfCropperBooklet.fitModeLabel' | translate }}</label>
               <select
                 id="resize-scale"
                 class="c-input__control"
                 [formControl]="vm.form.controls.scaleMode"
               >
-                <option value="contain">Contain (Preserve Aspect)</option>
-                <option value="stretch">Stretch to Fill</option>
-                <option value="no_scale">Center Without Scaling</option>
+                <option value="contain">{{ 'tools.pdfCropperBooklet.fitContain' | translate }}</option>
+                <option value="stretch">{{ 'tools.pdfCropperBooklet.fitStretch' | translate }}</option>
+                <option value="no_scale">{{ 'tools.pdfCropperBooklet.fitNoScale' | translate }}</option>
               </select>
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="resize-gutter">Binding Gutter (pt)</label>
+              <label class="c-input__label" for="resize-gutter">{{ 'tools.pdfCropperBooklet.gutterLabel' | translate }}</label>
               <input
                 id="resize-gutter"
                 type="number"
@@ -403,50 +429,51 @@
           <div class="c-pdf-cropper__grid-2 g--margin-bottom-3">
             @if (vm.mode() === 'nup') {
               <div class="c-input">
-                <label class="c-input__label" for="nup-count">Pages Per Sheet</label>
+                <label class="c-input__label" for="nup-count">{{ 'tools.pdfCropperBooklet.pagesPerSheetLabel' | translate }}</label>
                 <select
                   id="nup-count"
                   class="c-input__control"
                   [ngModel]="vm.pagesPerSheet()"
                   (ngModelChange)="vm.setPagesPerSheet($event)"
                 >
-                  <option [ngValue]="2">2-Up</option>
-                  <option [ngValue]="4">4-Up</option>
-                  <option [ngValue]="6">6-Up</option>
+                  <option [ngValue]="2">{{ 'tools.pdfCropperBooklet.nup2' | translate }}</option>
+                  <option [ngValue]="4">{{ 'tools.pdfCropperBooklet.nup4' | translate }}</option>
+                  <option [ngValue]="6">{{ 'tools.pdfCropperBooklet.nup6' | translate }}</option>
                 </select>
               </div>
             }
             <div class="c-input">
-              <label class="c-input__label" for="nup-paper">Sheet Size</label>
+              <label class="c-input__label" for="nup-paper">{{ 'tools.pdfCropperBooklet.sheetSizeLabel' | translate }}</label>
               <select
                 id="nup-paper"
                 class="c-input__control"
                 [formControl]="vm.form.controls.nupPaper"
               >
-                <option value="a4">ISO A4</option>
-                <option value="letter">US Letter</option>
+                <option value="a4">{{ 'tools.pdfCropperBooklet.sheetA4' | translate }}</option>
+                <option value="letter">{{ 'tools.pdfCropperBooklet.sheetLetter' | translate }}</option>
               </select>
             </div>
             <div class="c-input">
-              <label class="c-input__label" for="nup-dir">Binding Direction</label>
+              <label class="c-input__label" for="nup-dir">{{ 'tools.pdfCropperBooklet.bindingDirLabel' | translate }}</label>
               <select
                 id="nup-dir"
                 class="c-input__control"
                 [formControl]="vm.form.controls.readingDirection"
               >
-                <option value="ltr">Left-to-Right (LTR)</option>
-                <option value="rtl">Right-to-Left (RTL)</option>
+                <option value="ltr">{{ 'tools.pdfCropperBooklet.dirLtr' | translate }}</option>
+                <option value="rtl">{{ 'tools.pdfCropperBooklet.dirRtl' | translate }}</option>
               </select>
             </div>
           </div>
 
-          <label class="c-pdf-cropper__check g--margin-bottom-4">
+          <div class="c-pdf-cropper__check g--margin-bottom-4">
             <input
+              id="nup-cut-guides"
               type="checkbox"
               [formControl]="vm.form.controls.drawCutGuides"
             />
-            Draw Hairline Trim / Fold Guides
-          </label>
+            <label for="nup-cut-guides">{{ 'tools.pdfCropperBooklet.drawGuidesLabel' | translate }}</label>
+          </div>
         }
 
         <div class="c-pdf-cropper__actions">
@@ -466,26 +493,46 @@
 
       @if (vm.isProcessing()) {
         <app-card class="g--margin-bottom-4">
-          <app-progress-bar
-            [value]="vm.progressPercent()"
-            [label]="vm.progressStage()"
-          />
+          <div class="c-pdf-cropper__progress" aria-live="polite">
+            <app-progress-bar
+              [value]="vm.progressPercent()"
+              [label]="vm.progressStage()"
+            />
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="vm.cancelProcess()"
+            >
+              {{ 'tools.pdfCropperBooklet.cancelBtn' | translate }}
+            </button>
+          </div>
         </app-card>
       }
 
       @if (vm.lastResult(); as res) {
         @if (res.success) {
-          <app-card title="Output Ready">
-            <p class="c-pdf-cropper__meta g--margin-bottom-3">
-              {{ res.fileName }} ({{ vm.formattedOutputSize() }} • {{ res.outputPageCount }} sheets)
-            </p>
-            <button
-              type="button"
-              class="c-button c-button--primary"
-              (click)="downloadResult()"
-            >
-              {{ 'tools.pdfCropperBooklet.downloadBtn' | translate }}
-            </button>
+          @if (vm.isResultStale()) {
+            <div class="c-pdf-cropper__alert c-pdf-cropper__alert--warn g--margin-bottom-3" role="status" aria-live="polite">
+              {{ 'tools.pdfCropperBooklet.staleNotice' | translate }}
+            </div>
+          }
+          <app-card [title]="'tools.pdfCropperBooklet.outputReadyTitle' | translate">
+            <div class="c-pdf-cropper__result">
+              <p class="c-pdf-cropper__meta g--margin-bottom-3">
+                @if (res.mode === 'crop' || res.mode === 'resize') {
+                  <strong>{{ res.fileName }}</strong> ({{ 'tools.pdfCropperBooklet.resultPagesMeta' | translate:{ size: vm.formattedOutputSize(), count: res.outputPageCount } }})
+                } @else {
+                  <strong>{{ res.fileName }}</strong> ({{ 'tools.pdfCropperBooklet.resultSheetsMeta' | translate:{ size: vm.formattedOutputSize(), count: res.outputPageCount } }})
+                }
+              </p>
+              <button
+                type="button"
+                class="c-button c-button--primary"
+                (click)="downloadResult()"
+              >
+                {{ 'tools.pdfCropperBooklet.downloadBtn' | translate }}
+              </button>
+            </div>
           </app-card>
         }
       }

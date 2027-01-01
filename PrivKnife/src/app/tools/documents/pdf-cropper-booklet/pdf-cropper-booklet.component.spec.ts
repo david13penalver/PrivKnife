@@ -231,4 +231,39 @@ describe('PdfCropperBookletComponent (Seam 3: Angular UI, Geometry & Resource Hy
     expect(component.vm.isProcessing()).toBe(false);
   });
 
+  it('validates custom crop ranges and custom paper sizes, clears margins, tracks stale outputs, and formats blank imposition slots', async () => {
+    await component.loadSamplePdf();
+    component.vm.form.controls.cropScope.setValue('range');
+    component.vm.form.controls.pageRange.setValue('abc');
+    expect(component.vm.hasInvalidCropRange()).toBe(true);
+    expect(component.vm.canProcess()).toBe(false);
+
+    component.vm.form.controls.pageRange.setValue('1-2');
+    expect(component.vm.hasInvalidCropRange()).toBe(false);
+    expect(component.vm.canProcess()).toBe(true);
+
+    component.vm.form.controls.insetTopPt.setValue(24);
+    expect(component.vm.hasAnyCropInset()).toBe(true);
+    await component.vm.processDocument();
+    expect(component.vm.lastResult()?.success).toBe(true);
+    expect(component.vm.isResultStale()).toBe(false);
+
+    component.vm.form.controls.insetTopPt.setValue(36);
+    expect(component.vm.isResultStale()).toBe(true);
+
+    await component.vm.processDocument();
+    expect(component.vm.isResultStale()).toBe(false);
+
+    component.vm.clearCropInsets();
+    expect(component.vm.hasAnyCropInset()).toBe(false);
+
+    component.vm.setMode('resize');
+    component.vm.form.controls.targetPaper.setValue('custom');
+    component.vm.form.controls.customWidthPt.setValue(10);
+    expect(component.vm.hasInvalidCustomSize()).toBe(true);
+    expect(component.vm.canProcess()).toBe(false);
+
+    expect(component.formatImpositionPages([null, 1], 'Blank')).toBe('[Blank | 1]');
+  });
+
 });

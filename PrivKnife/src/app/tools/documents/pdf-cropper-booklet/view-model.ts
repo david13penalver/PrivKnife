@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup } from '@angular/forms';
 import { map } from 'rxjs';
 import { PdfExportJob } from '../../../core/pdf/pdf-export-job';
-import { computeBookletImposition, computeNupImposition, ptToUnit, unitToPt } from './engine';
+import { computeBookletImposition, computeNupImposition, parsePageRange, ptToUnit, unitToPt } from './engine';
 import { DEFAULT_CROP_CONFIG, DEFAULT_NUP_CONFIG, DEFAULT_RESIZE_CONFIG } from './test-fixtures';
 import type { PdfCropperBookletOptions, PdfCropperWorkerRequest, PdfCropperBookletResult, CropBookletMode, CropScope, ImpositionSheetEntry, MarginInsetsPt, MeasurementUnit, PaperOrientation, ResizeScaleMode, TargetPaperPreset } from './types';
 
@@ -75,6 +75,7 @@ export class PdfCropperBookletViewModel {
   readonly whiteThreshold = computed(() => this.values().whiteThreshold);
   readonly largeFileWarning = signal(false);
   readonly isScanningWhitespace = signal<boolean>(false);
+  private readonly lastExportSignature = signal<string | null>(null);
 
   // Resize signals
   readonly targetPaper = computed(() => this.values().targetPaper);
@@ -137,6 +138,32 @@ export class PdfCropperBookletViewModel {
     );
   });
 
+  readonly hasInvalidCropRange = computed<boolean>(
+    () =>
+      this.mode() === 'crop' &&
+      this.cropScope() === 'range' &&
+      this.pageCount() > 0 &&
+      parsePageRange(this.pageRange(), this.pageCount()).length === 0
+  );
+
+  readonly hasInvalidCustomSize = computed<boolean>(
+    () =>
+      this.mode() === 'resize' &&
+      this.targetPaper() === 'custom' &&
+      (!Number.isFinite(this.customWidthPt()) ||
+        !Number.isFinite(this.customHeightPt()) ||
+        this.customWidthPt() < 20 ||
+        this.customHeightPt() < 20)
+  );
+
+  readonly hasAnyCropInset = computed<boolean>(
+    () =>
+      this.insetTopPt() > 0 ||
+      this.insetRightPt() > 0 ||
+      this.insetBottomPt() > 0 ||
+      this.insetLeftPt() > 0
+  );
+
   readonly bookletPreviewMap = computed<ImpositionSheetEntry[]>(() =>
     computeBookletImposition(this.pageCount(), this.readingDirection())
   );
@@ -183,16 +210,27 @@ export class PdfCropperBookletViewModel {
     },
   }));
 
+  private readonly currentExportSignature = computed<string>(() =>
+    JSON.stringify({
+      fileName: this.pdfFileName(),
+      size: this.pdfSizeBytes(),
+      pages: this.pageCount(),
+      options: this.currentOptions(),
+    })
+  );
+
+  readonly isResultStale = computed<boolean>(() =>
+    Boolean(
+      this.lastResult()?.success &&
+        this.lastExportSignature() &&
+        this.lastExportSignature() !== this.currentExportSignature()
+    )
+  );
+
   readonly canProcess = computed<boolean>(() => {
     if (!this.pdfBytes() || this.isProcessing()) return false;
-    if (this.mode() === 'crop' && this.hasInvalidCropInsets()) return false;
-    if (
-      this.mode() === 'resize' &&
-      this.targetPaper() === 'custom' &&
-      (this.customWidthPt() < 20 || this.customHeightPt() < 20)
-    ) {
-      return false;
-    }
+    if (this.mode() === 'crop' && (this.hasInvalidCropInsets() || this.hasInvalidCropRange())) return false;
+    if (this.mode() === 'resize' && this.hasInvalidCustomSize()) return false;
     return true;
   });
 
@@ -247,19 +285,31 @@ export class PdfCropperBookletViewModel {
   async processDocument(): Promise<void> {
     const bytes = this.pdfBytes();
     if (!bytes || !this.canProcess()) return;
+    const sig = this.currentExportSignature();
     await this.job.run<PdfCropperWorkerRequest>(
       () => new Worker(new URL('./worker', import.meta.url), { type: 'module' }),
       { type: 'process', pdfBytes: bytes, fileName: this.pdfFileName(), options: this.currentOptions() },
       'Starting local PDF transformation',
       'common.pdfWorkerUnavailable',
     );
+    if (this.lastResult()?.success) {
+      this.lastExportSignature.set(sig);
+    } else {
+      this.lastExportSignature.set(null);
+    }
+  }
+
+  cancelProcess(): void {
+    this.clearJob();
   }
 
   clearJob(): void {
+    this.lastExportSignature.set(null);
     this.job.clear();
   }
 
   resetOptions(): void {
+    this.lastExportSignature.set(null);
     this.form.reset();
     this.unit.set('pt');
   }
