@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '../../../core/i18n';
 import { InvoiceMakerComponent } from './invoice-maker.component';
 import { SAMPLE_INVOICE, SAMPLE_LOGO_BASE64 } from './test-fixtures';
 
@@ -47,6 +48,7 @@ describe('InvoiceMakerComponent (Seam 2: UI, Signals, LocalStorage & Privacy Bou
       providers: [provideRouter([])],
     }).compileComponents();
 
+    await TestBed.inject(I18nService).loadEnglishTools('invoiceMaker');
     fixture = TestBed.createComponent(InvoiceMakerComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -210,5 +212,28 @@ describe('InvoiceMakerComponent (Seam 2: UI, Signals, LocalStorage & Privacy Bou
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrSpy).not.toHaveBeenCalled();
+  });
+
+  it('clamps negative quantity and unitPrice so row total matches subtotal', () => {
+    component.updateLineItem(0, { quantity: -5, unitPrice: 120 });
+    expect(component.invoice().items[0].quantity).toBe(0);
+    expect(component.getLineTotal(component.invoice().items[0])).toBe(0);
+
+    component.updateLineItem(0, { quantity: 2, unitPrice: -50 });
+    expect(component.invoice().items[0].unitPrice).toBe(0);
+    expect(component.getLineTotal(component.invoice().items[0])).toBe(0);
+  });
+
+  it('rejects non-image logo uploads and invalid JSON draft imports', () => {
+    const badLogo = new File(['not an image'], 'bad.txt', { type: 'text/plain' });
+    const fakeInput = { files: [badLogo], value: 'bad.txt' } as unknown as HTMLInputElement;
+    component.onLogoFileInput({ target: fakeInput } as unknown as Event);
+
+    expect(component.invoice().sender.logoBase64).toBeUndefined();
+    expect(component.errorMessage()).toContain('PNG');
+    expect(fakeInput.value).toBe('');
+
+    component.importDraftJson('{not valid json');
+    expect(component.errorMessage()).toContain('Invalid');
   });
 });

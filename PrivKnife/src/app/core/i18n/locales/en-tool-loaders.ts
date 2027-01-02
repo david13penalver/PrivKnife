@@ -46,6 +46,7 @@ export const enToolLoaders = {
   officeHtmlToPdf: () => import('./en-tools/officeHtmlToPdf'),
   pdfRepairMetadata: () => import('./en-tools/pdfRepairMetadata'),
   pdfMerger: () => import('./en-tools/pdfMerger'),
+  invoiceMaker: () => import('./en-tools/invoiceMaker'),
   jsonSqlFormatter: () => import('./en-tools/jsonSqlFormatter'),
   regexTesterDebugger: () => import('./en-tools/regexTesterDebugger'),
   jwtDebuggerStudio: () => import('./en-tools/jwtDebuggerStudio'),

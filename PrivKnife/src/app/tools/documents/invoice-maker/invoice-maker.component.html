@@ -1,0 +1,885 @@
+<div class="l-columns l-columns--1 c-invoice g--margin-x-auto">
+  <!-- Tool Header -->
+  <div class="l-columns__area g--margin-bottom-4 g--text-center">
+    <div class="g--flex-center g--margin-bottom-2">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.invoiceMaker.name' | translate }}</h1>
+    <p class="c-invoice__subtitle g--margin-top-1">
+      {{ 'tools.invoiceMaker.description' | translate }}
+    </p>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="l-columns__area g--margin-bottom-4">
+      <div class="c-invoice__alert" role="alert" aria-live="polite">
+        ⚠️ {{ errorMessage() }}
+      </div>
+    </div>
+  }
+
+  <!-- Mobile Tab Switcher (Visible on small screens) -->
+  <div class="l-columns__area c-invoice__mobile-tabs g--margin-bottom-4">
+    <div class="c-invoice__row">
+      <button
+        type="button"
+        class="c-button c-button--small c-invoice__mobile-tab"
+        [class.c-button--primary]="activeMobileTab() === 'edit'"
+        [class.c-button--outline]="activeMobileTab() !== 'edit'"
+        (click)="setMobileTab('edit')"
+      >
+        ✏️ {{ 'tools.invoiceMaker.tabEdit' | translate }}
+      </button>
+      <button
+        type="button"
+        class="c-button c-button--small c-invoice__mobile-tab"
+        [class.c-button--primary]="activeMobileTab() === 'preview'"
+        [class.c-button--outline]="activeMobileTab() !== 'preview'"
+        (click)="setMobileTab('preview')"
+      >
+        👁️ {{ 'tools.invoiceMaker.tabPreview' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Split Layout -->
+  <div class="l-columns l-columns--2 c-invoice__workspace">
+    <!-- LEFT COLUMN: Live Form Editor -->
+    <div
+      class="l-columns__area c-invoice__editor-col"
+      [class.c-invoice__mobile-hidden]="activeMobileTab() === 'preview'"
+    >
+      <!-- Document Settings & Style Card -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.invoiceMaker.configTitle' | translate">
+          <div class="c-invoice__grid c-invoice__grid--3 g--margin-bottom-4">
+            <!-- Document Type Switcher -->
+            <div class="c-invoice__field">
+              <span class="c-input__label">{{ 'tools.invoiceMaker.docTypeLabel' | translate }}</span>
+              <div class="c-invoice__row">
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="invoice().documentType === 'invoice'"
+                  [class.c-button--outline]="invoice().documentType !== 'invoice'"
+                  (click)="setDocumentType('invoice')"
+                >
+                  {{ 'tools.invoiceMaker.typeInvoice' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="invoice().documentType === 'receipt'"
+                  [class.c-button--outline]="invoice().documentType !== 'receipt'"
+                  (click)="setDocumentType('receipt')"
+                >
+                  {{ 'tools.invoiceMaker.typeReceipt' | translate }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Template Style -->
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="inv-template">
+                {{ 'tools.invoiceMaker.templateLabel' | translate }}
+              </label>
+              <select
+                id="inv-template"
+                class="c-input__control"
+                [ngModel]="invoice().templateStyle"
+                (ngModelChange)="setTemplateStyle($event)"
+              >
+                <option value="modern">{{ 'tools.invoiceMaker.templateModern' | translate }}</option>
+                <option value="classic">{{ 'tools.invoiceMaker.templateClassic' | translate }}</option>
+                <option value="receipt">{{ 'tools.invoiceMaker.templateCompact' | translate }}</option>
+              </select>
+            </div>
+
+            <!-- Currency Selector -->
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="inv-currency">
+                {{ 'tools.invoiceMaker.currencyLabel' | translate }}
+              </label>
+              <select
+                id="inv-currency"
+                class="c-input__control"
+                [ngModel]="invoice().currency"
+                (ngModelChange)="setCurrency($event)"
+              >
+                @for (curr of supportedCurrencies; track curr.code) {
+                  <option [value]="curr.symbol">{{ curr.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <!-- Accent Color Palette & Quick Numbers -->
+          <div class="c-invoice__grid c-invoice__grid--3">
+            <div class="c-invoice__field">
+              <span class="c-input__label">{{ 'tools.invoiceMaker.accentColorLabel' | translate }}</span>
+              <div class="c-invoice__row">
+                @for (color of colorPresets; track color.id) {
+                  <button
+                    type="button"
+                    class="c-invoice__swatch"
+                    [class.c-invoice__swatch--active]="invoice().themeColor === color.hex"
+                    [title]="color.name"
+                    [attr.aria-label]="color.name"
+                    [attr.aria-pressed]="invoice().themeColor === color.hex"
+                    [style.background-color]="color.hex"
+                    (click)="setThemeColor(color.hex)"
+                  ></button>
+                }
+              </div>
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="inv-number">
+                {{
+                  invoice().documentType === 'receipt'
+                    ? ('tools.invoiceMaker.receiptNumberLabel' | translate)
+                    : ('tools.invoiceMaker.invoiceNumberLabel' | translate)
+                }}
+              </label>
+              <input
+                id="inv-number"
+                type="text"
+                class="c-input__control"
+                [ngModel]="invoice().documentNumber"
+                (ngModelChange)="updateDocField('documentNumber', $event)"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="inv-issue-date">
+                {{ 'tools.invoiceMaker.issueDateLabel' | translate }}
+              </label>
+              <input
+                id="inv-issue-date"
+                type="date"
+                class="c-input__control"
+                [ngModel]="invoice().issueDate"
+                (ngModelChange)="updateDocField('issueDate', $event)"
+              />
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Business / Sender Information Card -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.invoiceMaker.senderCardTitle' | translate">
+          <div class="c-invoice__grid c-invoice__grid--2 g--margin-bottom-3">
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="sender-name">
+                {{ 'tools.invoiceMaker.senderNameLabel' | translate }}
+              </label>
+              <input
+                id="sender-name"
+                type="text"
+                class="c-input__control"
+                [placeholder]="'tools.invoiceMaker.senderNamePh' | translate"
+                [ngModel]="invoice().sender.name"
+                (ngModelChange)="updateSender({ name: $event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="sender-email">
+                {{ 'tools.invoiceMaker.senderEmailLabel' | translate }}
+              </label>
+              <input
+                id="sender-email"
+                type="email"
+                class="c-input__control"
+                placeholder="billing@yourdomain.com"
+                [ngModel]="invoice().sender.email"
+                (ngModelChange)="updateSender({ email: $event })"
+              />
+            </div>
+          </div>
+
+          <div class="c-invoice__grid c-invoice__grid--3 g--margin-bottom-3">
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="sender-phone">
+                {{ 'tools.invoiceMaker.phoneLabel' | translate }}
+              </label>
+              <input
+                id="sender-phone"
+                type="text"
+                class="c-input__control"
+                placeholder="+1 (555) 012-3456"
+                [ngModel]="invoice().sender.phone"
+                (ngModelChange)="updateSender({ phone: $event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="sender-tax">
+                {{ 'tools.invoiceMaker.taxIdLabel' | translate }}
+              </label>
+              <input
+                id="sender-tax"
+                type="text"
+                class="c-input__control"
+                placeholder="US-123456789"
+                [ngModel]="invoice().sender.taxId"
+                (ngModelChange)="updateSender({ taxId: $event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="sender-website">
+                {{ 'tools.invoiceMaker.websiteLabel' | translate }}
+              </label>
+              <input
+                id="sender-website"
+                type="text"
+                class="c-input__control"
+                placeholder="https://yourdomain.com"
+                [ngModel]="invoice().sender.website"
+                (ngModelChange)="updateSender({ website: $event })"
+              />
+            </div>
+          </div>
+
+          <div class="c-invoice__field g--margin-bottom-3">
+            <label class="c-input__label" for="sender-address">
+              {{ 'tools.invoiceMaker.addressLabel' | translate }}
+            </label>
+            <textarea
+              id="sender-address"
+              class="c-input__control c-input__control--textarea"
+              rows="2"
+              [placeholder]="'tools.invoiceMaker.addressPh' | translate"
+              [ngModel]="invoice().sender.address"
+              (ngModelChange)="updateSender({ address: $event })"
+            ></textarea>
+          </div>
+
+          <!-- Company Logo Upload -->
+          <div class="c-invoice__field">
+            <label class="c-input__label" for="sender-logo">
+              {{ 'tools.invoiceMaker.logoLabel' | translate }}
+            </label>
+            @if (invoice().sender.logoBase64) {
+              <div class="c-invoice__row">
+                <img
+                  class="c-invoice__logo-preview"
+                  [src]="invoice().sender.logoBase64"
+                  [alt]="'tools.invoiceMaker.logoAlt' | translate"
+                />
+                <button
+                  type="button"
+                  class="c-button c-button--outline c-button--small"
+                  (click)="removeLogo()"
+                >
+                  {{ 'tools.invoiceMaker.removeLogoBtn' | translate }}
+                </button>
+              </div>
+            } @else {
+              <input
+                id="sender-logo"
+                type="file"
+                class="c-invoice__file-input"
+                accept="image/png,image/jpeg,image/webp"
+                (change)="onLogoFileInput($event)"
+              />
+            }
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Client / Recipient Information Card -->
+      <div class="g--margin-bottom-5">
+        <app-card
+          [title]="
+            invoice().documentType === 'receipt'
+              ? ('tools.invoiceMaker.recipientReceiptTitle' | translate)
+              : ('tools.invoiceMaker.recipientInvoiceTitle' | translate)
+          "
+        >
+          <div class="c-invoice__grid c-invoice__grid--2 g--margin-bottom-3">
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="client-name">
+                {{ 'tools.invoiceMaker.clientNameLabel' | translate }}
+              </label>
+              <input
+                id="client-name"
+                type="text"
+                class="c-input__control"
+                [placeholder]="'tools.invoiceMaker.clientNamePh' | translate"
+                [ngModel]="invoice().recipient.name"
+                (ngModelChange)="updateRecipient({ name: $event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="client-email">
+                {{ 'tools.invoiceMaker.clientEmailLabel' | translate }}
+              </label>
+              <input
+                id="client-email"
+                type="email"
+                class="c-input__control"
+                placeholder="client@company.com"
+                [ngModel]="invoice().recipient.email"
+                (ngModelChange)="updateRecipient({ email: $event })"
+              />
+            </div>
+          </div>
+
+          <div class="c-invoice__grid c-invoice__grid--2">
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="client-address">
+                {{ 'tools.invoiceMaker.clientAddressLabel' | translate }}
+              </label>
+              <input
+                id="client-address"
+                type="text"
+                class="c-input__control"
+                [placeholder]="'tools.invoiceMaker.clientAddressPh' | translate"
+                [ngModel]="invoice().recipient.address"
+                (ngModelChange)="updateRecipient({ address: $event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="client-phone">
+                {{ 'tools.invoiceMaker.clientPhoneLabel' | translate }}
+              </label>
+              <input
+                id="client-phone"
+                type="text"
+                class="c-input__control"
+                placeholder="+1 (555) 987-6543"
+                [ngModel]="invoice().recipient.phone"
+                (ngModelChange)="updateRecipient({ phone: $event })"
+              />
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Dynamic Line Items Card -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.invoiceMaker.lineItemsTitle' | translate">
+          @if (invoice().items.length === 0) {
+            <p class="c-invoice__empty-items g--margin-bottom-3">
+              {{ 'tools.invoiceMaker.emptyItemsMsg' | translate }}
+            </p>
+          } @else {
+            <div class="c-invoice__scroll g--margin-bottom-3">
+              <table class="c-invoice__items-table">
+                <thead>
+                  <tr>
+                    <th>{{ 'tools.invoiceMaker.colDescription' | translate }}</th>
+                    <th class="c-invoice__col-qty">{{ 'tools.invoiceMaker.colQty' | translate }}</th>
+                    <th class="c-invoice__col-price">{{ 'tools.invoiceMaker.colUnitPrice' | translate }}</th>
+                    <th class="c-invoice__col-total">{{ 'tools.invoiceMaker.colTotal' | translate }}</th>
+                    <th class="c-invoice__col-actions"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of invoice().items; track item.id; let idx = $index) {
+                    <tr class="c-invoice__item-row">
+                      <td class="c-invoice__cell-desc">
+                        <input
+                          type="text"
+                          class="c-input__control"
+                          [placeholder]="'tools.invoiceMaker.itemDescPh' | translate"
+                          [attr.aria-label]="'tools.invoiceMaker.itemDescPh' | translate"
+                          [ngModel]="item.description"
+                          (ngModelChange)="updateLineItem(idx, { description: $event })"
+                        />
+                      </td>
+                      <td class="c-invoice__cell-qty">
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          class="c-input__control"
+                          [attr.aria-label]="'tools.invoiceMaker.colQty' | translate"
+                          [ngModel]="item.quantity"
+                          (ngModelChange)="updateLineItem(idx, { quantity: +$event })"
+                        />
+                      </td>
+                      <td class="c-invoice__cell-price">
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          class="c-input__control"
+                          [attr.aria-label]="'tools.invoiceMaker.colUnitPrice' | translate"
+                          [ngModel]="item.unitPrice"
+                          (ngModelChange)="updateLineItem(idx, { unitPrice: +$event })"
+                        />
+                      </td>
+                      <td class="c-invoice__cell-total">
+                        {{ formatMoney(getLineTotal(item)) }}
+                      </td>
+                      <td class="c-invoice__cell-actions">
+                        <button
+                          type="button"
+                          class="c-button c-button--outline c-button--small c-invoice__delete-btn"
+                          [title]="'tools.invoiceMaker.deleteItemTitle' | translate"
+                          [attr.aria-label]="'tools.invoiceMaker.deleteItemTitle' | translate"
+                          (click)="removeLineItem(idx)"
+                        >
+                          &times;
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <div class="l-extremo c-invoice__spread">
+            <button
+              type="button"
+              class="c-button c-button--outline c-button--small"
+              (click)="addLineItem()"
+            >
+              + {{ 'tools.invoiceMaker.addItemBtn' | translate }}
+            </button>
+            <div class="c-invoice__muted">
+              {{ 'tools.invoiceMaker.subtotalLabel' | translate }}:
+              <strong>{{ formatMoney(totals().subtotal) }}</strong>
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Financial Adjustments, Taxes & Terms Card -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.invoiceMaker.financialsTitle' | translate">
+          <div class="c-invoice__grid c-invoice__grid--4 g--margin-bottom-4">
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="fin-discount">
+                {{ 'tools.invoiceMaker.discountLabel' | translate }}
+              </label>
+              <input
+                id="fin-discount"
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+                class="c-input__control"
+                [ngModel]="invoice().discountRate"
+                (ngModelChange)="updateFinancials({ discountRate: +$event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="fin-tax">
+                {{ 'tools.invoiceMaker.taxRateLabel' | translate }}
+              </label>
+              <input
+                id="fin-tax"
+                type="number"
+                min="0"
+                step="any"
+                class="c-input__control"
+                [ngModel]="invoice().taxRate"
+                (ngModelChange)="updateFinancials({ taxRate: +$event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="fin-shipping">
+                {{ 'tools.invoiceMaker.shippingLabel' | translate }}
+              </label>
+              <input
+                id="fin-shipping"
+                type="number"
+                min="0"
+                step="any"
+                class="c-input__control"
+                [ngModel]="invoice().shipping"
+                (ngModelChange)="updateFinancials({ shipping: +$event })"
+              />
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="fin-paid">
+                {{ 'tools.invoiceMaker.amountPaidLabel' | translate }}
+              </label>
+              <input
+                id="fin-paid"
+                type="number"
+                min="0"
+                step="any"
+                class="c-input__control"
+                [ngModel]="invoice().amountPaid"
+                (ngModelChange)="updateFinancials({ amountPaid: +$event })"
+              />
+            </div>
+          </div>
+
+          <div class="c-invoice__grid c-invoice__grid--2">
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="fin-notes">
+                {{ 'tools.invoiceMaker.notesLabel' | translate }}
+              </label>
+              <textarea
+                id="fin-notes"
+                class="c-input__control c-input__control--textarea"
+                rows="2"
+                [placeholder]="'tools.invoiceMaker.notesPh' | translate"
+                [ngModel]="invoice().notes"
+                (ngModelChange)="updateDocField('notes', $event)"
+              ></textarea>
+            </div>
+
+            <div class="c-invoice__field">
+              <label class="c-input__label" for="fin-terms">
+                {{ 'tools.invoiceMaker.termsLabel' | translate }}
+              </label>
+              <textarea
+                id="fin-terms"
+                class="c-input__control c-input__control--textarea"
+                rows="2"
+                [placeholder]="'tools.invoiceMaker.termsPh' | translate"
+                [ngModel]="invoice().paymentTerms"
+                (ngModelChange)="updateDocField('paymentTerms', $event)"
+              ></textarea>
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Draft Controls Deck -->
+      <div class="c-invoice__row">
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small"
+          (click)="saveDraftToStorage()"
+        >
+          💾 {{ 'tools.invoiceMaker.saveDraftBtn' | translate }}
+        </button>
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small"
+          (click)="exportDraftJson()"
+        >
+          📤 {{ 'tools.invoiceMaker.exportJsonBtn' | translate }}
+        </button>
+        <label class="c-button c-button--outline c-button--small c-invoice__import-label">
+          📥 {{ 'tools.invoiceMaker.importJsonBtn' | translate }}
+          <input
+            type="file"
+            accept=".json,application/json"
+            class="c-invoice__hidden-input"
+            (change)="onImportFileInput($event)"
+          />
+        </label>
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small"
+          (click)="loadSampleInvoice()"
+        >
+          📋 {{ 'tools.invoiceMaker.loadSampleBtn' | translate }}
+        </button>
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small c-invoice__danger-btn"
+          (click)="resetToDefault()"
+        >
+          🗑️ {{ 'tools.invoiceMaker.resetBtn' | translate }}
+        </button>
+        @if (saveFeedback()) {
+          <span class="c-invoice__feedback" role="status">
+            {{ saveFeedback() }}
+          </span>
+        }
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Sticky Real-Time Paper Preview & Actions -->
+    <div
+      class="l-columns__area c-invoice__preview-col"
+      [class.c-invoice__mobile-hidden]="activeMobileTab() === 'edit'"
+    >
+      <!-- Primary Action Bar -->
+      <div class="c-card c-invoice__pad g--margin-bottom-4">
+        <div class="l-extremo c-invoice__spread">
+          <div>
+            <small>
+              {{
+                invoice().documentType === 'receipt'
+                  ? ('tools.invoiceMaker.receiptSummaryTitle' | translate)
+                  : ('tools.invoiceMaker.invoiceSummaryTitle' | translate)
+              }}
+            </small>
+            <div class="c-invoice__summary-total">
+              {{ formatMoney(totals().grandTotal) }}
+            </div>
+          </div>
+
+          <div class="c-invoice__row">
+            <button
+              type="button"
+              class="c-button c-button--secondary c-button--small"
+              (click)="printPdf()"
+            >
+              🖨️ {{ 'tools.invoiceMaker.printBtn' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--primary"
+              [disabled]="isGenerating()"
+              (click)="downloadPdf()"
+            >
+              @if (isGenerating()) {
+                <span>{{ 'tools.invoiceMaker.compilingBtn' | translate }}</span>
+              } @else {
+                <span>⬇️ {{ 'tools.invoiceMaker.downloadPdfBtn' | translate }}</span>
+              }
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Figures Ribbon -->
+        <div class="c-invoice__figures g--margin-top-3">
+          <div>
+            <small>{{ 'tools.invoiceMaker.subtotalLabel' | translate }}</small>
+            <strong>{{ formatMoney(totals().subtotal) }}</strong>
+          </div>
+          <div>
+            <small>{{ 'tools.invoiceMaker.discountShortLabel' | translate }}</small>
+            <strong>-{{ formatMoney(totals().discountAmount) }}</strong>
+          </div>
+          <div>
+            <small>
+              {{ 'tools.invoiceMaker.taxShortLabel' | translate : { rate: totals().taxRate } }}
+            </small>
+            <strong>{{ formatMoney(totals().taxAmount) }}</strong>
+          </div>
+          <div>
+            <small>{{ 'tools.invoiceMaker.balanceDueLabel' | translate }}</small>
+            <strong
+              [class.c-invoice__due]="totals().balanceDue > 0"
+              [class.c-invoice__paid]="totals().balanceDue === 0"
+            >
+              {{ formatMoney(totals().balanceDue) }}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Vector-Style HTML Paper Preview -->
+      <div class="c-card c-invoice__preview-shell">
+        <div class="c-invoice__preview-bar">
+          <span class="c-invoice__preview-title">
+            {{ 'tools.invoiceMaker.previewHeader' | translate : { number: invoice().documentNumber } }}
+          </span>
+          <button
+            type="button"
+            class="c-button c-button--outline c-button--small c-invoice__refresh-btn"
+            (click)="refreshPreview()"
+          >
+            ↻ {{ 'tools.invoiceMaker.refreshBtn' | translate }}
+          </button>
+        </div>
+
+        <div class="c-invoice__paper-stage">
+          <article
+            class="c-invoice__paper"
+            [class.c-invoice__paper--classic]="invoice().templateStyle === 'classic'"
+            [class.c-invoice__paper--compact]="invoice().templateStyle === 'receipt'"
+          >
+            @if (invoice().templateStyle === 'modern') {
+              <div class="c-invoice__p-bar" [style.background-color]="invoice().themeColor"></div>
+            }
+            @if (invoice().templateStyle === 'classic') {
+              <div class="c-invoice__p-rule" [style.border-color]="invoice().themeColor"></div>
+            }
+
+            <header>
+              <div>
+                @if (invoice().sender.logoBase64) {
+                  <img
+                    [src]="invoice().sender.logoBase64"
+                    [alt]="'tools.invoiceMaker.logoAlt' | translate"
+                  />
+                }
+                <div>
+                  <strong>{{ invoice().sender.name || '—' }}</strong>
+                  @if (invoice().sender.address) {
+                    <span class="c-invoice__pre">{{ invoice().sender.address }}</span>
+                  }
+                  @if (invoice().sender.email) {
+                    <span>{{ invoice().sender.email }}</span>
+                  }
+                  @if (invoice().sender.phone) {
+                    <span>{{ invoice().sender.phone }}</span>
+                  }
+                  @if (invoice().sender.taxId) {
+                    <span>{{ 'tools.invoiceMaker.taxIdLabel' | translate }}: {{ invoice().sender.taxId }}</span>
+                  }
+                </div>
+              </div>
+
+              <div>
+                <h3 [style.color]="invoice().themeColor">
+                  {{
+                    invoice().documentType === 'receipt'
+                      ? ('tools.invoiceMaker.paperReceipt' | translate)
+                      : ('tools.invoiceMaker.paperInvoice' | translate)
+                  }}
+                </h3>
+                <div># {{ invoice().documentNumber || '—' }}</div>
+                <div>{{ 'tools.invoiceMaker.issueDateLabel' | translate }}: {{ invoice().issueDate || '—' }}</div>
+                @if (totals().balanceDue === 0 && totals().grandTotal > 0) {
+                  <span class="c-invoice__p-paid">
+                    {{ 'tools.invoiceMaker.paperPaid' | translate }}
+                  </span>
+                }
+              </div>
+            </header>
+
+            <section>
+              <small>
+                {{
+                  invoice().documentType === 'receipt'
+                    ? ('tools.invoiceMaker.paperIssuedTo' | translate)
+                    : ('tools.invoiceMaker.paperBilledTo' | translate)
+                }}
+              </small>
+              <strong>{{ invoice().recipient.name || '—' }}</strong>
+              @if (recipientSubline(); as subline) {
+                <p>{{ subline }}</p>
+              }
+            </section>
+
+            <div class="c-invoice__scroll">
+              <table>
+                <thead>
+                  <tr [style.background-color]="invoice().themeColor">
+                    <th>{{ 'tools.invoiceMaker.colDescription' | translate }}</th>
+                    <th class="c-invoice__num">{{ 'tools.invoiceMaker.colQty' | translate }}</th>
+                    <th class="c-invoice__num">{{ 'tools.invoiceMaker.colUnitPrice' | translate }}</th>
+                    <th class="c-invoice__num">{{ 'tools.invoiceMaker.colTotal' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of invoice().items; track item.id) {
+                    <tr>
+                      <td>{{ item.description || '—' }}</td>
+                      <td class="c-invoice__num">{{ item.quantity || 0 }}</td>
+                      <td class="c-invoice__num">{{ formatMoney(item.unitPrice || 0) }}</td>
+                      <td class="c-invoice__num"><strong>{{ formatMoney(getLineTotal(item)) }}</strong></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="c-invoice__p-bot">
+              <div>
+                @if (invoice().notes) {
+                  <small>{{ 'tools.invoiceMaker.notesLabel' | translate }}</small>
+                  <p>{{ invoice().notes }}</p>
+                }
+                @if (invoice().paymentTerms) {
+                  <small>{{ 'tools.invoiceMaker.termsLabel' | translate }}</small>
+                  <p>{{ invoice().paymentTerms }}</p>
+                }
+              </div>
+
+              <div>
+                <div>
+                  <span>{{ 'tools.invoiceMaker.subtotalLabel' | translate }}</span>
+                  <span>{{ formatMoney(totals().subtotal) }}</span>
+                </div>
+                @if (totals().discountAmount > 0) {
+                  <div>
+                    <span>{{ 'tools.invoiceMaker.discountShortLabel' | translate }} ({{ totals().discountRate }}%)</span>
+                    <span>-{{ formatMoney(totals().discountAmount) }}</span>
+                  </div>
+                }
+                @if (totals().taxAmount > 0) {
+                  <div>
+                    <span>{{ 'tools.invoiceMaker.taxShortLabel' | translate : { rate: totals().taxRate } }}</span>
+                    <span>{{ formatMoney(totals().taxAmount) }}</span>
+                  </div>
+                }
+                @if (totals().shipping > 0) {
+                  <div>
+                    <span>{{ 'tools.invoiceMaker.shippingLabel' | translate }}</span>
+                    <span>{{ formatMoney(totals().shipping) }}</span>
+                  </div>
+                }
+                <div class="c-invoice__p-grand" [style.background-color]="invoice().themeColor">
+                  <span>{{ 'tools.invoiceMaker.colTotal' | translate }}</span>
+                  <span>{{ formatMoney(totals().grandTotal) }}</span>
+                </div>
+                @if (totals().amountPaid > 0) {
+                  <div>
+                    <span>{{ 'tools.invoiceMaker.amountPaidLabel' | translate }}</span>
+                    <span>{{ formatMoney(totals().amountPaid) }}</span>
+                  </div>
+                }
+                @if (totals().balanceDue > 0) {
+                  <div class="c-invoice__due">
+                    <span>{{ 'tools.invoiceMaker.balanceDueLabel' | translate }}</span>
+                    <span>{{ formatMoney(totals().balanceDue) }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <footer>
+              {{ 'tools.invoiceMaker.paperFooter' | translate }}
+            </footer>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Download Modal -->
+  @if (showDownloadModal()) {
+    <div class="c-modal c-invoice__modal" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
+      <div class="c-modal__backdrop" (click)="closeDownloadModal()"></div>
+      <div class="c-modal__dialog">
+        <div class="c-modal__header">
+          <h2 id="download-modal-title" class="c-modal__title">
+            🎉 {{ 'tools.invoiceMaker.modalTitle' | translate }}
+          </h2>
+          <button
+            type="button"
+            class="c-button c-button--outline c-button--small"
+            (click)="closeDownloadModal()"
+            [attr.aria-label]="'tools.invoiceMaker.modalCloseAria' | translate"
+          >
+            &times;
+          </button>
+        </div>
+        <div class="c-modal__body g--text-center">
+          <p class="c-invoice__muted g--margin-bottom-4">
+            {{ 'tools.invoiceMaker.modalBody' | translate : { file: (invoice().documentNumber || 'doc') + '.pdf' } }}
+          </p>
+          <div class="g--flex-center g--margin-bottom-4">
+            <app-badge variant="privacy">
+              {{ 'common.privacyBadge' | translate }}
+            </app-badge>
+          </div>
+        </div>
+        <div class="c-modal__footer">
+          <button
+            type="button"
+            class="c-button c-button--primary"
+            (click)="closeDownloadModal()"
+          >
+            {{ 'tools.invoiceMaker.modalDoneBtn' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
