@@ -366,8 +366,10 @@ export function generatePaperSvg(options: GridPaperOptions): string {
   let elements = '';
 
   if (options.gridStyle === 'dot') {
-    for (const dot of geometry.dots) {
-      elements += `<circle cx="${dot.x.toFixed(2)}" cy="${dot.y.toFixed(2)}" r="${dotRadius}" fill="${strokeRgba}" />`;
+    if (geometry.printableWidth > 0 && geometry.printableHeight > 0) {
+      const spacing = Math.max(1, options.spacing || 5);
+      const offset = Math.max(dotRadius, 0);
+      elements = `<defs><pattern id="grid-dot-pattern" x="${geometry.printableX}" y="${geometry.printableY}" width="${spacing}" height="${spacing}" patternUnits="userSpaceOnUse"><circle cx="${offset}" cy="${offset}" r="${dotRadius}" fill="${strokeRgba}" /></pattern></defs><rect x="${geometry.printableX}" y="${geometry.printableY}" width="${geometry.printableWidth}" height="${geometry.printableHeight}" fill="url(#grid-dot-pattern)" />`;
     }
   } else {
     for (const line of geometry.lines) {
@@ -397,7 +399,11 @@ export async function generatePaperPdf(
   });
 
   const [r, g, b] = hexToRgb(options.strokeColor || '#94a3b8');
-  const opacity = options.strokeOpacity ?? 0.75;
+  const alpha = Math.max(0.05, Math.min(1, options.strokeOpacity ?? 0.75));
+  const blend = (c: number) => Math.round(255 - (255 - c) * alpha);
+  const br = blend(r);
+  const bg = blend(g);
+  const bb = blend(b);
   const dotRadius = options.dotRadius || 0.35;
   const strokeWidthMm = (options.strokeWidth || 0.4) * 0.352778; // pt to mm
   const majorWidthMm = (options.majorStrokeWidth || 0.9) * 0.352778;
@@ -406,23 +412,23 @@ export async function generatePaperPdf(
   pdf.setLineCap('square');
 
   if (options.gridStyle === 'dot') {
-    pdf.setFillColor(r, g, b);
+    pdf.setFillColor(br, bg, bb);
     // Draw dots as small filled circles
     for (const dot of geometry.dots) {
       pdf.circle(dot.x, dot.y, dotRadius, 'F');
     }
   } else {
-    pdf.setDrawColor(r, g, b);
+    pdf.setDrawColor(br, bg, bb);
     for (const line of geometry.lines) {
       if (line.isMajor && options.marginLine) {
         // Red margin line
         pdf.setDrawColor(244, 63, 94);
         pdf.setLineWidth(majorWidthMm);
       } else if (line.isMajor) {
-        pdf.setDrawColor(r, g, b);
+        pdf.setDrawColor(br, bg, bb);
         pdf.setLineWidth(majorWidthMm);
       } else {
-        pdf.setDrawColor(r, g, b);
+        pdf.setDrawColor(br, bg, bb);
         pdf.setLineWidth(strokeWidthMm);
       }
       pdf.line(line.x1, line.y1, line.x2, line.y2);

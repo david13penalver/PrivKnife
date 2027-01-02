@@ -125,6 +125,14 @@ describe('GridPaperEngine (Seam 1: Geometry, SVG & jsPDF Vector Output)', () => 
       expect(svg).toContain('<line');
       expect(svg).toContain('stroke="rgba(2, 132, 199, 0.6)"');
     });
+
+    it('uses an SVG <pattern> for 1mm dot grid so DOM stays lightweight', () => {
+      const svg = generatePaperSvg({ ...DEFAULT_GRID_PAPER_OPTIONS, spacing: 1 });
+      expect(svg).toContain('<pattern id="grid-dot-pattern"');
+      expect(svg).toContain('fill="url(#grid-dot-pattern)"');
+      const circleMatches = svg.match(/<circle\b/g) ?? [];
+      expect(circleMatches.length).toBeLessThan(5);
+    });
   });
 
   describe('generatePaperPdf', () => {

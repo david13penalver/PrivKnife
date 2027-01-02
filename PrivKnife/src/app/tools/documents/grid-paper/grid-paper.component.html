@@ -1,0 +1,536 @@
+<div class="l-columns l-columns--1 c-grid-paper g--margin-x-auto">
+  <!-- Tool Header -->
+  <div class="l-columns__area g--margin-bottom-4 g--text-center print-hidden">
+    <div class="g--flex-center g--margin-bottom-2">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.gridPaper.name' | translate }}</h1>
+    <p class="c-grid-paper__subtitle g--margin-top-1">
+      {{ 'tools.gridPaper.description' | translate }}
+    </p>
+  </div>
+
+  <!-- Mobile Tab Switcher -->
+  <div class="l-columns__area c-grid-paper__mobile-tabs g--margin-bottom-4 print-hidden">
+    <div class="c-grid-paper__row">
+      <button
+        type="button"
+        class="c-button c-button--small c-grid-paper__flex1"
+        [class.c-button--primary]="activeMobileTab() === 'controls'"
+        [class.c-button--outline]="activeMobileTab() !== 'controls'"
+        (click)="setMobileTab('controls')"
+      >
+        ⚙️ {{ 'tools.gridPaper.tabSettings' | translate }}
+      </button>
+      <button
+        type="button"
+        class="c-button c-button--small c-grid-paper__flex1"
+        [class.c-button--primary]="activeMobileTab() === 'preview'"
+        [class.c-button--outline]="activeMobileTab() !== 'preview'"
+        (click)="setMobileTab('preview')"
+      >
+        👁️ {{ 'tools.gridPaper.tabPreview' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Split Layout -->
+  <div class="l-columns l-columns--2 c-grid-paper__workspace">
+    <!-- LEFT COLUMN: Settings & Control Sidebar -->
+    <div
+      class="l-columns__area print-hidden"
+      [class.c-grid-paper__mobile-hidden]="activeMobileTab() === 'preview'"
+    >
+      <!-- Quick Presets -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.gridPaper.presetsTitle' | translate">
+          <div class="c-grid-paper__row">
+            @for (preset of presets; track preset.id) {
+              <button
+                type="button"
+                class="c-button c-button--outline c-button--small"
+                [title]="presetDesc(preset.id)"
+                (click)="applyPreset(preset.id)"
+              >
+                {{ presetName(preset.id) }}
+              </button>
+            }
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Grid Style & Dimensions -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.gridPaper.styleTitle' | translate">
+          <div class="c-grid-paper__field g--margin-bottom-4">
+            <span class="c-input__label">{{ 'tools.gridPaper.patternLabel' | translate }}</span>
+            <div class="c-grid-paper__row">
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="options().gridStyle === 'dot'"
+                [class.c-button--outline]="options().gridStyle !== 'dot'"
+                (click)="setGridStyle('dot')"
+              >
+                {{ 'tools.gridPaper.patternDot' | translate }}
+              </button>
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="options().gridStyle === 'square'"
+                [class.c-button--outline]="options().gridStyle !== 'square'"
+                (click)="setGridStyle('square')"
+              >
+                {{ 'tools.gridPaper.patternSquare' | translate }}
+              </button>
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="options().gridStyle === 'isometric'"
+                [class.c-button--outline]="options().gridStyle !== 'isometric'"
+                (click)="setGridStyle('isometric')"
+              >
+                {{ 'tools.gridPaper.patternIsometric' | translate }}
+              </button>
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="options().gridStyle === 'hexagonal'"
+                [class.c-button--outline]="options().gridStyle !== 'hexagonal'"
+                (click)="setGridStyle('hexagonal')"
+              >
+                {{ 'tools.gridPaper.patternHexagonal' | translate }}
+              </button>
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="options().gridStyle === 'ruled'"
+                [class.c-button--outline]="options().gridStyle !== 'ruled'"
+                (click)="setGridStyle('ruled')"
+              >
+                {{ 'tools.gridPaper.patternRuled' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <div class="c-grid-paper__grid c-grid-paper__grid--2 g--margin-bottom-4">
+            <div class="c-grid-paper__field">
+              <label class="c-input__label" for="gp-size">
+                {{ 'tools.gridPaper.paperSizeLabel' | translate }}
+              </label>
+              <select
+                id="gp-size"
+                class="c-input__control"
+                [ngModel]="options().paperSize"
+                (ngModelChange)="updateOption('paperSize', $event)"
+              >
+                <option value="a4">{{ 'tools.gridPaper.sizeA4' | translate }}</option>
+                <option value="letter">{{ 'tools.gridPaper.sizeLetter' | translate }}</option>
+                <option value="legal">{{ 'tools.gridPaper.sizeLegal' | translate }}</option>
+                <option value="a3">{{ 'tools.gridPaper.sizeA3' | translate }}</option>
+                <option value="a5">{{ 'tools.gridPaper.sizeA5' | translate }}</option>
+                <option value="custom">{{ 'tools.gridPaper.sizeCustom' | translate }}</option>
+              </select>
+            </div>
+
+            <div class="c-grid-paper__field">
+              <span class="c-input__label">{{ 'tools.gridPaper.orientationLabel' | translate }}</span>
+              <div class="c-grid-paper__row">
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="options().orientation === 'portrait'"
+                  [class.c-button--outline]="options().orientation !== 'portrait'"
+                  (click)="updateOption('orientation', 'portrait')"
+                >
+                  {{ 'tools.gridPaper.portrait' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small"
+                  [class.c-button--primary]="options().orientation === 'landscape'"
+                  [class.c-button--outline]="options().orientation !== 'landscape'"
+                  (click)="updateOption('orientation', 'landscape')"
+                >
+                  {{ 'tools.gridPaper.landscape' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          @if (options().paperSize === 'custom') {
+            <div class="c-grid-paper__grid c-grid-paper__grid--2 g--margin-bottom-4">
+              <div class="c-grid-paper__field">
+                <label class="c-input__label" for="gp-width">
+                  {{ 'tools.gridPaper.customWidthLabel' | translate }}
+                </label>
+                <input
+                  id="gp-width"
+                  type="number"
+                  min="50"
+                  max="1000"
+                  class="c-input__control"
+                  [ngModel]="options().customWidth"
+                  (ngModelChange)="updateOption('customWidth', +$event)"
+                />
+              </div>
+              <div class="c-grid-paper__field">
+                <label class="c-input__label" for="gp-height">
+                  {{ 'tools.gridPaper.customHeightLabel' | translate }}
+                </label>
+                <input
+                  id="gp-height"
+                  type="number"
+                  min="50"
+                  max="1000"
+                  class="c-input__control"
+                  [ngModel]="options().customHeight"
+                  (ngModelChange)="updateOption('customHeight', +$event)"
+                />
+              </div>
+            </div>
+          }
+
+          <div class="c-grid-paper__field">
+            <div class="l-extremo">
+              <label class="c-input__label" for="gp-spacing">
+                {{ 'tools.gridPaper.spacingLabel' | translate : { value: options().spacing } }}
+              </label>
+              <small class="c-grid-paper__hint">
+                (~{{ (options().spacing / 25.4).toFixed(3) }} in)
+              </small>
+            </div>
+            <input
+              id="gp-spacing"
+              type="range"
+              min="1"
+              max="40"
+              step="0.5"
+              class="c-grid-paper__range"
+              [ngModel]="options().spacing"
+              (ngModelChange)="updateOption('spacing', +$event)"
+            />
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Appearance: Stroke, Opacity & Color -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.gridPaper.appearanceTitle' | translate">
+          <div class="c-grid-paper__field g--margin-bottom-4">
+            <span class="c-input__label">{{ 'tools.gridPaper.paletteLabel' | translate }}</span>
+            <div class="c-grid-paper__row">
+              @for (color of colorPresets; track color.id) {
+                <button
+                  type="button"
+                  class="c-grid-paper__swatch"
+                  [class.c-grid-paper__swatch--active]="options().strokeColor === color.hex"
+                  [title]="color.name"
+                  [attr.aria-label]="color.name"
+                  [attr.aria-pressed]="options().strokeColor === color.hex"
+                  [style.background-color]="color.hex"
+                  (click)="updateOption('strokeColor', color.hex)"
+                ></button>
+              }
+              <input
+                id="gp-custom-color"
+                type="color"
+                class="c-grid-paper__color-picker"
+                [ngModel]="options().strokeColor"
+                (ngModelChange)="updateOption('strokeColor', $event)"
+                [title]="'tools.gridPaper.customColorTitle' | translate"
+                [attr.aria-label]="'tools.gridPaper.customColorTitle' | translate"
+              />
+            </div>
+          </div>
+
+          <div class="c-grid-paper__grid c-grid-paper__grid--2 g--margin-bottom-4">
+            <div class="c-grid-paper__field">
+              <label class="c-input__label" for="gp-opacity">
+                {{ 'tools.gridPaper.opacityLabel' | translate : { value: Math.round(options().strokeOpacity * 100) } }}
+              </label>
+              <input
+                id="gp-opacity"
+                type="range"
+                min="0.1"
+                max="1.0"
+                step="0.05"
+                class="c-grid-paper__range"
+                [ngModel]="options().strokeOpacity"
+                (ngModelChange)="updateOption('strokeOpacity', +$event)"
+              />
+            </div>
+
+            <div class="c-grid-paper__field">
+              @if (options().gridStyle === 'dot') {
+                <label class="c-input__label" for="gp-dot-radius">
+                  {{ 'tools.gridPaper.dotRadiusLabel' | translate : { value: options().dotRadius } }}
+                </label>
+                <input
+                  id="gp-dot-radius"
+                  type="range"
+                  min="0.1"
+                  max="1.5"
+                  step="0.05"
+                  class="c-grid-paper__range"
+                  [ngModel]="options().dotRadius"
+                  (ngModelChange)="updateOption('dotRadius', +$event)"
+                />
+              } @else {
+                <label class="c-input__label" for="gp-line-width">
+                  {{ 'tools.gridPaper.lineWidthLabel' | translate : { value: options().strokeWidth } }}
+                </label>
+                <input
+                  id="gp-line-width"
+                  type="range"
+                  min="0.1"
+                  max="2.5"
+                  step="0.1"
+                  class="c-grid-paper__range"
+                  [ngModel]="options().strokeWidth"
+                  (ngModelChange)="updateOption('strokeWidth', +$event)"
+                />
+              }
+            </div>
+          </div>
+
+          @if (options().gridStyle === 'square') {
+            <div class="c-grid-paper__divider">
+              <label class="c-grid-paper__check" for="accent-major-lines">
+                <input
+                  id="accent-major-lines"
+                  type="checkbox"
+                  [checked]="options().accentMajorLines"
+                  (change)="updateOption('accentMajorLines', $any($event.target).checked)"
+                />
+                {{ 'tools.gridPaper.accentMajorLabel' | translate }}
+              </label>
+
+              @if (options().accentMajorLines) {
+                <div class="c-grid-paper__grid c-grid-paper__grid--2 g--margin-top-2">
+                  <div class="c-grid-paper__field">
+                    <label class="c-input__label" for="gp-major-int">
+                      {{ 'tools.gridPaper.majorIntervalLabel' | translate }}
+                    </label>
+                    <input
+                      id="gp-major-int"
+                      type="number"
+                      min="2"
+                      max="20"
+                      class="c-input__control"
+                      [ngModel]="options().majorInterval"
+                      (ngModelChange)="updateOption('majorInterval', +$event)"
+                    />
+                  </div>
+                  <div class="c-grid-paper__field">
+                    <label class="c-input__label" for="gp-major-sw">
+                      {{ 'tools.gridPaper.majorStrokeLabel' | translate }}
+                    </label>
+                    <input
+                      id="gp-major-sw"
+                      type="number"
+                      min="0.4"
+                      max="3.0"
+                      step="0.1"
+                      class="c-input__control"
+                      [ngModel]="options().majorStrokeWidth"
+                      (ngModelChange)="updateOption('majorStrokeWidth', +$event)"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (options().gridStyle === 'ruled') {
+            <div class="c-grid-paper__divider">
+              <label class="c-grid-paper__check" for="ruled-margin-line">
+                <input
+                  id="ruled-margin-line"
+                  type="checkbox"
+                  [checked]="options().marginLine"
+                  (change)="updateOption('marginLine', $any($event.target).checked)"
+                />
+                {{ 'tools.gridPaper.marginLineLabel' | translate }}
+              </label>
+            </div>
+          }
+        </app-card>
+      </div>
+
+      <!-- Margins & Padding Card -->
+      <div class="g--margin-bottom-5">
+        <app-card [title]="'tools.gridPaper.marginsTitle' | translate">
+          <div class="c-grid-paper__grid c-grid-paper__grid--4">
+            <div class="c-grid-paper__field">
+              <label class="c-input__label" for="gp-mt">{{ 'tools.gridPaper.marginTop' | translate }}</label>
+              <input
+                id="gp-mt"
+                type="number"
+                min="0"
+                max="100"
+                class="c-input__control"
+                [ngModel]="options().marginTop"
+                (ngModelChange)="updateOption('marginTop', +$event)"
+              />
+            </div>
+            <div class="c-grid-paper__field">
+              <label class="c-input__label" for="gp-mb">{{ 'tools.gridPaper.marginBottom' | translate }}</label>
+              <input
+                id="gp-mb"
+                type="number"
+                min="0"
+                max="100"
+                class="c-input__control"
+                [ngModel]="options().marginBottom"
+                (ngModelChange)="updateOption('marginBottom', +$event)"
+              />
+            </div>
+            <div class="c-grid-paper__field">
+              <label class="c-input__label" for="gp-ml">{{ 'tools.gridPaper.marginLeft' | translate }}</label>
+              <input
+                id="gp-ml"
+                type="number"
+                min="0"
+                max="100"
+                class="c-input__control"
+                [ngModel]="options().marginLeft"
+                (ngModelChange)="updateOption('marginLeft', +$event)"
+              />
+            </div>
+            <div class="c-grid-paper__field">
+              <label class="c-input__label" for="gp-mr">{{ 'tools.gridPaper.marginRight' | translate }}</label>
+              <input
+                id="gp-mr"
+                type="number"
+                min="0"
+                max="100"
+                class="c-input__control"
+                [ngModel]="options().marginRight"
+                (ngModelChange)="updateOption('marginRight', +$event)"
+              />
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Storage Controls -->
+      <div class="c-grid-paper__row print-hidden">
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small"
+          (click)="saveSettingsToStorage()"
+        >
+          💾 {{ 'tools.gridPaper.saveBtn' | translate }}
+        </button>
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small c-grid-paper__danger-btn"
+          (click)="resetToDefault()"
+        >
+          🗑️ {{ 'tools.gridPaper.resetBtn' | translate }}
+        </button>
+        @if (saveFeedback()) {
+          <span class="c-grid-paper__feedback" role="status">
+            {{ saveFeedback() }}
+          </span>
+        }
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Sticky Real-Time Live Preview & Actions -->
+    <div
+      class="l-columns__area c-grid-paper__preview-col"
+      [class.c-grid-paper__mobile-hidden]="activeMobileTab() === 'controls'"
+    >
+      <div class="c-card c-grid-paper__action-card g--margin-bottom-4 print-hidden">
+        <div class="l-extremo c-grid-paper__action-bar">
+          <div>
+            <small class="c-grid-paper__hint">{{ paperSummary() }}</small>
+            <div class="c-grid-paper__ready-title">
+              {{ 'tools.gridPaper.readyTitle' | translate }}
+            </div>
+          </div>
+
+          <div class="c-grid-paper__row">
+            <button
+              type="button"
+              class="c-button c-button--outline c-button--small"
+              (click)="downloadSvg()"
+            >
+              📐 {{ 'tools.gridPaper.downloadSvgBtn' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--secondary c-button--small"
+              (click)="printSheet()"
+            >
+              🖨️ {{ 'tools.gridPaper.printBtn' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--primary"
+              [disabled]="isGenerating()"
+              (click)="downloadPdf()"
+            >
+              @if (isGenerating()) {
+                <span>{{ 'tools.gridPaper.compilingBtn' | translate }}</span>
+              } @else {
+                <span>⬇️ {{ 'tools.gridPaper.downloadPdfBtn' | translate }}</span>
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="c-grid-paper__stage">
+        <div class="c-grid-paper__sheet" [style.aspect-ratio]="paperAspectRatio()">
+          <div class="c-grid-paper__svg-wrap" [innerHTML]="safePreviewSvg()"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Download Modal -->
+  @if (showDownloadModal()) {
+    <div class="c-modal c-grid-paper__modal" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
+      <div class="c-modal__backdrop" (click)="closeDownloadModal()"></div>
+      <div class="c-modal__dialog">
+        <div class="c-modal__header">
+          <h2 id="download-modal-title" class="c-modal__title">
+            🎉 {{ 'tools.gridPaper.modalTitle' | translate }}
+          </h2>
+          <button
+            type="button"
+            class="c-button c-button--outline c-button--small"
+            (click)="closeDownloadModal()"
+            [attr.aria-label]="'tools.gridPaper.modalCloseAria' | translate"
+          >
+            &times;
+          </button>
+        </div>
+        <div class="c-modal__body g--text-center">
+          <p class="c-grid-paper__modal-body">
+            {{ 'tools.gridPaper.modalBody' | translate }}
+          </p>
+          <div class="g--flex-center g--margin-bottom-4">
+            <app-badge variant="privacy">
+              {{ 'common.privacyBadge' | translate }}
+            </app-badge>
+          </div>
+        </div>
+        <div class="c-modal__footer">
+          <button
+            type="button"
+            class="c-button c-button--primary"
+            (click)="closeDownloadModal()"
+          >
+            {{ 'tools.gridPaper.modalDoneBtn' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

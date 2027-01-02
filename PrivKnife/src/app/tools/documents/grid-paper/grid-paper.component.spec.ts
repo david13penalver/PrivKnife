@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '../../../core/i18n';
 import { GridPaperComponent } from './grid-paper.component';
 
 class MockStorage implements Storage {
@@ -46,6 +47,7 @@ describe('GridPaperComponent (Seam 2: UI, Signals, LocalStorage & Privacy Bounda
       providers: [provideRouter([])],
     }).compileComponents();
 
+    await TestBed.inject(I18nService).loadEnglishTools('gridPaper');
     fixture = TestBed.createComponent(GridPaperComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
