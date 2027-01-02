@@ -26,6 +26,7 @@ describe('PdfToWordMarkdownComponent (Seam 3: Angular UI, XSS Safety, Scanned Fa
 
     i18nService = TestBed.inject(I18nService);
     await i18nService.setLanguage('en');
+    await i18nService.loadEnglishTools('pdfToWordMarkdown');
 
     fixture = TestBed.createComponent(PdfToWordMarkdownComponent);
     component = fixture.componentInstance;
@@ -139,5 +140,60 @@ describe('PdfToWordMarkdownComponent (Seam 3: Angular UI, XSS Safety, Scanned Fa
 
     createUrlSpy.mockRestore();
     revokeUrlSpy.mockRestore();
+  });
+
+  it('maps corrupt PDF errors cleanly, clears largeFileWarning, and recovers on subsequent valid PDF', async () => {
+    const corrupt = new File(
+      [new TextEncoder().encode('%PDF-1.4\ncorrupt!!')],
+      'corrupt.pdf',
+      { type: 'application/pdf' }
+    );
+    Object.defineProperty(corrupt, 'size', { value: 120 * 1024 * 1024 });
+
+    await component.onFileDropped([corrupt]);
+    expect(component.pdfBytes()).toBeNull();
+    expect(component.largeFileWarning()).toBe(false);
+    expect(component.errorMessage()).toBe(
+      i18nService.t('tools.pdfToWordMarkdown.errCorruptPdf')
+    );
+    expect(component.errorMessage()).not.toContain('Invalid PDF structure');
+
+    const sampleBytes = await createStructuredSamplePdf();
+    await component.onFileDropped([
+      new File([sampleBytes.buffer as ArrayBuffer], 'recovered.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+    expect(component.errorMessage()).toBeNull();
+    expect(component.blocks().length).toBeGreaterThan(0);
+  });
+
+  it('falls back cleanly when clipboard.writeText rejects and clears copied state on reset', async () => {
+    component.markdownContent.set('# Sample Title');
+    const origClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+    const origExec = (document as unknown as Record<string, unknown>)['execCommand'];
+    (document as unknown as Record<string, unknown>)['execCommand'] = vi.fn().mockReturnValue(true);
+
+    try {
+      await component.copyMarkdown();
+      expect(component.copiedMarkdown()).toBe(true);
+
+      component.reset();
+      expect(component.copiedMarkdown()).toBe(false);
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: origClipboard,
+      });
+      if (origExec === undefined) {
+        delete (document as unknown as Record<string, unknown>)['execCommand'];
+      } else {
+        (document as unknown as Record<string, unknown>)['execCommand'] = origExec;
+      }
+    }
   });
 });

@@ -16,16 +16,16 @@
   }
 
   @if (largeFileWarning()) {
-    <div class="c-pdf-word-md__alert c-pdf-word-md__alert--warn g--margin-bottom-4">
-      Large PDF (&gt;100 MB) loaded. All layout reconstruction and OOXML packaging stay strictly offline.
+    <div class="c-pdf-word-md__alert c-pdf-word-md__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfToWordMarkdown.largeFileWarning' | translate }}
     </div>
   }
 
   @if (isScannedFallbackNeeded()) {
-    <div class="c-pdf-word-md__alert c-pdf-word-md__alert--warn g--margin-bottom-4">
-      No selectable text found (image-only scanned PDF).
+    <div class="c-pdf-word-md__alert c-pdf-word-md__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfToWordMarkdown.scannedNotice' | translate }}
       <a class="c-pdf-word-md__link" routerLink="/tools/local-ocr-text-extractor">
-        Open Local OCR Text Extractor →
+        {{ 'tools.pdfToWordMarkdown.openOcrLink' | translate }}
       </a>
     </div>
   }
@@ -35,7 +35,7 @@
       <app-card [title]="'tools.pdfToWordMarkdown.uploadTitle' | translate" class="g--margin-bottom-4">
         <app-dropzone
           [title]="'tools.pdfToWordMarkdown.uploadTitle' | translate"
-          subtitle="Convert PDF manuscripts, briefs, or notes into .docx &amp; .md offline"
+          [subtitle]="'tools.pdfToWordMarkdown.dropzoneSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="250"
@@ -51,7 +51,7 @@
           </button>
           @if (pdfBytes()) {
             <span class="c-pdf-word-md__meta">
-              {{ pdfFileName() }} ({{ formattedInputSize() }} • {{ pageCount() }} pages)
+              {{ 'tools.pdfToWordMarkdown.fileMeta' | translate:{ name: pdfFileName(), size: formattedInputSize(), count: pageCount() } }}
             </span>
           }
         </div>
@@ -59,45 +59,50 @@
 
       <app-card [title]="'tools.pdfToWordMarkdown.settingsTitle' | translate" class="g--margin-bottom-4">
         <div class="c-pdf-word-md__checks g--margin-bottom-4">
-          <label class="c-pdf-word-md__check">
+          <label class="c-pdf-word-md__check" for="pw-multicol">
             <input
+              id="pw-multicol"
               type="checkbox"
               [ngModel]="detectMultiColumn()"
               (ngModelChange)="toggleOptionAndReconvert('detectMultiColumn', $event)"
             />
-            Auto-Detect 2-Column Reading Order
+            <span>{{ 'tools.pdfToWordMarkdown.detectMultiColumnLabel' | translate }}</span>
           </label>
-          <label class="c-pdf-word-md__check">
+          <label class="c-pdf-word-md__check" for="pw-strip">
             <input
+              id="pw-strip"
               type="checkbox"
               [ngModel]="stripHeadersFooters()"
               (ngModelChange)="toggleOptionAndReconvert('stripHeadersFooters', $event)"
             />
-            Strip Repeated Headers &amp; Footers
+            <span>{{ 'tools.pdfToWordMarkdown.stripHeadersFootersLabel' | translate }}</span>
           </label>
-          <label class="c-pdf-word-md__check">
+          <label class="c-pdf-word-md__check" for="pw-dehyphen">
             <input
+              id="pw-dehyphen"
               type="checkbox"
               [ngModel]="dehyphenateWords()"
               (ngModelChange)="toggleOptionAndReconvert('dehyphenateWords', $event)"
             />
-            Dehyphenate Wrapped Line Breaks
+            <span>{{ 'tools.pdfToWordMarkdown.dehyphenateWordsLabel' | translate }}</span>
           </label>
-          <label class="c-pdf-word-md__check">
+          <label class="c-pdf-word-md__check" for="pw-styles">
             <input
+              id="pw-styles"
               type="checkbox"
               [ngModel]="preserveInlineStyles()"
               (ngModelChange)="toggleOptionAndReconvert('preserveInlineStyles', $event)"
             />
-            Preserve Bold &amp; Italic Emphasis
+            <span>{{ 'tools.pdfToWordMarkdown.preserveInlineStylesLabel' | translate }}</span>
           </label>
-          <label class="c-pdf-word-md__check">
+          <label class="c-pdf-word-md__check" for="pw-breaks">
             <input
+              id="pw-breaks"
               type="checkbox"
               [ngModel]="includePageBreaks()"
               (ngModelChange)="toggleOptionAndReconvert('includePageBreaks', $event)"
             />
-            Insert Page Break Dividers
+            <span>{{ 'tools.pdfToWordMarkdown.includePageBreaksLabel' | translate }}</span>
           </label>
         </div>
 
@@ -107,10 +112,19 @@
       </app-card>
     </div>
 
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-word-md__preview-col">
       @if (isProcessing()) {
         <app-card class="g--margin-bottom-4">
-          <app-progress-bar [value]="progressPercent()" [label]="progressStage()" />
+          <div class="c-pdf-word-md__progress">
+            <app-progress-bar [value]="progressPercent()" [label]="progressStage()" />
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="cancelProcessing()"
+            >
+              {{ 'tools.pdfToWordMarkdown.cancelBtn' | translate }}
+            </button>
+          </div>
         </app-card>
       }
 
@@ -153,7 +167,7 @@
       <app-card>
         @if (blocks().length > 0) {
           <p class="c-pdf-word-md__meta g--margin-bottom-3">
-            {{ headingCount() }} headings • {{ wordCount() }} words reconstructed
+            {{ 'tools.pdfToWordMarkdown.statsSummary' | translate:{ headings: headingCount(), words: wordCount() } }}
           </p>
 
           <div class="c-pdf-word-md__actions g--margin-bottom-4">
@@ -164,10 +178,10 @@
               {{ 'tools.pdfToWordMarkdown.downloadMdBtn' | translate }}
             </button>
             <button type="button" class="c-button c-button--outline" (click)="downloadPlainText()">
-              Download .txt
+              {{ 'tools.pdfToWordMarkdown.downloadTxtBtn' | translate }}
             </button>
             <button type="button" class="c-button c-button--outline" (click)="copyMarkdown()">
-              {{ copiedMarkdown() ? 'Copied Markdown!' : ('tools.pdfToWordMarkdown.copyMdBtn' | translate) }}
+              {{ (copiedMarkdown() ? 'tools.pdfToWordMarkdown.copiedMdLabel' : 'tools.pdfToWordMarkdown.copyMdBtn') | translate }}
             </button>
           </div>
 
@@ -227,14 +241,14 @@
               class="c-input__control c-pdf-word-md__editor"
               [ngModel]="markdownContent()"
               (ngModelChange)="markdownContent.set($event)"
-              aria-label="Editable Markdown output"
+              [attr.aria-label]="'tools.pdfToWordMarkdown.markdownEditorAria' | translate"
             ></textarea>
           } @else {
             <pre class="c-pdf-word-md__plain">{{ plainTextContent() }}</pre>
           }
         } @else {
           <p class="c-pdf-word-md__meta">
-            Drop a digital PDF or click "Load Sample Report PDF" to preview reconstructed Word &amp; Markdown layout.
+            {{ 'tools.pdfToWordMarkdown.emptyPreviewState' | translate }}
           </p>
         }
       </app-card>

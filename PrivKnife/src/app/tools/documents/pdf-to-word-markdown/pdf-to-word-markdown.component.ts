@@ -4,12 +4,13 @@ import {
   Component,
   OnDestroy,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Card, Dropzone, ProgressBar } from '../../../components';
-import { TranslatePipe } from '../../../core/i18n';
+import { I18nService, TranslatePipe } from '../../../core/i18n';
 import {
   convertExtractedDocument,
   extractStyledSpansWithPdfJs,
@@ -54,6 +55,8 @@ function formatFileSize(bytes: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PdfToWordMarkdownComponent implements OnDestroy {
+  private readonly i18n = inject(I18nService);
+
   readonly activeTab = signal<PreviewTab>('word');
 
   readonly pdfBytes = signal<Uint8Array | null>(null);
@@ -99,6 +102,8 @@ export class PdfToWordMarkdownComponent implements OnDestroy {
   private cachedPageSizes: Array<{ width: number; height: number }> = [];
   private activeWorker: Worker | null = null;
   private createdObjectUrls = new Set<string>();
+  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
+  private processingAborted = false;
 
   readonly formattedInputSize = computed(() => formatFileSize(this.pdfSizeBytes()));
 
@@ -121,25 +126,37 @@ export class PdfToWordMarkdownComponent implements OnDestroy {
     this.activeTab.set(tab);
   }
 
+  cancelProcessing(): void {
+    if (!this.isProcessing()) return;
+    this.processingAborted = true;
+    this.terminateWorker();
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
+    this.progressStage.set('');
+  }
+
   async onFileDropped(files: File[]): Promise<void> {
     if (!files || files.length === 0) return;
     const file = files[0];
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
-      this.errorMessage.set('Please select a valid .pdf document.');
+      this.errorMessage.set(this.i18n.t('tools.pdfToWordMarkdown.errInvalidPdf'));
       return;
     }
 
+    this.processingAborted = false;
     this.errorMessage.set(null);
     this.copiedMarkdown.set(false);
     this.largeFileWarning.set(file.size > LARGE_FILE_THRESHOLD_BYTES);
     this.isProcessing.set(true);
     this.progressPercent.set(10);
-    this.progressStage.set('Extracting PDF typography and font metrics');
+    this.progressStage.set(this.i18n.t('tools.pdfToWordMarkdown.stageExtracting'));
 
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      if (this.processingAborted) return;
       const extracted = await extractStyledSpansWithPdfJs(bytes);
+      if (this.processingAborted) return;
       this.cachedSpans = extracted.spans;
       this.cachedPageSizes = extracted.pageSizes;
       this.pdfBytes.set(bytes);
@@ -149,14 +166,13 @@ export class PdfToWordMarkdownComponent implements OnDestroy {
 
       await this.reconvert();
     } catch (err: unknown) {
+      if (this.processingAborted) return;
       this.clearMemoryState();
-      this.errorMessage.set(
-        err instanceof Error
-          ? err.message
-          : 'Unable to convert PDF layout.'
-      );
+      this.errorMessage.set(this.mapPdfError(err));
     } finally {
-      this.isProcessing.set(false);
+      if (!this.processingAborted) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
@@ -228,11 +244,44 @@ export class PdfToWordMarkdownComponent implements OnDestroy {
   async copyMarkdown(): Promise<void> {
     const md = this.markdownContent();
     if (!md) return;
+
+    let copied = false;
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(md);
+      try {
+        await navigator.clipboard.writeText(md);
+        copied = true;
+      } catch {
+        copied = false;
+      }
     }
-    this.copiedMarkdown.set(true);
-    setTimeout(() => this.copiedMarkdown.set(false), 2000);
+
+    if (!copied && typeof document !== 'undefined') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = md;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (copied) {
+      if (this.copiedTimer) {
+        clearTimeout(this.copiedTimer);
+      }
+      this.copiedMarkdown.set(true);
+      this.copiedTimer = setTimeout(() => {
+        this.copiedMarkdown.set(false);
+        this.copiedTimer = null;
+      }, 2000);
+    }
   }
 
   reset(): void {
@@ -251,6 +300,11 @@ export class PdfToWordMarkdownComponent implements OnDestroy {
   }
 
   private clearMemoryState(): void {
+    this.processingAborted = false;
+    if (this.copiedTimer) {
+      clearTimeout(this.copiedTimer);
+      this.copiedTimer = null;
+    }
     this.cachedSpans = [];
     this.cachedPageSizes = [];
     this.pdfBytes.set(null);
@@ -270,6 +324,33 @@ export class PdfToWordMarkdownComponent implements OnDestroy {
     this.errorMessage.set(null);
     this.largeFileWarning.set(false);
     this.copiedMarkdown.set(false);
+  }
+
+  private mapPdfError(err: unknown): string {
+    const raw = err instanceof Error ? err.message : String(err ?? '');
+    if (/encrypt|password/i.test(raw)) return this.i18n.t('tools.pdfToWordMarkdown.errEncryptedPdf');
+    if (/zero pages/i.test(raw)) return this.i18n.t('tools.pdfToWordMarkdown.errZeroPages');
+    if (/valid %PDF-|Invalid PDF buffer/i.test(raw)) {
+      return this.i18n.t('tools.pdfToWordMarkdown.errInvalidPdf');
+    }
+    return this.i18n.t('tools.pdfToWordMarkdown.errCorruptPdf');
+  }
+
+  private mapProgressStage(stage: string): string {
+    if (/complete/i.test(stage)) return this.i18n.t('tools.pdfToWordMarkdown.stageComplete');
+    if (/packag|ooxml|docx/i.test(stage)) return this.i18n.t('tools.pdfToWordMarkdown.stagePackaging');
+    if (/reconstruct|heading|paragraph/i.test(stage)) return this.i18n.t('tools.pdfToWordMarkdown.stageReconstructing');
+    if (/extract/i.test(stage)) return this.i18n.t('tools.pdfToWordMarkdown.stageExtracting');
+    return stage;
+  }
+
+  private createWorkerSafe(): Worker | null {
+    if (typeof Worker === 'undefined') return null;
+    try {
+      return new Worker(new URL('./worker', import.meta.url), { type: 'module' });
+    } catch {
+      return null;
+    }
   }
 
   private triggerBlobDownload(blob: Blob, fileName: string): void {
@@ -292,56 +373,42 @@ export class PdfToWordMarkdownComponent implements OnDestroy {
   private async runWorkerConvert(
     request: PdfToWordWorkerRequest
   ): Promise<PdfToWordMarkdownResult> {
-    if (typeof Worker !== 'undefined') {
-      try {
-        return await new Promise<PdfToWordMarkdownResult>((resolve, reject) => {
-          try {
-            const worker = new Worker(new URL('./worker', import.meta.url), {
-              type: 'module',
-            });
-            this.activeWorker = worker;
-
-            worker.onmessage = (
-              event: MessageEvent<PdfToWordWorkerResponse>
-            ) => {
-              const msg = event.data;
-              if (msg.type === 'progress') {
-                this.progressPercent.set(msg.percent);
-                this.progressStage.set(msg.stage);
-                return;
-              }
-              if (msg.type === 'done') {
-                this.terminateWorker();
-                resolve(msg.result);
-              }
-            };
-
-            worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
-            };
-
-            worker.postMessage(request);
-          } catch (err) {
-            this.terminateWorker();
-            reject(err);
-          }
-        });
-      } catch {
-        // Fallback when Worker runtime is unavailable
-      }
+    const worker = this.createWorkerSafe();
+    if (!worker) {
+      return convertExtractedDocument(
+        request.spans,
+        request.pageSizes,
+        request.fileName,
+        request.options,
+        (percent, stage) => {
+          this.progressPercent.set(percent);
+          this.progressStage.set(this.mapProgressStage(stage));
+        }
+      );
     }
 
-    return convertExtractedDocument(
-      request.spans,
-      request.pageSizes,
-      request.fileName,
-      request.options,
-      (percent, stage) => {
-        this.progressPercent.set(percent);
-        this.progressStage.set(stage);
-      }
-    );
+    this.activeWorker = worker;
+    return new Promise<PdfToWordMarkdownResult>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<PdfToWordWorkerResponse>) => {
+        const msg = event.data;
+        if (msg.type === 'progress') {
+          this.progressPercent.set(msg.percent);
+          this.progressStage.set(this.mapProgressStage(msg.stage));
+          return;
+        }
+        if (msg.type === 'done') {
+          this.terminateWorker();
+          resolve(msg.result);
+        }
+      };
+
+      worker.onerror = (err) => {
+        this.terminateWorker();
+        reject(new Error(err.message || 'Worker execution failed.'));
+      };
+
+      worker.postMessage(request);
+    });
   }
 
   private terminateWorker(): void {
