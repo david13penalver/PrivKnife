@@ -1,4 +1,5 @@
-import { PDFDocument } from 'pdf-lib';
+import JSZip from 'jszip';
+import { degrees, PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import {
   assemblePdf,
@@ -118,5 +119,35 @@ describe('PdfEngine (Seam 1: Pure PDF Assembly, Reordering & Merging)', () => {
     }
     const loaded = await loadPdfDocument(buffer, 'thumb.pdf');
     expect(loaded.pageCount).toBe(2);
+  });
+
+  it('resets an initially rotated 90° page back to 0° when assembled', async () => {
+    const src = await PDFDocument.create();
+    const page = src.addPage([400, 600]);
+    page.setRotation(degrees(90));
+    const saved = await src.save();
+    const buffer = saved.slice().buffer;
+
+    const loaded = await loadPdfDocument(buffer, 'rotated.pdf');
+    expect(loaded.pages[0].rotation).toBe(90);
+
+    const resetPage = { ...loaded.pages[0], rotation: 0 as const };
+    const sourceMap = new Map<string, ArrayBuffer>([[loaded.id, loaded.buffer]]);
+    const outBytes = await assemblePdf([resetPage], sourceMap);
+    const reloaded = await PDFDocument.load(outBytes);
+    expect(reloaded.getPage(0).getRotation().angle).toBe(0);
+  });
+
+  it('deduplicates duplicate filenames inside createSplitZip', async () => {
+    const buffer = await createTestPdfBuffer(1, 'Dup');
+    const doc = await loadPdfDocument(buffer, 'same.pdf');
+    const sourceMap = new Map<string, ArrayBuffer>([[doc.id, doc.buffer]]);
+    const split1 = await splitPdfIntoSinglePages(doc.pages, sourceMap);
+    const split2 = await splitPdfIntoSinglePages(doc.pages, sourceMap);
+
+    const blob = await createSplitZip([...split1, ...split2]);
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const entryNames = Object.keys(zip.files).sort();
+    expect(entryNames).toEqual(['same-p1-2.pdf', 'same-p1.pdf']);
   });
 });

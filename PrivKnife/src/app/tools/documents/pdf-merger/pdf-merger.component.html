@@ -1,0 +1,276 @@
+<div class="l-columns l-columns--1 c-pdf-merger g--margin-x-auto">
+  <!-- Tool Header -->
+  <div class="l-columns__area c-pdf-merger__header g--margin-bottom-6 g--text-center">
+    <div class="g--flex-center g--margin-bottom-3">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.pdfMerger.name' | translate }}</h1>
+    <p class="c-pdf-merger__subtitle g--margin-top-2">
+      {{ 'tools.pdfMerger.description' | translate }}
+    </p>
+  </div>
+
+  <!-- Dropzone (in empty state) -->
+  @if (pages().length === 0) {
+    <div class="l-columns__area">
+      @if (errorMessage()) {
+        <div class="c-pdf-merger__alert g--margin-bottom-4" role="alert" aria-live="polite">
+          ⚠️ {{ errorMessage() }}
+        </div>
+      }
+
+      <app-dropzone
+        [title]="'tools.pdfMerger.dropzoneTitle' | translate"
+        [subtitle]="'tools.pdfMerger.dropzoneSubtitle' | translate"
+        accept=".pdf,application/pdf"
+        [multiple]="true"
+        (filesSelected)="onFilesDropped($event)"
+        (rejected)="onDropzoneRejected($event)"
+      />
+    </div>
+  } @else {
+    <!-- Loaded Workspace -->
+    <div class="l-columns__area">
+      <app-card>
+        @if (errorMessage()) {
+          <div class="c-pdf-merger__alert g--margin-bottom-4" role="alert" aria-live="polite">
+            ⚠️ {{ errorMessage() }}
+          </div>
+        }
+
+        <!-- Top Controls Bar -->
+        <div class="l-extremo c-pdf-merger__topbar g--margin-bottom-4 g--padding-bottom-3">
+          <div class="c-pdf-merger__status">
+            <app-badge variant="info">
+              {{
+                pages().length === 1
+                  ? ('tools.pdfMerger.pagesLoadedSingular' | translate)
+                  : ('tools.pdfMerger.pagesLoadedPlural' | translate : { count: pages().length })
+              }}
+            </app-badge>
+            @if (selectedCount() > 0) {
+              <app-badge variant="success">
+                ✓ {{ 'tools.pdfMerger.selectedCount' | translate : { count: selectedCount() } }}
+              </app-badge>
+            }
+            <span class="c-pdf-merger__file-summary">
+              {{
+                loadedDocuments().length === 1
+                  ? ('tools.pdfMerger.acrossFilesSingular' | translate)
+                  : ('tools.pdfMerger.acrossFilesPlural' | translate : { count: loadedDocuments().length })
+              }}
+            </span>
+          </div>
+
+          <!-- Primary Export CTAs -->
+          <div class="c-pdf-merger__ctas">
+            <app-button
+              variant="outline"
+              [loading]="isProcessing()"
+              (clicked)="splitAndDownloadZip()"
+            >
+              ✂️ {{ 'tools.pdfMerger.splitZipBtn' | translate }}
+            </app-button>
+            <app-button
+              variant="primary"
+              [loading]="isProcessing()"
+              (clicked)="mergeAndDownload()"
+            >
+              @if (selectedCount() > 0) {
+                ✨ {{ 'tools.pdfMerger.mergeSelectedBtn' | translate : { count: selectedCount() } }}
+              } @else {
+                ✨ {{ 'tools.pdfMerger.mergeAllBtn' | translate }}
+              }
+            </app-button>
+          </div>
+        </div>
+
+        <!-- Bulk Selection & Manipulation Toolbar -->
+        <div class="l-extremo c-pdf-merger__toolbar g--margin-bottom-4 g--padding-bottom-2">
+          <div class="c-pdf-merger__toolbar-group">
+            <button
+              type="button"
+              class="c-button c-button--ghost c-button--small"
+              (click)="selectedCount() === pages().length ? deselectAll() : selectAll()"
+            >
+              @if (selectedCount() === pages().length) {
+                ☐ {{ 'tools.pdfMerger.deselectAllBtn' | translate }}
+              } @else {
+                ☑️ {{ 'tools.pdfMerger.selectAllBtn' | translate }}
+              }
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--ghost c-button--small"
+              (click)="selectedCount() > 0 ? rotateSelected() : rotateAll()"
+            >
+              🔄
+              {{
+                selectedCount() > 0
+                  ? ('tools.pdfMerger.rotateSelectedBtn' | translate)
+                  : ('tools.pdfMerger.rotateAllBtn' | translate)
+              }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--ghost c-button--small"
+              (click)="sortByFile()"
+            >
+              🔀 {{ 'tools.pdfMerger.sortByFileBtn' | translate }}
+            </button>
+            @if (selectedCount() > 0) {
+              <button
+                type="button"
+                class="c-button c-button--ghost c-button--small c-pdf-merger__danger-btn"
+                (click)="deleteSelected()"
+              >
+                🗑️ {{ 'tools.pdfMerger.deleteSelectedBtn' | translate : { count: selectedCount() } }}
+              </button>
+            }
+          </div>
+
+          <div>
+            <app-button variant="outline" size="small" (clicked)="clearAll()">
+              🗑️ {{ 'tools.pdfMerger.clearAllBtn' | translate }}
+            </app-button>
+          </div>
+        </div>
+
+        <!-- Page Grid View -->
+        <div class="c-pdf-merger__grid">
+          @for (page of pages(); track page.id; let idx = $index) {
+            <div
+              class="c-pdf-merger__card"
+              [class.c-pdf-merger__card--drag-over]="dragOverIndex() === idx"
+              [class.c-pdf-merger__card--selected]="page.selected"
+              draggable="true"
+              (dragstart)="onDragStart(idx, $event)"
+              (dragover)="onDragOver(idx, $event)"
+              (drop)="onDrop(idx, $event)"
+              (dragend)="onDragEnd()"
+            >
+              <!-- Top Bar: Selection Checkbox & Drag Handle -->
+              <div class="c-pdf-merger__card-top">
+                <label class="c-pdf-merger__select-label" [for]="'page-select-' + page.id">
+                  <input
+                    [id]="'page-select-' + page.id"
+                    type="checkbox"
+                    [checked]="page.selected"
+                    (change)="toggleSelectPage(idx)"
+                  />
+                  <span>{{ 'tools.pdfMerger.selectLabel' | translate }}</span>
+                </label>
+
+                <span
+                  class="c-pdf-merger__drag-handle"
+                  [title]="'tools.pdfMerger.dragReorderTitle' | translate"
+                >
+                  ⋮⋮
+                </span>
+              </div>
+
+              <!-- Page Thumbnail Box (rotation stays inside inner media so badge stays upright) -->
+              <div class="c-pdf-merger__thumb">
+                @if (page.thumbnailUrl) {
+                  <img
+                    class="c-pdf-merger__thumb-media"
+                    [class.c-pdf-merger__thumb-media--sideways]="page.rotation === 90 || page.rotation === 270"
+                    [style.transform]="'rotate(' + page.rotation + 'deg)'"
+                    [src]="page.thumbnailUrl"
+                    [alt]="'tools.pdfMerger.pageLabel' | translate : { num: page.displayPageNumber }"
+                  />
+                } @else {
+                  <div
+                    class="c-pdf-merger__thumb-placeholder"
+                    [style.transform]="'rotate(' + page.rotation + 'deg)'"
+                  >
+                    <span class="c-pdf-merger__thumb-icon" aria-hidden="true">📄</span>
+                    <span class="c-pdf-merger__thumb-caption">
+                      {{ 'tools.pdfMerger.pageLabel' | translate : { num: page.displayPageNumber } }}
+                    </span>
+                  </div>
+                }
+
+                @if (page.rotation !== 0) {
+                  <span class="c-pdf-merger__rotation-badge">{{ page.rotation }}°</span>
+                }
+              </div>
+
+              <!-- File Label -->
+              <span class="c-pdf-merger__doc-name" [title]="page.documentName">
+                {{ page.documentName }}
+              </span>
+
+              <!-- Page Actions -->
+              <div class="c-pdf-merger__page-actions">
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-pdf-merger__page-btn"
+                  [title]="'tools.pdfMerger.moveLeftTitle' | translate"
+                  [attr.aria-label]="'tools.pdfMerger.moveLeftTitle' | translate"
+                  [disabled]="idx === 0"
+                  (click)="movePage(idx, 'left')"
+                >
+                  ◀
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-pdf-merger__page-btn"
+                  [title]="'tools.pdfMerger.rotate90Title' | translate"
+                  [attr.aria-label]="'tools.pdfMerger.rotate90Title' | translate"
+                  (click)="rotateSinglePage(idx)"
+                >
+                  🔄
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-pdf-merger__page-btn c-pdf-merger__danger-btn"
+                  [title]="'tools.pdfMerger.deletePageTitle' | translate"
+                  [attr.aria-label]="'tools.pdfMerger.deletePageTitle' | translate"
+                  (click)="deletePage(idx)"
+                >
+                  ❌
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--ghost c-button--small c-pdf-merger__page-btn"
+                  [title]="'tools.pdfMerger.moveRightTitle' | translate"
+                  [attr.aria-label]="'tools.pdfMerger.moveRightTitle' | translate"
+                  [disabled]="idx === pages().length - 1"
+                  (click)="movePage(idx, 'right')"
+                >
+                  ▶
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Add More Files Prompt -->
+        <div class="c-pdf-merger__add-row g--margin-top-4 g--padding-top-3">
+          <label class="c-button c-button--outline c-button--small c-pdf-merger__add-label">
+            ➕ {{ 'tools.pdfMerger.addMoreBtn' | translate }}
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              multiple
+              class="c-pdf-merger__hidden-input"
+              (change)="onFileInputChange($event)"
+            />
+          </label>
+        </div>
+      </app-card>
+    </div>
+  }
+
+  <!-- Educational Privacy Card -->
+  <div class="l-columns__area g--margin-top-6">
+    <app-card [title]="'tools.pdfMerger.infoCardTitle' | translate">
+      <p class="c-pdf-merger__info-body">
+        {{ 'tools.pdfMerger.infoCardBody' | translate }}
+      </p>
+    </app-card>
+  </div>
+</div>

@@ -190,4 +190,34 @@ describe('PdfMergerComponent (Seam 2: UI, Actions & Privacy Boundary)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrSpy).not.toHaveBeenCalled();
   });
+
+  it('enables multiple file selection on the empty-state dropzone', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector('app-dropzone input[type="file"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    expect(input.multiple).toBe(true);
+  });
+
+  it('prunes orphaned documents and uses singular grammar when deleting pages', async () => {
+    const docA = new File([await createTestPdfBuffer(2, 'A')], 'doc-a.pdf', {
+      type: 'application/pdf',
+    });
+    const docB = new File([await createTestPdfBuffer(1, 'B')], 'doc-b.pdf', {
+      type: 'application/pdf',
+    });
+    await component.onFilesDropped([docA, docB]);
+    expect(component.loadedDocuments()).toHaveLength(2);
+    expect(component.pages()).toHaveLength(3);
+
+    // Delete both pages belonging to doc-a.pdf
+    component.deletePage(0);
+    component.deletePage(0);
+    fixture.detectChanges();
+
+    expect(component.pages()).toHaveLength(1);
+    expect(component.loadedDocuments()).toHaveLength(1);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('1 Page Loaded');
+    expect(compiled.textContent).toContain('Across 1 file');
+  });
 });

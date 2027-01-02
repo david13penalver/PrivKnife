@@ -26,7 +26,7 @@ export async function loadPdfDocument(
   for (let i = 0; i < pageCount; i++) {
     const page = pdfDoc.getPage(i);
     const { width, height } = page.getSize();
-    const existingRotation = (page.getRotation().angle % 360) as RotationAngle;
+    const existingRotation = (((page.getRotation().angle % 360) + 360) % 360) as RotationAngle;
 
     pages.push({
       id: `${docId}-page-${i}`,
@@ -64,14 +64,17 @@ export async function* renderPageThumbnails(
   }
 
   // PDF.js transfers its input to the renderer. Merge and split still need the original bytes.
+  const pdfWorker = new pdfjsLib.PDFWorker();
   const loadingTask = pdfjsLib.getDocument({
     data: new Uint8Array(buffer.slice(0)),
+    worker: pdfWorker,
     useWorkerFetch: false,
     useSystemFonts: true,
   });
+  let canvas: HTMLCanvasElement | null = null;
   try {
     const pdfDoc = await loadingTask.promise;
-    const canvas = document.createElement('canvas');
+    canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       return;
@@ -90,7 +93,20 @@ export async function* renderPageThumbnails(
       yield { pageIndex, url: canvas.toDataURL('image/webp', 0.8) };
     }
   } finally {
-    await loadingTask.destroy();
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    try {
+      await loadingTask.destroy();
+    } catch {
+      // Ignore teardown errors
+    }
+    try {
+      if (typeof pdfWorker?.destroy === 'function') pdfWorker.destroy();
+    } catch {
+      // Ignore teardown errors
+    }
   }
 }
 
@@ -121,9 +137,11 @@ export async function assemblePdf(
 ): Promise<Uint8Array> {
   const mergedPdf = await PDFDocument.create();
 
-  // Cache loaded PDFDocument instances to avoid redundant parsing
+  // Cache only referenced PDFDocument instances to avoid redundant parsing
+  const usedDocIds = new Set(pages.map((p) => p.documentId));
   const loadedDocs = new Map<string, PDFDocument>();
   for (const [docId, buffer] of sourceDocuments.entries()) {
+    if (!usedDocIds.has(docId)) continue;
     const doc = await PDFDocument.load(buffer, { ignoreEncryption: true });
     loadedDocs.set(docId, doc);
   }
@@ -135,12 +153,7 @@ export async function assemblePdf(
     }
 
     const [copiedPage] = await mergedPdf.copyPages(sourceDoc, [pageItem.pageIndex]);
-
-    // Apply rotation
-    if (pageItem.rotation !== 0) {
-      copiedPage.setRotation(degrees(pageItem.rotation));
-    }
-
+    copiedPage.setRotation(degrees(pageItem.rotation));
     mergedPdf.addPage(copiedPage);
   }
 
@@ -155,9 +168,11 @@ export async function splitPdfIntoSinglePages(
   sourceDocuments: Map<string, ArrayBuffer>
 ): Promise<SplitPdfResult[]> {
   const results: SplitPdfResult[] = [];
+  const usedDocIds = new Set(pages.map((p) => p.documentId));
   const loadedDocs = new Map<string, PDFDocument>();
 
   for (const [docId, buffer] of sourceDocuments.entries()) {
+    if (!usedDocIds.has(docId)) continue;
     const doc = await PDFDocument.load(buffer, { ignoreEncryption: true });
     loadedDocs.set(docId, doc);
   }
@@ -170,11 +185,7 @@ export async function splitPdfIntoSinglePages(
 
     const singleDoc = await PDFDocument.create();
     const [copiedPage] = await singleDoc.copyPages(sourceDoc, [pageItem.pageIndex]);
-
-    if (pageItem.rotation !== 0) {
-      copiedPage.setRotation(degrees(pageItem.rotation));
-    }
-
+    copiedPage.setRotation(degrees(pageItem.rotation));
     singleDoc.addPage(copiedPage);
     const bytes = await singleDoc.save();
 
@@ -194,8 +205,15 @@ export async function splitPdfIntoSinglePages(
  */
 export async function createSplitZip(splitResults: SplitPdfResult[]): Promise<Blob> {
   const zip = new JSZip();
+  const usedNames = new Map<string, number>();
   for (const item of splitResults) {
-    zip.file(item.fileName, item.bytes);
+    const count = (usedNames.get(item.fileName) ?? 0) + 1;
+    usedNames.set(item.fileName, count);
+    const entryName =
+      count === 1
+        ? item.fileName
+        : item.fileName.replace(/(\.pdf)$/i, `-${count}$1`);
+    zip.file(entryName, item.bytes);
   }
   return zip.generateAsync({ type: 'blob' });
 }
