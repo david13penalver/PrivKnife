@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '../../../core/i18n';
+import { generateCheatsheetPreviewHtml } from './engine';
 import {
   DEFAULT_CHEATSHEET_CONFIG,
   GIT_CHEATSHEET_CONFIG,
@@ -41,6 +43,8 @@ describe('MarkdownCheatsheetComponent (Seam 2: UI, Signals & Privacy Boundary)',
     await TestBed.configureTestingModule({
       imports: [MarkdownCheatsheetComponent],
     }).compileComponents();
+
+    await TestBed.inject(I18nService).loadEnglishTools('markdownCheatsheet');
 
     fixture = TestBed.createComponent(MarkdownCheatsheetComponent);
     component = fixture.componentInstance;
@@ -154,5 +158,24 @@ describe('MarkdownCheatsheetComponent (Seam 2: UI, Signals & Privacy Boundary)',
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrSpy).not.toHaveBeenCalled();
+  });
+
+  it('should show validationWarning when markdown content is empty', () => {
+    expect(component.validationWarning()).toBeNull();
+
+    component.updateMarkdownContent('   ');
+    expect(component.validationWarning()).toContain('Markdown');
+
+    component.updateMarkdownContent('## Restored');
+    expect(component.validationWarning()).toBeNull();
+  });
+
+  it('should sanitize invalid accentColor to fallback hex in preview HTML', () => {
+    const html = generateCheatsheetPreviewHtml({
+      ...DEFAULT_CHEATSHEET_CONFIG,
+      accentColor: 'red; background: url(javascript:alert(1))',
+    });
+    expect(html).toContain('#2563eb');
+    expect(html).not.toContain('javascript:');
   });
 });

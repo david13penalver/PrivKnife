@@ -50,6 +50,7 @@ export const enToolLoaders = {
   gridPaper: () => import('./en-tools/gridPaper'),
   barcodeLabels: () => import('./en-tools/barcodeLabels'),
   tableTentMaker: () => import('./en-tools/tableTentMaker'),
+  markdownCheatsheet: () => import('./en-tools/markdownCheatsheet'),
   jsonSqlFormatter: () => import('./en-tools/jsonSqlFormatter'),
   regexTesterDebugger: () => import('./en-tools/regexTesterDebugger'),
   jwtDebuggerStudio: () => import('./en-tools/jwtDebuggerStudio'),

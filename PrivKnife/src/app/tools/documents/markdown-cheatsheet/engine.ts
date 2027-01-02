@@ -75,35 +75,53 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function sanitizeAccentColor(hex: string): string {
+  const trimmed = (hex || '').trim();
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed) ? trimmed : '#2563eb';
+}
+
+export interface CheatsheetPreviewLabels {
+  footerText?: string;
+  pageLabel?: string;
+}
+
 /**
  * Wraps parsed markdown in a CSS multi-column cheatsheet layout simulating print output.
  */
-export function generateCheatsheetPreviewHtml(config: CheatsheetConfig): string {
+export function generateCheatsheetPreviewHtml(
+  config: CheatsheetConfig,
+  labels?: CheatsheetPreviewLabels
+): string {
   const contentHtml = renderMarkdownToHtml(config.markdownContent);
   const titleHtml = config.title ? escapeHtml(config.title) : 'Cheatsheet';
   const subtitleHtml = config.subtitle ? escapeHtml(config.subtitle) : '';
+  const accentColor = sanitizeAccentColor(config.accentColor);
+  const footerText = escapeHtml(
+    labels?.footerText || 'Generated with PrivKnife • 100% Client-Side'
+  );
+  const pageLabel = escapeHtml(labels?.pageLabel || 'Page 1');
 
   const footerHtml = config.includeFooter
-    ? `<footer class="cs-footer" style="margin-top: 16px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #94a3b8; display: flex; justify-content: space-between;">
-        <span>Generated with PrivKnife &bull; 100% Client-Side</span>
-        <span>Page 1</span>
+    ? `<footer class="cs-footer" style="margin-top: 16px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #64748b; display: flex; justify-content: space-between;">
+        <span>${footerText}</span>
+        <span>${pageLabel}</span>
        </footer>`
     : '';
 
   return `
-<div class="cs-sheet-wrapper" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; background: #ffffff; padding: 24px; box-sizing: border-box;">
-  <header class="cs-header" style="margin-bottom: 14px; border-bottom: 2px solid ${config.accentColor}; padding-bottom: 6px;">
-    <h2 style="margin: 0; font-size: 16pt; font-weight: 800; color: ${config.accentColor}; line-height: 1.2;">
+<div class="cs-sheet-wrapper" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; background: #ffffff; padding: 20px; box-sizing: border-box;">
+  <header class="cs-header" style="margin-bottom: 12px; border-bottom: 2px solid ${accentColor}; padding-bottom: 6px;">
+    <h2 style="margin: 0; font-size: 15pt; font-weight: 800; color: ${accentColor}; line-height: 1.2;">
       ${titleHtml}
     </h2>
     ${
       subtitleHtml
-        ? `<div style="font-size: 9pt; color: #64748b; margin-top: 3px;">${subtitleHtml}</div>`
+        ? `<div style="font-size: 8.5pt; color: #475569; margin-top: 3px;">${subtitleHtml}</div>`
         : ''
     }
   </header>
 
-  <div class="cs-columns-body" style="column-count: ${config.columns}; column-gap: 16px; column-rule: 1px solid #e2e8f0; font-size: ${config.fontSizePt}pt; line-height: 1.4;">
+  <div class="cs-columns-body" style="column-count: ${config.columns}; column-gap: 14px; column-rule: 1px solid #e2e8f0; font-size: ${config.fontSizePt}pt; line-height: 1.4;">
     ${contentHtml}
   </div>
 
@@ -223,7 +241,7 @@ export function generateCheatsheetPdf(config: CheatsheetConfig): jsPDF {
   const colGap = 5;
   const colWidth = (usableWidth - colGap * (numCols - 1)) / numCols;
 
-  const [accentR, accentG, accentB] = hexToRgb(config.accentColor);
+  const [accentR, accentG, accentB] = hexToRgb(sanitizeAccentColor(config.accentColor));
 
   // Top Accent Bar
   pdf.setFillColor(accentR, accentG, accentB);
@@ -251,6 +269,7 @@ export function generateCheatsheetPdf(config: CheatsheetConfig): jsPDF {
   pdf.line(margin, headerBottom, pageWidth - margin, headerBottom);
 
   const startY = headerBottom + 4;
+  let pageStartY = startY;
   const maxY = pageHeight - margin - (config.includeFooter ? 6 : 0);
 
   let currentCol = 0;
@@ -261,11 +280,12 @@ export function generateCheatsheetPdf(config: CheatsheetConfig): jsPDF {
   const checkPageBreak = (neededHeight: number) => {
     if (currentY + neededHeight > maxY) {
       currentCol++;
-      currentY = startY;
+      currentY = pageStartY;
       if (currentCol >= numCols) {
         pdf.addPage();
         currentCol = 0;
-        currentY = margin + 4;
+        pageStartY = margin + 4;
+        currentY = pageStartY;
       }
     }
   };
@@ -278,27 +298,32 @@ export function generateCheatsheetPdf(config: CheatsheetConfig): jsPDF {
     switch (block.type) {
       case 'h1':
       case 'h2': {
-        checkPageBreak(8);
-        const colX = getColX();
         pdf.setFont('helvetica', 'bold');
         pdf.setFontSize(config.fontSizePt + 1.5);
+        const hLines = pdf.splitTextToSize(block.text, colWidth);
+        const hHeight = hLines.length * 4 + 4;
+        checkPageBreak(hHeight);
+        const colX = getColX();
         pdf.setTextColor(accentR, accentG, accentB);
-        pdf.text(block.text, colX, currentY + 3);
+        pdf.text(hLines, colX, currentY + 3);
+        const lineY = currentY + hLines.length * 4;
         pdf.setDrawColor(accentR, accentG, accentB);
         pdf.setLineWidth(0.4);
-        pdf.line(colX, currentY + 4, colX + colWidth, currentY + 4);
-        currentY += 7;
+        pdf.line(colX, lineY, colX + colWidth, lineY);
+        currentY += hHeight;
         break;
       }
 
       case 'h3': {
-        checkPageBreak(6);
-        const colX = getColX();
         pdf.setFont('helvetica', 'bold');
         pdf.setFontSize(config.fontSizePt + 0.5);
+        const h3Lines = pdf.splitTextToSize(block.text, colWidth);
+        const h3Height = h3Lines.length * 3.8 + 2;
+        checkPageBreak(h3Height);
+        const colX = getColX();
         pdf.setTextColor(30, 41, 59);
-        pdf.text(block.text, colX, currentY + 3);
-        currentY += 5;
+        pdf.text(h3Lines, colX, currentY + 3);
+        currentY += h3Height;
         break;
       }
 

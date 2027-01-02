@@ -1,0 +1,322 @@
+<div class="l-columns l-columns--1 c-cheatsheet g--margin-x-auto">
+  <!-- Tool Header -->
+  <div class="l-columns__area g--margin-bottom-4 g--text-center print-hidden">
+    <div class="g--flex-center g--margin-bottom-2">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.markdownCheatsheet.name' | translate }}</h1>
+    <p class="c-cheatsheet__subtitle">
+      {{ 'tools.markdownCheatsheet.description' | translate }}
+    </p>
+  </div>
+
+  <!-- Main Studio Grid -->
+  <div class="l-columns__area c-cheatsheet__grid">
+    <!-- Left Column: Controls & Markdown Editor -->
+    <div class="c-cheatsheet__col print-hidden">
+      <!-- Presets Card -->
+      <app-card class="g--margin-bottom-4">
+        <div card-header class="l-extremo c-cheatsheet__head">
+          <h2 class="c-cheatsheet__card-title">
+            {{ 'tools.markdownCheatsheet.presetsTitle' | translate }}
+          </h2>
+          <app-button variant="outline" size="small" (clicked)="resetToDefaults()">
+            ↺ {{ 'tools.markdownCheatsheet.resetBtn' | translate }}
+          </app-button>
+        </div>
+
+        <div class="c-cheatsheet__row g--margin-top-3">
+          <button
+            type="button"
+            class="c-cheatsheet__chip"
+            [class.c-cheatsheet__chip--active]="activePreset() === 'python'"
+            (click)="loadPreset('python')"
+          >
+            🐍 {{ 'tools.markdownCheatsheet.presetPython' | translate }}
+          </button>
+          <button
+            type="button"
+            class="c-cheatsheet__chip"
+            [class.c-cheatsheet__chip--active]="activePreset() === 'git'"
+            (click)="loadPreset('git')"
+          >
+            ⚡ {{ 'tools.markdownCheatsheet.presetGit' | translate }}
+          </button>
+          <button
+            type="button"
+            class="c-cheatsheet__chip"
+            [class.c-cheatsheet__chip--active]="activePreset() === 'javascript'"
+            (click)="loadPreset('javascript')"
+          >
+            📜 {{ 'tools.markdownCheatsheet.presetTs' | translate }}
+          </button>
+        </div>
+      </app-card>
+
+      <!-- Layout Options Card -->
+      <app-card class="g--margin-bottom-4">
+        <div card-header class="l-extremo c-cheatsheet__head">
+          <h2 class="c-cheatsheet__card-title">
+            {{ 'tools.markdownCheatsheet.layoutTitle' | translate }}
+          </h2>
+        </div>
+
+        <div class="c-cheatsheet__stack g--margin-top-3">
+          <div class="c-cheatsheet__form-row">
+            <div class="c-cheatsheet__field">
+              <span class="c-input__label">
+                {{ 'tools.markdownCheatsheet.columnsLabel' | translate }}
+              </span>
+              <div class="c-cheatsheet__cols-group">
+                <button
+                  type="button"
+                  class="c-cheatsheet__col-btn"
+                  [class.c-cheatsheet__col-btn--active]="config().columns === 2"
+                  (click)="updateColumns(2)"
+                >
+                  {{ 'tools.markdownCheatsheet.cols2' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-cheatsheet__col-btn"
+                  [class.c-cheatsheet__col-btn--active]="config().columns === 3"
+                  (click)="updateColumns(3)"
+                >
+                  {{ 'tools.markdownCheatsheet.cols3' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-cheatsheet__col-btn"
+                  [class.c-cheatsheet__col-btn--active]="config().columns === 4"
+                  (click)="updateColumns(4)"
+                >
+                  {{ 'tools.markdownCheatsheet.cols4' | translate }}
+                </button>
+              </div>
+            </div>
+
+            <div class="c-cheatsheet__field">
+              <label class="c-input__label" for="cs-paper">
+                {{ 'tools.markdownCheatsheet.paperFormatLabel' | translate }}
+              </label>
+              <select
+                id="cs-paper"
+                class="c-input__control"
+                [value]="config().paperSize"
+                (change)="updatePaperSize($any($event.target).value)"
+              >
+                <option value="a4">{{ 'tools.markdownCheatsheet.paperA4' | translate }}</option>
+                <option value="letter">{{ 'tools.markdownCheatsheet.paperLetter' | translate }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="c-cheatsheet__form-row">
+            <div class="c-cheatsheet__field">
+              <label class="c-input__label" for="cs-orient">
+                {{ 'tools.markdownCheatsheet.orientationLabel' | translate }}
+              </label>
+              <select
+                id="cs-orient"
+                class="c-input__control"
+                [value]="config().orientation"
+                (change)="updateOrientation($any($event.target).value)"
+              >
+                <option value="portrait">{{ 'tools.markdownCheatsheet.orientPortrait' | translate }}</option>
+                <option value="landscape">{{ 'tools.markdownCheatsheet.orientLandscape' | translate }}</option>
+              </select>
+            </div>
+
+            <div class="c-cheatsheet__field">
+              <label class="c-input__label" for="cs-font-size">
+                {{ 'tools.markdownCheatsheet.fontSizeLabel' | translate : { size: config().fontSizePt } }}
+              </label>
+              <input
+                id="cs-font-size"
+                type="range"
+                min="8"
+                max="12"
+                step="1"
+                class="c-cheatsheet__range"
+                [value]="config().fontSizePt"
+                (input)="updateFontSize(+$any($event.target).value)"
+              />
+            </div>
+          </div>
+
+          <div class="c-cheatsheet__form-row">
+            <div class="c-cheatsheet__field">
+              <label class="c-input__label" for="cs-accent-text">
+                {{ 'tools.markdownCheatsheet.accentColorLabel' | translate }}
+              </label>
+              <div class="c-cheatsheet__color-row">
+                <input
+                  id="cs-accent-color"
+                  type="color"
+                  class="c-cheatsheet__swatch"
+                  [value]="config().accentColor"
+                  (input)="updateAccentColor($any($event.target).value)"
+                  [attr.aria-label]="'tools.markdownCheatsheet.accentColorLabel' | translate"
+                />
+                <input
+                  id="cs-accent-text"
+                  type="text"
+                  class="c-input__control c-cheatsheet__mono"
+                  [value]="config().accentColor"
+                  (input)="updateAccentColor($any($event.target).value)"
+                />
+              </div>
+            </div>
+
+            <div class="c-cheatsheet__field c-cheatsheet__field--end">
+              <label class="c-cheatsheet__check" for="cs-footer">
+                <input
+                  id="cs-footer"
+                  type="checkbox"
+                  [checked]="config().includeFooter"
+                  (change)="updateIncludeFooter($any($event.target).checked)"
+                />
+                <span>{{ 'tools.markdownCheatsheet.includeFooterLabel' | translate }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </app-card>
+
+      <!-- Markdown Document Editor Card -->
+      <app-card class="g--margin-bottom-4">
+        <div card-header class="l-extremo c-cheatsheet__head">
+          <h2 class="c-cheatsheet__card-title">
+            {{ 'tools.markdownCheatsheet.editorTitle' | translate }}
+          </h2>
+          <div class="c-cheatsheet__row">
+            <button type="button" class="c-cheatsheet__snippet" (click)="insertSnippet('table')">
+              {{ 'tools.markdownCheatsheet.snippetTable' | translate }}
+            </button>
+            <button type="button" class="c-cheatsheet__snippet" (click)="insertSnippet('code')">
+              {{ 'tools.markdownCheatsheet.snippetCode' | translate }}
+            </button>
+            <button type="button" class="c-cheatsheet__snippet" (click)="insertSnippet('callout')">
+              {{ 'tools.markdownCheatsheet.snippetNote' | translate }}
+            </button>
+          </div>
+        </div>
+
+        <div class="c-cheatsheet__stack g--margin-top-3">
+          <div class="c-cheatsheet__form-row">
+            <div class="c-cheatsheet__field">
+              <label class="c-input__label" for="cs-title">
+                {{ 'tools.markdownCheatsheet.docTitleLabel' | translate }}
+              </label>
+              <input
+                id="cs-title"
+                type="text"
+                class="c-input__control"
+                [value]="config().title"
+                (input)="updateTitle($any($event.target).value)"
+                [placeholder]="'tools.markdownCheatsheet.docTitlePh' | translate"
+              />
+            </div>
+            <div class="c-cheatsheet__field">
+              <label class="c-input__label" for="cs-subtitle">
+                {{ 'tools.markdownCheatsheet.docSubtitleLabel' | translate }}
+              </label>
+              <input
+                id="cs-subtitle"
+                type="text"
+                class="c-input__control"
+                [value]="config().subtitle"
+                (input)="updateSubtitle($any($event.target).value)"
+                [placeholder]="'tools.markdownCheatsheet.docSubtitlePh' | translate"
+              />
+            </div>
+          </div>
+
+          @if (validationWarning(); as warn) {
+            <div class="c-cheatsheet__warn" role="status">
+              ⚠️ {{ warn }}
+            </div>
+          }
+
+          <div class="c-cheatsheet__field">
+            <label class="c-input__label" for="cs-source">
+              {{ 'tools.markdownCheatsheet.sourceLabel' | translate }}
+            </label>
+            <textarea
+              id="cs-source"
+              class="c-input__control c-cheatsheet__textarea"
+              rows="16"
+              [value]="config().markdownContent"
+              (input)="updateMarkdownContent($any($event.target).value)"
+              [placeholder]="'tools.markdownCheatsheet.sourcePh' | translate"
+            ></textarea>
+          </div>
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Right Column: Sticky Live Sheet Preview & Export Hub -->
+    <div class="c-cheatsheet__col c-cheatsheet__preview-col">
+      <app-card class="g--margin-bottom-4">
+        <div card-header class="l-extremo c-cheatsheet__head">
+          <div class="c-cheatsheet__row">
+            <h2 class="c-cheatsheet__card-title">
+              {{ 'tools.markdownCheatsheet.previewTitle' | translate }}
+            </h2>
+            <span class="c-cheatsheet__badge">
+              {{ previewBadgeText() }}
+            </span>
+          </div>
+        </div>
+
+        <div class="c-cheatsheet__stage g--margin-top-3">
+          <div
+            class="c-cheatsheet__paper"
+            [class.c-cheatsheet__paper--landscape]="config().orientation === 'landscape'"
+            [innerHTML]="safePreviewHtml()"
+          ></div>
+        </div>
+
+        <div class="c-cheatsheet__row g--margin-top-4 print-hidden">
+          <app-button variant="primary" size="normal" (clicked)="downloadPdf()">
+            💾 {{ 'tools.markdownCheatsheet.downloadPdfBtn' | translate }}
+          </app-button>
+          <app-button variant="secondary" size="normal" (clicked)="printCheatsheet()">
+            🖨️ {{ 'tools.markdownCheatsheet.printBtn' | translate }}
+          </app-button>
+          <app-button variant="outline" size="normal" (clicked)="copyHtml()">
+            📋 {{ 'tools.markdownCheatsheet.copyHtmlBtn' | translate }}
+          </app-button>
+        </div>
+
+        @if (copiedHtmlState()) {
+          <div class="c-cheatsheet__copy-banner g--margin-top-3" role="status">
+            ✨ {{ 'tools.markdownCheatsheet.copiedBanner' | translate }}
+          </div>
+        }
+      </app-card>
+
+      <app-card class="print-hidden">
+        <h3 class="c-cheatsheet__tips-title">
+          {{ 'tools.markdownCheatsheet.tipsTitle' | translate }}
+        </h3>
+        <ul class="c-cheatsheet__tips">
+          <li>
+            <strong>{{ 'tools.markdownCheatsheet.tip1Title' | translate }}</strong>
+            {{ 'tools.markdownCheatsheet.tip1Body' | translate }}
+          </li>
+          <li>
+            <strong>{{ 'tools.markdownCheatsheet.tip2Title' | translate }}</strong>
+            {{ 'tools.markdownCheatsheet.tip2Body' | translate }}
+          </li>
+          <li>
+            <strong>{{ 'tools.markdownCheatsheet.tip3Title' | translate }}</strong>
+            {{ 'tools.markdownCheatsheet.tip3Body' | translate }}
+          </li>
+        </ul>
+      </app-card>
+    </div>
+  </div>
+</div>
