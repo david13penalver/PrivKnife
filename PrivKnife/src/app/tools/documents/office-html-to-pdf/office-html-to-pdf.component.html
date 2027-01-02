@@ -16,22 +16,22 @@
   }
 
   @if (largeFileWarning()) {
-    <div class="c-office-pdf__alert c-office-pdf__alert--warn g--margin-bottom-4">
-      Large file (&gt;20 MB) loaded. All OOXML, workbook parsing, and vector PDF compilation stay inside local memory.
+    <div class="c-office-pdf__alert c-office-pdf__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.officeHtmlToPdf.largeFileWarning' | translate }}
     </div>
   }
 
   @if (blockedRemoteUrls() > 0) {
-    <div class="c-office-pdf__alert c-office-pdf__alert--privacy g--margin-bottom-4">
-      🛡️ Zero-Network HTML Sandbox active: 0 remote requests sent • {{ blockedRemoteUrls() }} external URL reference(s) stripped safely.
+    <div class="c-office-pdf__alert c-office-pdf__alert--privacy g--margin-bottom-4" role="status">
+      {{ 'tools.officeHtmlToPdf.sandboxBanner' | translate:{ count: blockedRemoteUrls() } }}
     </div>
   }
 
   @if (showLandscapeBanner()) {
-    <div class="c-office-pdf__alert c-office-pdf__alert--info g--margin-bottom-4">
-      <span>Wide spreadsheet detected (&gt;6 columns). Landscape orientation is recommended to avoid cramped columns.</span>
+    <div class="c-office-pdf__alert c-office-pdf__alert--info g--margin-bottom-4" role="status">
+      <span>{{ 'tools.officeHtmlToPdf.landscapeBanner' | translate }}</span>
       <app-button variant="outline" size="small" (clicked)="applyRecommendedLandscape()">
-        Switch to Landscape
+        {{ 'tools.officeHtmlToPdf.switchLandscapeBtn' | translate }}
       </app-button>
     </div>
   }
@@ -63,7 +63,7 @@
         @if (inputMode() === 'file') {
           <app-dropzone
             [title]="'tools.officeHtmlToPdf.dropzoneTitle' | translate"
-            subtitle=".docx, .xlsx, .xls, .csv, .html, .md — max 50 MB"
+            [subtitle]="'tools.officeHtmlToPdf.dropzoneSubtitle' | translate"
             accept=".docx,.xlsx,.xls,.csv,.html,.htm,.md,.markdown"
             [multiple]="false"
             [maxSizeMb]="50"
@@ -85,29 +85,29 @@
           </div>
         } @else {
           <div class="c-office-pdf__row g--margin-bottom-2">
-            <label class="c-input__label" for="paste-format-select">Source Syntax</label>
+            <label class="c-input__label" for="paste-format-select">{{ 'tools.officeHtmlToPdf.sourceSyntaxLabel' | translate }}</label>
             <select
               id="paste-format-select"
-              class="c-input"
+              class="c-input__control"
               [ngModel]="pasteFormat()"
               (ngModelChange)="setPasteFormat($event)"
             >
-              <option value="html">HTML (Zero-Network Sanitized)</option>
-              <option value="md">Markdown (GFM)</option>
-              <option value="csv">CSV Spreadsheet</option>
+              <option value="html">{{ 'tools.officeHtmlToPdf.syntaxHtmlOption' | translate }}</option>
+              <option value="md">{{ 'tools.officeHtmlToPdf.syntaxMdOption' | translate }}</option>
+              <option value="csv">{{ 'tools.officeHtmlToPdf.syntaxCsvOption' | translate }}</option>
             </select>
             <app-button variant="outline" size="small" (clicked)="loadSampleMarkdown()">
-              Sample Markdown
+              {{ 'tools.officeHtmlToPdf.sampleMdBtn' | translate }}
             </app-button>
             <app-button variant="outline" size="small" (clicked)="loadSampleSanitizedHtml()">
-              Test HTML Sandbox
+              {{ 'tools.officeHtmlToPdf.testSandboxBtn' | translate }}
             </app-button>
           </div>
           <textarea
-            class="c-input c-office-pdf__textarea"
+            class="c-input__control c-office-pdf__textarea"
             rows="9"
-            aria-label="Paste raw HTML, Markdown, or CSV content"
-            placeholder="Paste HTML, Markdown, or CSV here — converted 100% locally..."
+            [attr.aria-label]="'tools.officeHtmlToPdf.pasteAria' | translate"
+            [placeholder]="'tools.officeHtmlToPdf.pastePlaceholder' | translate"
             [ngModel]="pasteText()"
             (ngModelChange)="updatePasteText($event)"
           ></textarea>
@@ -122,49 +122,49 @@
       <app-card [title]="'tools.officeHtmlToPdf.settingsTitle' | translate" class="g--margin-bottom-4">
         <div class="c-office-pdf__grid g--margin-bottom-3">
           <div class="c-input__group">
-            <label class="c-input__label" for="paper-size-select">Paper Size</label>
+            <label class="c-input__label" for="paper-size-select">{{ 'tools.officeHtmlToPdf.paperSizeLabel' | translate }}</label>
             <select
               id="paper-size-select"
-              class="c-input"
+              class="c-input__control"
               [ngModel]="paperSize()"
               (ngModelChange)="updateOption('paperSize', $event)"
             >
-              <option value="a4">A4 (210 × 297 mm)</option>
-              <option value="letter">US Letter (8.5 × 11 in)</option>
-              <option value="legal">Legal (8.5 × 14 in)</option>
+              <option value="a4">{{ 'tools.officeHtmlToPdf.paperA4Option' | translate }}</option>
+              <option value="letter">{{ 'tools.officeHtmlToPdf.paperLetterOption' | translate }}</option>
+              <option value="legal">{{ 'tools.officeHtmlToPdf.paperLegalOption' | translate }}</option>
             </select>
           </div>
 
           <div class="c-input__group">
-            <label class="c-input__label" for="orientation-select">Orientation</label>
+            <label class="c-input__label" for="orientation-select">{{ 'tools.officeHtmlToPdf.orientationLabel' | translate }}</label>
             <select
               id="orientation-select"
-              class="c-input"
+              class="c-input__control"
               [ngModel]="orientation()"
               (ngModelChange)="updateOption('orientation', $event)"
             >
-              <option value="portrait">Portrait</option>
-              <option value="landscape">Landscape</option>
+              <option value="portrait">{{ 'tools.officeHtmlToPdf.orientationPortrait' | translate }}</option>
+              <option value="landscape">{{ 'tools.officeHtmlToPdf.orientationLandscape' | translate }}</option>
             </select>
           </div>
 
           <div class="c-input__group">
-            <label class="c-input__label" for="margin-select">Margins</label>
+            <label class="c-input__label" for="margin-select">{{ 'tools.officeHtmlToPdf.marginsLabel' | translate }}</label>
             <select
               id="margin-select"
-              class="c-input"
+              class="c-input__control"
               [ngModel]="marginMm()"
               (ngModelChange)="updateOption('marginMm', $event)"
             >
-              <option [ngValue]="10">Compact (10 mm)</option>
-              <option [ngValue]="18">Standard (18 mm)</option>
-              <option [ngValue]="25">Wide (25 mm)</option>
+              <option [ngValue]="10">{{ 'tools.officeHtmlToPdf.marginCompact' | translate }}</option>
+              <option [ngValue]="18">{{ 'tools.officeHtmlToPdf.marginStandard' | translate }}</option>
+              <option [ngValue]="25">{{ 'tools.officeHtmlToPdf.marginWide' | translate }}</option>
             </select>
           </div>
 
           <div class="c-input__group">
             <label class="c-input__label" for="font-scale-input">
-              Base Font ({{ baseFontSizePt() }} pt)
+              {{ 'tools.officeHtmlToPdf.baseFontLabel' | translate:{ size: baseFontSizePt() } }}
             </label>
             <input
               id="font-scale-input"
@@ -172,7 +172,7 @@
               min="9"
               max="14"
               step="1"
-              class="c-input"
+              class="c-office-pdf__range"
               [ngModel]="baseFontSizePt()"
               (ngModelChange)="updateOption('baseFontSizePt', $event)"
             />
@@ -180,39 +180,42 @@
         </div>
 
         <div class="c-input__group g--margin-bottom-3">
-          <label class="c-input__label" for="header-text-input">Optional Header Title</label>
+          <label class="c-input__label" for="header-text-input">{{ 'tools.officeHtmlToPdf.headerTitleLabel' | translate }}</label>
           <input
             id="header-text-input"
             type="text"
-            class="c-input"
+            class="c-input__control"
             maxlength="140"
-            placeholder="e.g., Internal Confidential Report"
+            [placeholder]="'tools.officeHtmlToPdf.headerTitlePlaceholder' | translate"
             [ngModel]="headerText()"
-            (ngModelChange)="updateOption('headerText', $event)"
+            (ngModelChange)="onHeaderTextInput($event)"
           />
         </div>
 
         @if (sheetNames().length > 0) {
           <div class="c-office-pdf__sheets g--margin-bottom-3">
             <div class="c-office-pdf__row g--margin-bottom-2">
-              <strong class="c-office-pdf__label">Excel Worksheets ({{ selectedSheets().length }} / {{ sheetNames().length }})</strong>
+              <strong class="c-office-pdf__label">
+                {{ 'tools.officeHtmlToPdf.worksheetsLabel' | translate:{ selected: selectedSheets().length, total: sheetNames().length } }}
+              </strong>
               <button
                 type="button"
                 class="c-button c-button--small c-button--ghost"
                 (click)="selectAllSheets()"
               >
-                Select All
+                {{ 'tools.officeHtmlToPdf.selectAllBtn' | translate }}
               </button>
             </div>
             <div class="c-office-pdf__row">
               @for (sheet of sheetNames(); track sheet) {
-                <label class="c-office-pdf__check">
+                <label class="c-office-pdf__check" [attr.for]="'sheet-' + $index">
                   <input
+                    [id]="'sheet-' + $index"
                     type="checkbox"
                     [checked]="selectedSheets().includes(sheet)"
-                    (change)="toggleSheet(sheet)"
+                    (change)="toggleSheet(sheet, $event)"
                   />
-                  {{ sheet }}
+                  <span>{{ sheet }}</span>
                 </label>
               }
             </div>
@@ -220,68 +223,79 @@
         }
 
         <div class="c-office-pdf__checks">
-          <label class="c-office-pdf__check">
+          <label class="c-office-pdf__check" for="opt-gridlines">
             <input
+              id="opt-gridlines"
               type="checkbox"
               [ngModel]="showTableGridlines()"
               (ngModelChange)="updateOption('showTableGridlines', $event)"
             />
-            Table Gridlines
+            <span>{{ 'tools.officeHtmlToPdf.gridlinesLabel' | translate }}</span>
           </label>
-          <label class="c-office-pdf__check">
+          <label class="c-office-pdf__check" for="opt-zebra">
             <input
+              id="opt-zebra"
               type="checkbox"
               [ngModel]="tableZebraStriping()"
               (ngModelChange)="updateOption('tableZebraStriping', $event)"
             />
-            Zebra Row Striping
+            <span>{{ 'tools.officeHtmlToPdf.zebraLabel' | translate }}</span>
           </label>
-          <label class="c-office-pdf__check">
+          <label class="c-office-pdf__check" for="opt-repeat">
             <input
+              id="opt-repeat"
               type="checkbox"
               [ngModel]="repeatTableHeaders()"
               (ngModelChange)="updateOption('repeatTableHeaders', $event)"
             />
-            Repeat Table Headers Across Pages
+            <span>{{ 'tools.officeHtmlToPdf.repeatHeadersLabel' | translate }}</span>
           </label>
-          <label class="c-office-pdf__check">
+          <label class="c-office-pdf__check" for="opt-pagenums">
             <input
+              id="opt-pagenums"
               type="checkbox"
               [ngModel]="includePageNumbers()"
               (ngModelChange)="updateOption('includePageNumbers', $event)"
             />
-            Footer Page Numbers (Page 1 of N)
+            <span>{{ 'tools.officeHtmlToPdf.pageNumbersLabel' | translate }}</span>
           </label>
         </div>
       </app-card>
     </div>
 
-    <div class="l-columns__area">
+    <div class="l-columns__area c-office-pdf__preview-col">
       <app-card [title]="'tools.officeHtmlToPdf.previewTitle' | translate" class="g--margin-bottom-4">
         @if (isProcessing()) {
-          <div class="g--margin-bottom-4">
+          <div class="c-office-pdf__progress g--margin-bottom-4">
             <app-progress-bar
               [value]="progressPercent()"
               [label]="progressStage()"
               [showPercentage]="true"
             />
+            <button
+              type="button"
+              class="c-button c-button--small c-button--outline"
+              (click)="cancelConvert()"
+            >
+              {{ 'tools.officeHtmlToPdf.cancelBtn' | translate }}
+            </button>
           </div>
         }
 
         @if (result(); as res) {
           <div class="c-office-pdf__stats g--margin-bottom-3">
             <span class="c-badge c-badge--success">
-              {{ res.diagnostics.sourceFormat.toUpperCase() }} → {{ res.diagnostics.pageCount }} page(s)
+              {{ 'tools.officeHtmlToPdf.statPages' | translate:{ format: res.diagnostics.sourceFormat.toUpperCase(), count: res.diagnostics.pageCount } }}
             </span>
-            <span class="c-badge">{{ formattedOutputSize() }} PDF</span>
-            <span class="c-badge">{{ res.diagnostics.tableCount }} table(s)</span>
-            <span class="c-badge c-badge--privacy">0 Remote Requests</span>
+            <span class="c-badge">{{ 'tools.officeHtmlToPdf.statPdfSize' | translate:{ size: formattedOutputSize() } }}</span>
+            <span class="c-badge">{{ 'tools.officeHtmlToPdf.statTables' | translate:{ count: res.diagnostics.tableCount } }}</span>
+            <span class="c-badge c-badge--privacy">{{ 'tools.officeHtmlToPdf.statZeroRemote' | translate }}</span>
           </div>
 
           @if (res.diagnostics.warnings.length > 0) {
             <div class="c-office-pdf__warnings g--margin-bottom-3">
               @for (w of res.diagnostics.warnings; track w) {
-                <p class="c-office-pdf__meta">{{ w }}</p>
+                <p class="c-office-pdf__meta">{{ formatDiagnosticWarning(w) }}</p>
               }
             </div>
           }
@@ -394,7 +408,7 @@
                       }
                       @case ('image') {
                         <div class="c-office-pdf__doc-img-wrap">
-                          <img class="c-office-pdf__doc-img" [src]="block.dataUri" [alt]="block.alt || 'Embedded document image'" />
+                          <img class="c-office-pdf__doc-img" [src]="block.dataUri" [alt]="block.alt || ('tools.officeHtmlToPdf.embeddedImageAlt' | translate)" />
                         </div>
                       }
                       @case ('hr') {
@@ -413,7 +427,7 @@
         } @else {
           <div class="c-office-pdf__empty">
             <p class="c-office-pdf__meta">
-              Drop a `.docx`, `.xlsx`, `.csv`, `.html`, or `.md` file — or paste markup directly — to preview paginated pages and download a clean vector PDF.
+              {{ 'tools.officeHtmlToPdf.emptyPreviewState' | translate }}
             </p>
           </div>
         }

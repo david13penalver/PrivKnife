@@ -28,6 +28,7 @@ describe('OfficeHtmlToPdfComponent (Seam 3: UI, Zero-Network Sandbox & Resource 
 
     i18nService = TestBed.inject(I18nService);
     await i18nService.setLanguage('en');
+    await i18nService.loadEnglishTools('officeHtmlToPdf');
 
     fixture = TestBed.createComponent(OfficeHtmlToPdfComponent);
     component = fixture.componentInstance;
@@ -162,5 +163,40 @@ describe('OfficeHtmlToPdfComponent (Seam 3: UI, Zero-Network Sandbox & Resource 
     expect(component.errorMessage()).toMatch(/legacy|\.doc|\.docx/i);
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsupported file extensions cleanly without running conversion', async () => {
+    const pngFile = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'unsupported.png', {
+      type: 'image/png',
+    });
+    await component.onFilesDropped([pngFile]);
+    expect(component.result()).toBeNull();
+    expect(component.largeFileWarning()).toBe(false);
+    expect(component.errorMessage()).toBe(
+      i18nService.t('tools.officeHtmlToPdf.errUnsupportedFile', { name: 'unsupported.png' })
+    );
+  });
+
+  it('keeps the last remaining worksheet checkbox checked when refusing to uncheck it', async () => {
+    const xlsxBytes = createMultiSheetXlsxBytes(10, 4);
+    await component.onFilesDropped([
+      new File([xlsxBytes.buffer as ArrayBuffer], 'sheets.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+    ]);
+
+    await component.toggleSheet('WideMatrix');
+    expect(component.selectedSheets()).toEqual(['Ledger']);
+
+    const fakeInput = document.createElement('input');
+    fakeInput.type = 'checkbox';
+    fakeInput.checked = false;
+    await component.toggleSheet('Ledger', { target: fakeInput } as unknown as Event);
+
+    expect(fakeInput.checked).toBe(true);
+    expect(component.selectedSheets()).toEqual(['Ledger']);
+    expect(component.errorMessage()).toBe(
+      i18nService.t('tools.officeHtmlToPdf.errMinOneSheet')
+    );
   });
 });

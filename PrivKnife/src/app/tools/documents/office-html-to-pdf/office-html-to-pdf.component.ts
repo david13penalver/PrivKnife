@@ -4,6 +4,7 @@ import {
   Component,
   OnDestroy,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ import {
   Dropzone,
   ProgressBar,
 } from '../../../components';
-import { TranslatePipe } from '../../../core/i18n';
+import { I18nService, TranslatePipe } from '../../../core/i18n';
 import { convertOfficeToPdf } from './engine';
 import {
   createMultiSheetXlsxBytes,
@@ -37,6 +38,7 @@ import {
 
 const MAX_OFFICE_FILE_BYTES = 50 * 1024 * 1024;
 const LARGE_FILE_WARN_BYTES = 20 * 1024 * 1024;
+const SUPPORTED_EXT_RE = /\.(docx|doc|xlsx|xls|csv|html|htm|md|markdown)$/i;
 
 function formatByteSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -63,6 +65,8 @@ function formatByteSize(bytes: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OfficeHtmlToPdfComponent implements OnDestroy {
+  private readonly i18n = inject(I18nService);
+
   readonly inputMode = signal<'file' | 'paste'>('file');
   readonly pasteFormat = signal<'html' | 'md' | 'csv'>('html');
   readonly pasteText = signal<string>('');
@@ -111,6 +115,8 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
   private cachedBinaryHint: SupportedOfficeFormat | undefined;
   private activeWorker: Worker | null = null;
   private readonly createdObjectUrls = new Set<string>();
+  private headerDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private convertAborted = false;
 
   readonly formattedInputSize = computed(() =>
     formatByteSize(this.inputBytesSize())
@@ -131,9 +137,40 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
   );
 
   ngOnDestroy(): void {
+    this.clearHeaderTimer();
     this.terminateWorker();
     this.revokeAllObjectUrls();
     this.cachedBinaryBytes = null;
+  }
+
+  formatDiagnosticWarning(warning: string): string {
+    const blockedMatch = warning.match(/Blocked\s+(\d+)\s+external URL reference/i);
+    if (blockedMatch) {
+      return this.i18n.t('tools.officeHtmlToPdf.warnBlockedUrls', {
+        count: blockedMatch[1],
+      });
+    }
+    return warning;
+  }
+
+  cancelConvert(): void {
+    if (!this.isProcessing()) return;
+    this.convertAborted = true;
+    this.terminateWorker();
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
+    this.progressStage.set('');
+  }
+
+  onHeaderTextInput(value: string): void {
+    this.headerText.set(String(value));
+    this.clearHeaderTimer();
+    if (this.hasInput()) {
+      this.headerDebounceTimer = setTimeout(() => {
+        this.headerDebounceTimer = null;
+        void this.convert();
+      }, 250);
+    }
   }
 
   setInputMode(mode: 'file' | 'paste'): void {
@@ -156,10 +193,17 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
     const file = files[0];
     this.errorMessage.set(null);
 
-    if (file.size > MAX_OFFICE_FILE_BYTES) {
+    if (!SUPPORTED_EXT_RE.test(file.name)) {
+      this.largeFileWarning.set(false);
       this.errorMessage.set(
-        'File exceeds the 50 MB in-browser conversion limit. Please split large workbooks or documents.'
+        this.i18n.t('tools.officeHtmlToPdf.errUnsupportedFile', { name: file.name })
       );
+      return;
+    }
+
+    if (file.size > MAX_OFFICE_FILE_BYTES) {
+      this.largeFileWarning.set(false);
+      this.errorMessage.set(this.i18n.t('tools.officeHtmlToPdf.errFileTooLarge'));
       return;
     }
 
@@ -178,7 +222,9 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
   }
 
   onDropzoneRejected(reason: string): void {
-    this.errorMessage.set(reason || 'Unsupported or oversized file.');
+    this.errorMessage.set(
+      reason || this.i18n.t('tools.officeHtmlToPdf.errUnsupportedFile', { name: '' })
+    );
   }
 
   async loadSampleDocx(): Promise<void> {
@@ -225,7 +271,7 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
     await this.convert();
   }
 
-  async toggleSheet(sheetName: string): Promise<void> {
+  async toggleSheet(sheetName: string, event?: Event): Promise<void> {
     const all = this.sheetNames();
     if (all.length === 0) return;
 
@@ -236,7 +282,10 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
       : all.filter((s) => current.includes(s) || s === sheetName);
 
     if (next.length === 0) {
-      this.errorMessage.set('Select at least one worksheet to export.');
+      if (event?.target instanceof HTMLInputElement) {
+        event.target.checked = true;
+      }
+      this.errorMessage.set(this.i18n.t('tools.officeHtmlToPdf.errMinOneSheet'));
       return;
     }
 
@@ -301,23 +350,26 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
   async convert(): Promise<void> {
     const input = this.buildCurrentInput();
     if (!input) {
-      this.errorMessage.set(
-        'Please drop an Office/HTML/Markdown file or paste markup text first.'
-      );
+      this.errorMessage.set(this.i18n.t('tools.officeHtmlToPdf.errNoInput'));
       return;
     }
 
+    this.convertAborted = false;
     this.errorMessage.set(null);
     this.isProcessing.set(true);
     this.progressPercent.set(10);
-    this.progressStage.set('Initializing local converter');
+    this.progressStage.set(this.i18n.t('tools.officeHtmlToPdf.stageInitializing'));
 
     try {
       const res = await this.runConvert(input, this.buildCurrentOptions());
+      if (this.convertAborted) return;
+
       if (!res.success) {
         this.result.set(null);
         this.previewPages.set([]);
-        this.errorMessage.set(res.error || 'Client-side PDF conversion failed.');
+        this.errorMessage.set(
+          res.error || this.i18n.t('tools.officeHtmlToPdf.errConvertFailed')
+        );
         return;
       }
 
@@ -337,13 +389,18 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
         this.selectedSheets.set([]);
       }
     } catch (err: unknown) {
+      if (this.convertAborted) return;
       this.result.set(null);
       this.previewPages.set([]);
       this.errorMessage.set(
-        err instanceof Error ? err.message : 'Unexpected conversion error.'
+        err instanceof Error
+          ? err.message
+          : this.i18n.t('tools.officeHtmlToPdf.errConvertFailed')
       );
     } finally {
-      this.isProcessing.set(false);
+      if (!this.convertAborted) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
@@ -368,6 +425,8 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
   }
 
   reset(): void {
+    this.clearHeaderTimer();
+    this.convertAborted = false;
     this.terminateWorker();
     this.revokeAllObjectUrls();
     this.cachedBinaryBytes = null;
@@ -452,96 +511,98 @@ export class OfficeHtmlToPdfComponent implements OnDestroy {
     };
   }
 
+  private createWorkerSafe(): Worker | null {
+    if (typeof Worker === 'undefined') return null;
+    try {
+      return new Worker(new URL('./worker', import.meta.url), { type: 'module' });
+    } catch {
+      return null;
+    }
+  }
+
+  private clearHeaderTimer(): void {
+    if (this.headerDebounceTimer) {
+      clearTimeout(this.headerDebounceTimer);
+      this.headerDebounceTimer = null;
+    }
+  }
+
   private async runConvert(
     input: OfficeToPdfInput,
     options: Partial<OfficeToPdfOptions>
   ): Promise<OfficeToPdfResult> {
     this.terminateWorker();
 
-    if (typeof Worker !== 'undefined') {
-      try {
-        return await new Promise<OfficeToPdfResult>((resolve, reject) => {
-          try {
-            const worker = new Worker(new URL('./worker', import.meta.url), {
-              type: 'module',
-            });
-            this.activeWorker = worker;
-
-            worker.onmessage = (
-              event: MessageEvent<OfficeToPdfWorkerResponse>
-            ) => {
-              const msg = event.data;
-              if (msg.type === 'progress') {
-                this.progressPercent.set(msg.percent);
-                this.progressStage.set(msg.stage);
-                return;
-              }
-              if (msg.type === 'converted') {
-                this.terminateWorker();
-                const pdfBytes = msg.pdfBuffer
-                  ? new Uint8Array(msg.pdfBuffer)
-                  : msg.result.pdfBytes;
-                const blob = pdfBytes
-                  ? new Blob([pdfBytes.buffer as ArrayBuffer], {
-                      type: 'application/pdf',
-                    })
-                  : msg.result.blob;
-                resolve({
-                  ...msg.result,
-                  pdfBytes,
-                  blob,
-                });
-                return;
-              }
-              if (msg.type === 'error') {
-                this.terminateWorker();
-                resolve({
-                  success: false,
-                  fileName: 'converted-document.pdf',
-                  fileSize: 0,
-                  previewHtml: '',
-                  previewPages: [],
-                  diagnostics: {
-                    sourceFormat: 'html',
-                    pageCount: 0,
-                    tableCount: 0,
-                    paragraphCount: 0,
-                    imageCount: 0,
-                    blockedRemoteUrls: 0,
-                    recommendedOrientation: 'portrait',
-                    sheetNames: [],
-                    maxTableColumns: 0,
-                    warnings: [],
-                  },
-                  error: msg.error,
-                });
-              }
-            };
-
-            worker.onerror = (err) => {
-              this.terminateWorker();
-              reject(err);
-            };
-
-            const request: OfficeToPdfWorkerRequest = {
-              type: 'convert',
-              input,
-              options,
-            };
-            worker.postMessage(request);
-          } catch (err) {
-            this.terminateWorker();
-            reject(err);
-          }
-        });
-      } catch {
-        // Fall through to in-thread execution when Worker runtime is unavailable
-      }
+    const worker = this.createWorkerSafe();
+    if (!worker) {
+      return convertOfficeToPdf(input, options, (percent, stage) => {
+        this.progressPercent.set(percent);
+        this.progressStage.set(stage);
+      });
     }
 
-    return convertOfficeToPdf(input, options, (percent, stage) => {
-      this.progressPercent.set(percent);
-      this.progressStage.set(stage);
+    this.activeWorker = worker;
+    return new Promise<OfficeToPdfResult>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<OfficeToPdfWorkerResponse>) => {
+        const msg = event.data;
+        if (msg.type === 'progress') {
+          this.progressPercent.set(msg.percent);
+          this.progressStage.set(msg.stage);
+          return;
+        }
+        if (msg.type === 'converted') {
+          this.terminateWorker();
+          const pdfBytes = msg.pdfBuffer
+            ? new Uint8Array(msg.pdfBuffer)
+            : msg.result.pdfBytes;
+          const blob = pdfBytes
+            ? new Blob([pdfBytes.buffer as ArrayBuffer], {
+                type: 'application/pdf',
+              })
+            : msg.result.blob;
+          resolve({
+            ...msg.result,
+            pdfBytes,
+            blob,
+          });
+          return;
+        }
+        if (msg.type === 'error') {
+          this.terminateWorker();
+          resolve({
+            success: false,
+            fileName: 'converted-document.pdf',
+            fileSize: 0,
+            previewHtml: '',
+            previewPages: [],
+            diagnostics: {
+              sourceFormat: 'html',
+              pageCount: 0,
+              tableCount: 0,
+              paragraphCount: 0,
+              imageCount: 0,
+              blockedRemoteUrls: 0,
+              recommendedOrientation: 'portrait',
+              sheetNames: [],
+              maxTableColumns: 0,
+              warnings: [],
+            },
+            error: msg.error,
+          });
+        }
+      };
+
+      worker.onerror = (err) => {
+        this.terminateWorker();
+        reject(new Error(err.message || 'Worker execution failed.'));
+      };
+
+      const request: OfficeToPdfWorkerRequest = {
+        type: 'convert',
+        input,
+        options,
+      };
+      worker.postMessage(request);
     });
   }
 
