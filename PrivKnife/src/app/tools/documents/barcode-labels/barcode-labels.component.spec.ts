@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '../../../core/i18n';
 import { BarcodeLabelsComponent } from './barcode-labels.component';
 import { AVERY_5163 } from './test-fixtures';
 
@@ -21,6 +22,7 @@ describe('BarcodeLabelsComponent (Seam 2: UI, Signals, Layout & Privacy Boundary
       providers: [provideRouter([])],
     }).compileComponents();
 
+    await TestBed.inject(I18nService).loadEnglishTools('barcodeLabels');
     fixture = TestBed.createComponent(BarcodeLabelsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -158,5 +160,24 @@ describe('BarcodeLabelsComponent (Seam 2: UI, Signals, Layout & Privacy Boundary
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows inline validation warnings for empty values and invalid EAN-13 / UPC-A codes', () => {
+    component.updateSingleItem('value', '');
+    expect(component.validationWarning()).toContain('empty');
+
+    component.setSymbology('EAN13');
+    component.updateSingleItem('value', 'ABC');
+    expect(component.validationWarning()).toContain('EAN-13');
+
+    component.updateSingleItem('value', '4006381333931');
+    expect(component.validationWarning()).toBeNull();
+
+    component.setSymbology('UPC');
+    component.updateSingleItem('value', '123');
+    expect(component.validationWarning()).toContain('UPC-A');
+
+    component.updateSingleItem('value', '012345678905');
+    expect(component.validationWarning()).toBeNull();
   });
 });

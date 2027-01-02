@@ -1,0 +1,459 @@
+<div class="l-columns l-columns--1 c-barcode g--margin-x-auto">
+  <!-- Tool Header -->
+  <div class="l-columns__area g--margin-bottom-4 g--text-center print-hidden">
+    <div class="g--flex-center g--margin-bottom-2">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.barcodeLabels.name' | translate }}</h1>
+    <p class="c-barcode__subtitle">
+      {{ 'tools.barcodeLabels.description' | translate }}
+    </p>
+  </div>
+
+  <!-- Mobile Tab Switcher -->
+  <div class="l-columns__area c-barcode__mobile-tabs g--margin-bottom-4 print-hidden">
+    <div class="c-barcode__row">
+      <button
+        type="button"
+        class="c-button c-button--small c-barcode__flex1"
+        [class.c-button--primary]="activeMobileTab() === 'controls'"
+        [class.c-button--outline]="activeMobileTab() !== 'controls'"
+        (click)="setMobileTab('controls')"
+      >
+        ⚙️ {{ 'tools.barcodeLabels.tabSettings' | translate }}
+      </button>
+      <button
+        type="button"
+        class="c-button c-button--small c-barcode__flex1"
+        [class.c-button--primary]="activeMobileTab() === 'preview'"
+        [class.c-button--outline]="activeMobileTab() !== 'preview'"
+        (click)="setMobileTab('preview')"
+      >
+        👁️ {{ 'tools.barcodeLabels.tabPreview' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Layout -->
+  <div class="l-columns l-columns--2 c-barcode__workspace">
+    <!-- LEFT COLUMN: Configurator Sidebar -->
+    <div
+      class="l-columns__area print-hidden"
+      [class.c-barcode__mobile-hidden]="activeMobileTab() === 'preview'"
+    >
+      <!-- 1. Avery Template Preset -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.barcodeLabels.step1Title' | translate">
+          <div class="c-barcode__row">
+            @for (preset of templates; track preset.id) {
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="selectedTemplate().id === preset.id"
+                [class.c-button--outline]="selectedTemplate().id !== preset.id"
+                (click)="selectTemplate(preset.id)"
+              >
+                {{ templateName(preset.id) }}
+              </button>
+            }
+          </div>
+          <p class="c-barcode__hint g--margin-top-2">
+            {{ templateDesc(selectedTemplate().id) }}
+            ({{ 'tools.barcodeLabels.colsRows' | translate : { cols: selectedTemplate().columns, rows: selectedTemplate().rows } }})
+          </p>
+        </app-card>
+      </div>
+
+      <!-- 2. Barcode Symbology -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.barcodeLabels.step2Title' | translate">
+          <div class="c-barcode__row">
+            @for (sym of symbologies; track sym.id) {
+              <button
+                type="button"
+                class="c-button c-button--small"
+                [class.c-button--primary]="config().symbology === sym.id"
+                [class.c-button--outline]="config().symbology !== sym.id"
+                (click)="setSymbology(sym.id)"
+              >
+                {{ symbologyLabel(sym.id) }}
+              </button>
+            }
+          </div>
+        </app-card>
+      </div>
+
+      <!-- 3. Label Data Source -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.barcodeLabels.step3Title' | translate">
+          <div class="c-barcode__row g--margin-bottom-3">
+            <button
+              type="button"
+              class="c-button c-button--small c-barcode__flex1"
+              [class.c-button--primary]="config().dataMode === 'single'"
+              [class.c-button--outline]="config().dataMode !== 'single'"
+              (click)="setDataMode('single')"
+            >
+              {{ 'tools.barcodeLabels.modeSingle' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--small c-barcode__flex1"
+              [class.c-button--primary]="config().dataMode === 'sequence'"
+              [class.c-button--outline]="config().dataMode !== 'sequence'"
+              (click)="setDataMode('sequence')"
+            >
+              {{ 'tools.barcodeLabels.modeSequence' | translate }}
+            </button>
+            <button
+              type="button"
+              class="c-button c-button--small c-barcode__flex1"
+              [class.c-button--primary]="config().dataMode === 'csv'"
+              [class.c-button--outline]="config().dataMode !== 'csv'"
+              (click)="setDataMode('csv')"
+            >
+              {{ 'tools.barcodeLabels.modeCsv' | translate }}
+            </button>
+          </div>
+
+          @if (validationWarning(); as warn) {
+            <div class="c-barcode__warn g--margin-bottom-3" role="status">
+              ⚠️ {{ warn }}
+            </div>
+          }
+
+          <!-- SINGLE MODE -->
+          @if (config().dataMode === 'single') {
+            <div class="c-barcode__stack">
+              <div class="c-barcode__field">
+                <label class="c-input__label" for="bl-value">
+                  {{ 'tools.barcodeLabels.valueLabel' | translate }}
+                </label>
+                <input
+                  id="bl-value"
+                  type="text"
+                  class="c-input__control"
+                  [value]="config().singleItem.value"
+                  (input)="updateSingleItem('value', $any($event.target).value)"
+                  [placeholder]="'tools.barcodeLabels.valuePh' | translate"
+                />
+              </div>
+              <div class="c-barcode__field">
+                <label class="c-input__label" for="bl-title">
+                  {{ 'tools.barcodeLabels.titleLabel' | translate }}
+                </label>
+                <input
+                  id="bl-title"
+                  type="text"
+                  class="c-input__control"
+                  [value]="config().singleItem.title || ''"
+                  (input)="updateSingleItem('title', $any($event.target).value)"
+                  [placeholder]="'tools.barcodeLabels.titlePh' | translate"
+                />
+              </div>
+              <div class="c-barcode__field">
+                <label class="c-input__label" for="bl-subtext">
+                  {{ 'tools.barcodeLabels.subtextLabel' | translate }}
+                </label>
+                <input
+                  id="bl-subtext"
+                  type="text"
+                  class="c-input__control"
+                  [value]="config().singleItem.subtext || ''"
+                  (input)="updateSingleItem('subtext', $any($event.target).value)"
+                  [placeholder]="'tools.barcodeLabels.subtextPh' | translate"
+                />
+              </div>
+            </div>
+          }
+
+          <!-- SEQUENCE MODE -->
+          @if (config().dataMode === 'sequence') {
+            <div class="c-barcode__stack">
+              <div class="c-barcode__grid2">
+                <div class="c-barcode__field">
+                  <label class="c-input__label" for="bl-prefix">
+                    {{ 'tools.barcodeLabels.prefixLabel' | translate }}
+                  </label>
+                  <input
+                    id="bl-prefix"
+                    type="text"
+                    class="c-input__control"
+                    [value]="config().sequenceConfig.prefix"
+                    (input)="updateSequenceConfig({ prefix: $any($event.target).value })"
+                    placeholder="INV-"
+                  />
+                </div>
+                <div class="c-barcode__field">
+                  <label class="c-input__label" for="bl-start">
+                    {{ 'tools.barcodeLabels.startNumLabel' | translate }}
+                  </label>
+                  <input
+                    id="bl-start"
+                    type="number"
+                    min="0"
+                    class="c-input__control"
+                    [value]="config().sequenceConfig.startNumber"
+                    (input)="updateSequenceConfig({ startNumber: +$any($event.target).value })"
+                  />
+                </div>
+              </div>
+              <div class="c-barcode__grid2">
+                <div class="c-barcode__field">
+                  <label class="c-input__label" for="bl-digits">
+                    {{ 'tools.barcodeLabels.digitsLabel' | translate }}
+                  </label>
+                  <input
+                    id="bl-digits"
+                    type="number"
+                    min="1"
+                    max="8"
+                    class="c-input__control"
+                    [value]="config().sequenceConfig.digits"
+                    (input)="updateSequenceConfig({ digits: +$any($event.target).value })"
+                  />
+                </div>
+                <div class="c-barcode__field">
+                  <label class="c-input__label" for="bl-suffix">
+                    {{ 'tools.barcodeLabels.suffixLabel' | translate }}
+                  </label>
+                  <input
+                    id="bl-suffix"
+                    type="text"
+                    class="c-input__control"
+                    [value]="config().sequenceConfig.suffix"
+                    (input)="updateSequenceConfig({ suffix: $any($event.target).value })"
+                  />
+                </div>
+              </div>
+              <div class="c-barcode__field">
+                <label class="c-input__label" for="bl-seq-header">
+                  {{ 'tools.barcodeLabels.sharedHeaderLabel' | translate }}
+                </label>
+                <input
+                  id="bl-seq-header"
+                  type="text"
+                  class="c-input__control"
+                  [value]="config().singleItem.title || ''"
+                  (input)="updateSingleItem('title', $any($event.target).value)"
+                  [placeholder]="'tools.barcodeLabels.sharedHeaderPh' | translate"
+                />
+              </div>
+            </div>
+          }
+
+          <!-- CSV MODE -->
+          @if (config().dataMode === 'csv') {
+            <div class="c-barcode__stack">
+              <app-dropzone
+                accept=".csv,text/csv,text/plain"
+                [title]="'tools.barcodeLabels.csvDropTitle' | translate"
+                [subtitle]="'tools.barcodeLabels.csvDropSubtitle' | translate"
+                (filesSelected)="onFilesSelected($event)"
+              />
+
+              @if (csvFileName()) {
+                <p class="c-barcode__csv-loaded">
+                  {{ 'tools.barcodeLabels.csvLoaded' | translate : { file: csvFileName(), count: computedItems().length } }}
+                </p>
+              }
+
+              <div class="c-barcode__field">
+                <div class="l-extremo c-barcode__csv-head">
+                  <label class="c-input__label" for="bl-csv-text">
+                    {{ 'tools.barcodeLabels.csvPasteLabel' | translate }}
+                  </label>
+                  <button
+                    type="button"
+                    class="c-button c-button--ghost c-button--small"
+                    (click)="loadSampleCsv()"
+                  >
+                    {{ 'tools.barcodeLabels.loadSampleCsvBtn' | translate }}
+                  </button>
+                </div>
+                <textarea
+                  id="bl-csv-text"
+                  class="c-input__control c-barcode__textarea"
+                  rows="4"
+                  [value]="csvText()"
+                  (input)="setCsvText($any($event.target).value)"
+                  [placeholder]="'tools.barcodeLabels.csvPh' | translate"
+                ></textarea>
+              </div>
+            </div>
+          }
+        </app-card>
+      </div>
+
+      <!-- 4. Sheet Layout & Reuse Options -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.barcodeLabels.step4Title' | translate">
+          <div class="c-barcode__field g--margin-bottom-4">
+            <div class="l-extremo c-barcode__csv-head">
+              <label class="c-input__label" for="bl-offset">
+                {{ 'tools.barcodeLabels.startOffsetLabel' | translate }}
+              </label>
+              <span class="c-barcode__slot-indicator">
+                {{ 'tools.barcodeLabels.slotOf' | translate : { slot: config().startOffsetIndex + 1, total: positions().length } }}
+              </span>
+            </div>
+            <input
+              id="bl-offset"
+              type="range"
+              class="c-barcode__range"
+              min="0"
+              [max]="positions().length - 1"
+              [value]="config().startOffsetIndex"
+              (input)="setStartOffsetIndex(+$any($event.target).value)"
+            />
+            <p class="c-barcode__hint">
+              {{ 'tools.barcodeLabels.skipHint' | translate : { count: config().startOffsetIndex } }}
+            </p>
+          </div>
+
+          <div class="c-barcode__checks">
+            <label class="c-barcode__check" for="bl-show-guides">
+              <input
+                id="bl-show-guides"
+                type="checkbox"
+                [checked]="config().showGuideLines"
+                (change)="toggleGuideLines()"
+              />
+              {{ 'tools.barcodeLabels.showGuidesLabel' | translate }}
+            </label>
+            <label class="c-barcode__check" for="bl-show-text">
+              <input
+                id="bl-show-text"
+                type="checkbox"
+                [checked]="config().showHumanReadableBarcode"
+                (change)="toggleHumanReadable()"
+              />
+              {{ 'tools.barcodeLabels.showTextLabel' | translate }}
+            </label>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="c-barcode__stack g--margin-bottom-4">
+        <app-button
+          variant="primary"
+          size="large"
+          [loading]="generatingPdf()"
+          (clicked)="downloadPdf()"
+          customClass="g--width-full"
+        >
+          📥 {{ 'tools.barcodeLabels.downloadPdfBtn' | translate }}
+        </app-button>
+        <app-button
+          variant="outline"
+          size="normal"
+          (clicked)="resetToDefaults()"
+          customClass="g--width-full"
+        >
+          ↺ {{ 'tools.barcodeLabels.resetBtn' | translate }}
+        </app-button>
+      </div>
+
+      <!-- Legal Avery Disclaimer -->
+      <p class="c-barcode__disclaimer">
+        {{ 'tools.barcodeLabels.disclaimer' | translate }}
+      </p>
+    </div>
+
+    <!-- RIGHT COLUMN: Sticky Sheet Live Preview -->
+    <div
+      class="l-columns__area c-barcode__preview-col"
+      [class.c-barcode__mobile-hidden]="activeMobileTab() === 'controls'"
+    >
+      <app-card [title]="previewSheetTitle()">
+        <div class="c-barcode__stage">
+          <div
+            class="c-barcode__sheet"
+            [style.aspect-ratio]="sheetAspectRatio()"
+            [style.grid-template-columns]="'repeat(' + selectedTemplate().columns + ', 1fr)'"
+            [style.grid-template-rows]="'repeat(' + selectedTemplate().rows + ', 1fr)'"
+          >
+            @for (pos of positions(); track pos.index) {
+              @if (pos.index < config().startOffsetIndex) {
+                <div class="c-barcode__slot c-barcode__slot--skipped">
+                  <span>#{{ pos.index + 1 }}</span>
+                  <span>{{ 'tools.barcodeLabels.skippedLabel' | translate }}</span>
+                </div>
+              } @else {
+                @let item = getLabelItemForSlot(pos.index);
+                <div
+                  class="c-barcode__slot c-barcode__slot--active"
+                  [class.c-barcode__slot--guided]="config().showGuideLines"
+                >
+                  @if (item.title) {
+                    <div class="c-barcode__slot-title">{{ item.title }}</div>
+                  }
+
+                  <div class="c-barcode__slot-img-wrap">
+                    @let uri = previewDataUrls().get(item.value);
+                    @if (uri) {
+                      <img
+                        class="c-barcode__slot-img"
+                        [src]="uri"
+                        [alt]="'tools.barcodeLabels.barcodeAlt' | translate"
+                      />
+                    } @else {
+                      <div class="c-barcode__slot-fallback"></div>
+                    }
+                  </div>
+
+                  @if (config().showHumanReadableBarcode && config().symbology !== 'QR') {
+                    <div class="c-barcode__slot-code">{{ item.value }}</div>
+                  }
+
+                  @if (item.subtext) {
+                    <div class="c-barcode__slot-subtext">{{ item.subtext }}</div>
+                  }
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+  </div>
+</div>
+
+<!-- Post-Download Confirmation Modal (Theme-Aware) -->
+@if (showDownloadModal()) {
+  <div class="c-modal c-barcode__modal" role="dialog" aria-modal="true" aria-labelledby="bl-modal-title">
+    <div class="c-modal__backdrop" (click)="closeDownloadModal()"></div>
+    <div class="c-modal__dialog">
+      <div class="c-modal__header">
+        <h2 id="bl-modal-title" class="c-modal__title">
+          ✅ {{ 'tools.barcodeLabels.modalTitle' | translate }}
+        </h2>
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small"
+          (click)="closeDownloadModal()"
+          [attr.aria-label]="'tools.barcodeLabels.modalCloseAria' | translate"
+        >
+          &times;
+        </button>
+      </div>
+      <div class="c-modal__body">
+        <p class="c-barcode__modal-sub">
+          {{ 'tools.barcodeLabels.modalSubtitle' | translate }}
+        </p>
+        <div class="c-barcode__warn" role="status">
+          <strong>⚠️ {{ 'tools.barcodeLabels.modalAlertTitle' | translate }}</strong>
+          {{ 'tools.barcodeLabels.modalAlertBody' | translate }}
+        </div>
+      </div>
+      <div class="c-modal__footer">
+        <app-button variant="primary" (clicked)="closeDownloadModal()">
+          {{ 'tools.barcodeLabels.modalDoneBtn' | translate }}
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

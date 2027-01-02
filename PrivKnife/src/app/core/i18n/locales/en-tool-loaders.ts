@@ -48,6 +48,7 @@ export const enToolLoaders = {
   pdfMerger: () => import('./en-tools/pdfMerger'),
   invoiceMaker: () => import('./en-tools/invoiceMaker'),
   gridPaper: () => import('./en-tools/gridPaper'),
+  barcodeLabels: () => import('./en-tools/barcodeLabels'),
   jsonSqlFormatter: () => import('./en-tools/jsonSqlFormatter'),
   regexTesterDebugger: () => import('./en-tools/regexTesterDebugger'),
   jwtDebuggerStudio: () => import('./en-tools/jwtDebuggerStudio'),

@@ -159,7 +159,13 @@ export async function generateBarcodeDataUri(
 
       let textSvg = '';
       if (options?.showText) {
-        textSvg = `<text x="${width / 2}" y="54" text-anchor="middle" font-family="monospace" font-size="10" fill="#000000">${safeValue}</text>`;
+        const escaped = safeValue
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+        textSvg = `<text x="${width / 2}" y="54" text-anchor="middle" font-family="monospace" font-size="10" fill="#000000">${escaped}</text>`;
       }
 
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="background:#ffffff">${rects}${textSvg}</svg>`;
@@ -283,13 +289,20 @@ export async function generateLabelSheetPdf(
   if (config.dataMode === 'single') {
     labelItems = Array(positions.length).fill(config.singleItem);
   } else if (config.dataMode === 'sequence') {
-    labelItems = generateSequenceItems(
-      config.sequenceConfig.prefix,
-      config.sequenceConfig.startNumber,
-      positions.length,
-      config.sequenceConfig.digits,
-      config.sequenceConfig.suffix
-    );
+    labelItems =
+      config.items.length > 0
+        ? config.items
+        : generateSequenceItems(
+            config.sequenceConfig.prefix,
+            config.sequenceConfig.startNumber,
+            positions.length,
+            config.sequenceConfig.digits,
+            config.sequenceConfig.suffix
+          ).map((item) => ({
+            ...item,
+            title: config.singleItem.title,
+            subtext: config.singleItem.subtext,
+          }));
   } else {
     // CSV / batch
     labelItems = config.items.length > 0 ? config.items : [config.singleItem];
