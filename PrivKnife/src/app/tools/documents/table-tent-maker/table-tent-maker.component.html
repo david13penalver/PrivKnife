@@ -1,0 +1,576 @@
+<div class="l-columns l-columns--1 c-tent g--margin-x-auto">
+  <!-- Tool Header -->
+  <div class="l-columns__area g--margin-bottom-4 g--text-center print-hidden">
+    <div class="g--flex-center g--margin-bottom-2">
+      <app-badge variant="privacy">
+        {{ 'common.privacyBadge' | translate }}
+      </app-badge>
+    </div>
+    <h1>{{ 'tools.tableTentMaker.name' | translate }}</h1>
+    <p class="c-tent__subtitle">
+      {{ 'tools.tableTentMaker.description' | translate }}
+    </p>
+  </div>
+
+  <!-- Mobile Tab Switcher -->
+  <div class="l-columns__area c-tent__mobile-tabs g--margin-bottom-4 print-hidden">
+    <div class="c-tent__row">
+      <button
+        type="button"
+        class="c-button c-button--small c-tent__flex1"
+        [class.c-button--primary]="activeMobileTab() === 'controls'"
+        [class.c-button--outline]="activeMobileTab() !== 'controls'"
+        (click)="setMobileTab('controls')"
+      >
+        ⚙️ {{ 'tools.tableTentMaker.tabSettings' | translate }}
+      </button>
+      <button
+        type="button"
+        class="c-button c-button--small c-tent__flex1"
+        [class.c-button--primary]="activeMobileTab() === 'preview'"
+        [class.c-button--outline]="activeMobileTab() !== 'preview'"
+        (click)="setMobileTab('preview')"
+      >
+        👁️ {{ 'tools.tableTentMaker.tabPreview' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Layout -->
+  <div class="l-columns l-columns--2 c-tent__workspace">
+    <!-- LEFT COLUMN: Configurator Sidebar -->
+    <div
+      class="l-columns__area print-hidden"
+      [class.c-tent__mobile-hidden]="activeMobileTab() === 'preview'"
+    >
+      <!-- 1. Quick Design Presets -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.tableTentMaker.step1Title' | translate">
+          <div class="c-tent__row">
+            @for (preset of presets; track preset.id) {
+              <button
+                type="button"
+                class="c-button c-button--small c-button--outline"
+                [title]="presetDesc(preset.id)"
+                (click)="applyPreset(preset.id)"
+              >
+                {{ presetName(preset.id) }}
+              </button>
+            }
+          </div>
+        </app-card>
+      </div>
+
+      <!-- 2. Paper & Fold Format -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.tableTentMaker.step2Title' | translate">
+          <div class="c-tent__stack">
+            <div class="c-tent__grid2">
+              <div class="c-tent__field">
+                <span class="c-input__label">{{ 'tools.tableTentMaker.foldStructureLabel' | translate }}</span>
+                <div class="c-tent__row">
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-tent__flex1"
+                    [class.c-button--primary]="config().foldType === 'bi-fold'"
+                    [class.c-button--outline]="config().foldType !== 'bi-fold'"
+                    (click)="setFoldType('bi-fold')"
+                  >
+                    {{ 'tools.tableTentMaker.foldBiFold' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-tent__flex1"
+                    [class.c-button--primary]="config().foldType === 'tri-fold'"
+                    [class.c-button--outline]="config().foldType !== 'tri-fold'"
+                    (click)="setFoldType('tri-fold')"
+                  >
+                    {{ 'tools.tableTentMaker.foldTriFold' | translate }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="c-tent__field">
+                <span class="c-input__label">{{ 'tools.tableTentMaker.paperSizeLabel' | translate }}</span>
+                <div class="c-tent__row">
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-tent__flex1"
+                    [class.c-button--primary]="config().paperFormat === 'a4'"
+                    [class.c-button--outline]="config().paperFormat !== 'a4'"
+                    (click)="setPaperFormat('a4')"
+                  >
+                    {{ 'tools.tableTentMaker.paperA4' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="c-button c-button--small c-tent__flex1"
+                    [class.c-button--primary]="config().paperFormat === 'letter'"
+                    [class.c-button--outline]="config().paperFormat !== 'letter'"
+                    (click)="setPaperFormat('letter')"
+                  >
+                    {{ 'tools.tableTentMaker.paperLetter' | translate }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="c-tent__field">
+              <span class="c-input__label">{{ 'tools.tableTentMaker.orientationLabel' | translate }}</span>
+              <div class="c-tent__row">
+                <button
+                  type="button"
+                  class="c-button c-button--small c-tent__flex1"
+                  [class.c-button--primary]="config().orientation === 'portrait'"
+                  [class.c-button--outline]="config().orientation !== 'portrait'"
+                  (click)="setOrientation('portrait')"
+                >
+                  {{ 'tools.tableTentMaker.orientPortrait' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small c-tent__flex1"
+                  [class.c-button--primary]="config().orientation === 'landscape'"
+                  [class.c-button--outline]="config().orientation !== 'landscape'"
+                  (click)="setOrientation('landscape')"
+                >
+                  {{ 'tools.tableTentMaker.orientLandscape' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- 3. Sign Content & Messaging -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.tableTentMaker.step3Title' | translate">
+          <div class="c-tent__stack">
+            <label class="c-tent__check" for="tt-mirror">
+              <input
+                id="tt-mirror"
+                type="checkbox"
+                [checked]="config().mirrorPanels"
+                (change)="toggleMirrorPanels()"
+              />
+              <span>
+                <strong>{{ 'tools.tableTentMaker.mirrorLabel' | translate }}</strong>
+                {{ 'tools.tableTentMaker.mirrorHint' | translate }}
+              </span>
+            </label>
+
+            @if (!config().mirrorPanels) {
+              <div class="c-tent__row">
+                <button
+                  type="button"
+                  class="c-button c-button--small c-tent__flex1"
+                  [class.c-button--primary]="activePanelTab() === 'front'"
+                  [class.c-button--outline]="activePanelTab() !== 'front'"
+                  (click)="activePanelTab.set('front')"
+                >
+                  {{ 'tools.tableTentMaker.faceATab' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small c-tent__flex1"
+                  [class.c-button--primary]="activePanelTab() === 'back'"
+                  [class.c-button--outline]="activePanelTab() !== 'back'"
+                  (click)="activePanelTab.set('back')"
+                >
+                  {{ 'tools.tableTentMaker.faceBTab' | translate }}
+                </button>
+              </div>
+            }
+
+            @if (validationWarning(); as warn) {
+              <div class="c-tent__warn" role="status">
+                ⚠️ {{ warn }}
+              </div>
+            }
+
+            @let currentPanel = activePanelTab() === 'front' || config().mirrorPanels ? config().frontPanel : config().backPanel;
+            <div class="c-tent__field">
+              <label class="c-input__label" for="tt-title">
+                {{ 'tools.tableTentMaker.titleLabel' | translate }}
+              </label>
+              <input
+                id="tt-title"
+                type="text"
+                class="c-input__control"
+                [value]="currentPanel.title"
+                (input)="updateActivePanel('title', $any($event.target).value)"
+                [placeholder]="'tools.tableTentMaker.titlePh' | translate"
+              />
+            </div>
+
+            <div class="c-tent__field">
+              <label class="c-input__label" for="tt-subtitle">
+                {{ 'tools.tableTentMaker.subtitleLabel' | translate }}
+              </label>
+              <input
+                id="tt-subtitle"
+                type="text"
+                class="c-input__control"
+                [value]="currentPanel.subtitle"
+                (input)="updateActivePanel('subtitle', $any($event.target).value)"
+                [placeholder]="'tools.tableTentMaker.subtitlePh' | translate"
+              />
+            </div>
+
+            <div class="c-tent__grid2">
+              <div class="c-tent__field">
+                <label class="c-input__label" for="tt-table">
+                  {{ 'tools.tableTentMaker.tableLabel' | translate }}
+                </label>
+                <input
+                  id="tt-table"
+                  type="text"
+                  class="c-input__control"
+                  [value]="currentPanel.tableNumber || ''"
+                  (input)="updateActivePanel('tableNumber', $any($event.target).value)"
+                  [placeholder]="'tools.tableTentMaker.tablePh' | translate"
+                />
+              </div>
+              <div class="c-tent__field">
+                <label class="c-input__label" for="tt-qr-label">
+                  {{ 'tools.tableTentMaker.qrActionLabel' | translate }}
+                </label>
+                <input
+                  id="tt-qr-label"
+                  type="text"
+                  class="c-input__control"
+                  [value]="currentPanel.qrLabel || ''"
+                  (input)="updateActivePanel('qrLabel', $any($event.target).value)"
+                  [placeholder]="'tools.tableTentMaker.qrActionPh' | translate"
+                />
+              </div>
+            </div>
+
+            <div class="c-tent__field">
+              <label class="c-input__label" for="tt-body">
+                {{ 'tools.tableTentMaker.bodyLabel' | translate }}
+              </label>
+              <textarea
+                id="tt-body"
+                class="c-input__control c-tent__textarea"
+                rows="3"
+                [value]="currentPanel.body"
+                (input)="updateActivePanel('body', $any($event.target).value)"
+                [placeholder]="'tools.tableTentMaker.bodyPh' | translate"
+              ></textarea>
+            </div>
+
+            <div class="c-tent__field">
+              <label class="c-input__label" for="tt-qr-url">
+                {{ 'tools.tableTentMaker.qrUrlLabel' | translate }}
+              </label>
+              <input
+                id="tt-qr-url"
+                type="text"
+                class="c-input__control c-tent__mono"
+                [value]="currentPanel.qrUrl || ''"
+                (input)="updateActivePanel('qrUrl', $any($event.target).value)"
+                [placeholder]="'tools.tableTentMaker.qrUrlPh' | translate"
+              />
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- 4. Theme & Typography -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.tableTentMaker.step4Title' | translate">
+          <div class="c-tent__stack">
+            <div class="c-tent__field">
+              <span class="c-input__label">{{ 'tools.tableTentMaker.themeLabel' | translate }}</span>
+              <div class="c-tent__row">
+                @for (th of themes; track th.id) {
+                  <button
+                    type="button"
+                    class="c-button c-button--small"
+                    [class.c-button--primary]="config().theme.id === th.id"
+                    [class.c-button--outline]="config().theme.id !== th.id"
+                    (click)="setTheme(th.id)"
+                  >
+                    {{ themeName(th.id) }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="c-tent__field">
+              <span class="c-input__label">{{ 'tools.tableTentMaker.typographyLabel' | translate }}</span>
+              <div class="c-tent__row">
+                <button
+                  type="button"
+                  class="c-button c-button--small c-tent__flex1"
+                  [class.c-button--primary]="config().fontFamily === 'helvetica'"
+                  [class.c-button--outline]="config().fontFamily !== 'helvetica'"
+                  (click)="setFontFamily('helvetica')"
+                >
+                  {{ 'tools.tableTentMaker.fontSans' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small c-tent__flex1"
+                  [class.c-button--primary]="config().fontFamily === 'times'"
+                  [class.c-button--outline]="config().fontFamily !== 'times'"
+                  (click)="setFontFamily('times')"
+                >
+                  {{ 'tools.tableTentMaker.fontSerif' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="c-button c-button--small c-tent__flex1"
+                  [class.c-button--primary]="config().fontFamily === 'courier'"
+                  [class.c-button--outline]="config().fontFamily !== 'courier'"
+                  (click)="setFontFamily('courier')"
+                >
+                  {{ 'tools.tableTentMaker.fontMono' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- 5. Print Marks & Element Toggles -->
+      <div class="g--margin-bottom-4">
+        <app-card [title]="'tools.tableTentMaker.step5Title' | translate">
+          <div class="c-tent__checks">
+            <label class="c-tent__check" for="tt-fold-lines">
+              <input
+                id="tt-fold-lines"
+                type="checkbox"
+                [checked]="config().showFoldLines"
+                (change)="toggleFoldLines()"
+              />
+              {{ 'tools.tableTentMaker.showFoldLinesLabel' | translate }}
+            </label>
+            <label class="c-tent__check" for="tt-cut-marks">
+              <input
+                id="tt-cut-marks"
+                type="checkbox"
+                [checked]="config().showCutMarks"
+                (change)="toggleCutMarks()"
+              />
+              {{ 'tools.tableTentMaker.showCutMarksLabel' | translate }}
+            </label>
+            <label class="c-tent__check" for="tt-badge">
+              <input
+                id="tt-badge"
+                type="checkbox"
+                [checked]="config().showTableNumberBadge"
+                (change)="toggleTableNumberBadge()"
+              />
+              {{ 'tools.tableTentMaker.showBadgeLabel' | translate }}
+            </label>
+            <label class="c-tent__check" for="tt-qr-toggle">
+              <input
+                id="tt-qr-toggle"
+                type="checkbox"
+                [checked]="config().includeQrCode"
+                (change)="toggleQrCode()"
+              />
+              {{ 'tools.tableTentMaker.showQrLabel' | translate }}
+            </label>
+          </div>
+        </app-card>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="c-tent__stack g--margin-bottom-4">
+        <app-button
+          variant="primary"
+          size="large"
+          [loading]="generatingPdf()"
+          (clicked)="downloadPdf()"
+          customClass="g--width-full"
+        >
+          📥 {{ 'tools.tableTentMaker.downloadPdfBtn' | translate }}
+        </app-button>
+        <app-button
+          variant="outline"
+          size="normal"
+          (clicked)="resetToDefaults()"
+          customClass="g--width-full"
+        >
+          ↺ {{ 'tools.tableTentMaker.resetBtn' | translate }}
+        </app-button>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Sticky Simulated Sheet Preview -->
+    <div
+      class="l-columns__area c-tent__preview-col"
+      [class.c-tent__mobile-hidden]="activeMobileTab() === 'controls'"
+    >
+      <app-card [title]="previewTitle()">
+        <div class="c-tent__stage">
+          <div
+            class="c-tent__sheet"
+            [class.c-tent__sheet--landscape]="config().orientation === 'landscape'"
+            [class.c-tent__sheet--trifold]="config().foldType === 'tri-fold'"
+            [style.aspect-ratio]="sheetAspectRatio()"
+            [style.background-color]="config().theme.backgroundColor"
+            [style.color]="config().theme.textColor"
+            [style.font-family]="previewFontFamily()"
+          >
+            @if (config().showCutMarks) {
+              <span class="c-tent__cut c-tent__cut--tl" aria-hidden="true"></span>
+              <span class="c-tent__cut c-tent__cut--tr" aria-hidden="true"></span>
+              <span class="c-tent__cut c-tent__cut--bl" aria-hidden="true"></span>
+              <span class="c-tent__cut c-tent__cut--br" aria-hidden="true"></span>
+            }
+
+            <!-- TOP PANEL (Face A - Inverted 180°) -->
+            <div class="c-tent__panel c-tent__panel--inverted">
+              <span class="c-tent__inverted-tag">
+                🔄 {{ 'tools.tableTentMaker.invertedBadge' | translate }}
+              </span>
+
+              @if (config().showTableNumberBadge && config().frontPanel.tableNumber) {
+                <span class="c-tent__badge" [style.background-color]="config().theme.accentColor">
+                  {{ 'tools.tableTentMaker.tableBadge' | translate : { num: config().frontPanel.tableNumber || '' } }}
+                </span>
+              }
+
+              @if (config().frontPanel.title) {
+                <h3 class="c-tent__panel-title" [style.color]="config().theme.textColor">
+                  {{ config().frontPanel.title }}
+                </h3>
+              }
+
+              @if (config().frontPanel.subtitle) {
+                <p class="c-tent__panel-sub" [style.color]="config().theme.accentColor">
+                  {{ config().frontPanel.subtitle }}
+                </p>
+              }
+
+              @if (config().frontPanel.body) {
+                <p class="c-tent__panel-body">{{ config().frontPanel.body }}</p>
+              }
+
+              @if (config().includeQrCode && config().frontPanel.qrUrl?.trim()) {
+                <div class="c-tent__qr-wrap">
+                  @if (frontQrPreview()) {
+                    <img
+                      class="c-tent__qr-img"
+                      [src]="frontQrPreview()"
+                      [alt]="'tools.tableTentMaker.qrAlt' | translate"
+                    />
+                  }
+                  @if (config().frontPanel.qrLabel) {
+                    <span class="c-tent__qr-label" [style.color]="config().theme.accentColor">
+                      {{ config().frontPanel.qrLabel }}
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- CREASE FOLD LINE DIVIDER -->
+            @if (config().showFoldLines) {
+              <div class="c-tent__fold-line">
+                {{ 'tools.tableTentMaker.foldCreaseLabel' | translate }}
+              </div>
+            }
+
+            <!-- BOTTOM PANEL (Face B - Upright 0°) -->
+            <div class="c-tent__panel">
+              @let back = effectiveBackPanel();
+              @if (config().showTableNumberBadge && back.tableNumber) {
+                <span class="c-tent__badge" [style.background-color]="config().theme.accentColor">
+                  {{ 'tools.tableTentMaker.tableBadge' | translate : { num: back.tableNumber || '' } }}
+                </span>
+              }
+
+              @if (back.title) {
+                <h3 class="c-tent__panel-title" [style.color]="config().theme.textColor">
+                  {{ back.title }}
+                </h3>
+              }
+
+              @if (back.subtitle) {
+                <p class="c-tent__panel-sub" [style.color]="config().theme.accentColor">
+                  {{ back.subtitle }}
+                </p>
+              }
+
+              @if (back.body) {
+                <p class="c-tent__panel-body">{{ back.body }}</p>
+              }
+
+              @if (config().includeQrCode && back.qrUrl?.trim()) {
+                <div class="c-tent__qr-wrap">
+                  @if (backQrPreview()) {
+                    <img
+                      class="c-tent__qr-img"
+                      [src]="backQrPreview()"
+                      [alt]="'tools.tableTentMaker.qrAlt' | translate"
+                    />
+                  }
+                  @if (back.qrLabel) {
+                    <span class="c-tent__qr-label" [style.color]="config().theme.accentColor">
+                      {{ back.qrLabel }}
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- BASE FLAP (if Tri-Fold) -->
+            @if (config().foldType === 'tri-fold') {
+              <div
+                class="c-tent__base-flap"
+                [class.c-tent__base-flap--guided]="config().showFoldLines"
+              >
+                ✂️ {{ 'tools.tableTentMaker.baseFlapLabel' | translate }}
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+  </div>
+</div>
+
+<!-- Post-Download Confirmation Modal (Theme-Aware) -->
+@if (showDownloadModal()) {
+  <div class="c-modal c-tent__modal" role="dialog" aria-modal="true" aria-labelledby="tt-modal-title">
+    <div class="c-modal__backdrop" (click)="closeDownloadModal()"></div>
+    <div class="c-modal__dialog">
+      <div class="c-modal__header">
+        <h2 id="tt-modal-title" class="c-modal__title">
+          ⛺ {{ 'tools.tableTentMaker.modalTitle' | translate }}
+        </h2>
+        <button
+          type="button"
+          class="c-button c-button--outline c-button--small"
+          (click)="closeDownloadModal()"
+          [attr.aria-label]="'tools.tableTentMaker.modalCloseAria' | translate"
+        >
+          &times;
+        </button>
+      </div>
+      <div class="c-modal__body">
+        <p class="c-tent__modal-text">
+          {{ 'tools.tableTentMaker.modalSubtitle' | translate }}
+        </p>
+        <div class="c-tent__warn g--margin-bottom-3" role="status">
+          <strong>⚠️ {{ 'tools.tableTentMaker.modalAlertTitle' | translate }}</strong>
+          {{ 'tools.tableTentMaker.modalAlertBody' | translate }}
+        </div>
+        <p class="c-tent__modal-text">
+          <strong>{{ 'tools.tableTentMaker.modalTipTitle' | translate }}</strong>
+          {{ 'tools.tableTentMaker.modalTipBody' | translate }}
+        </p>
+      </div>
+      <div class="c-modal__footer">
+        <app-button variant="primary" (clicked)="closeDownloadModal()">
+          {{ 'tools.tableTentMaker.modalDoneBtn' | translate }}
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

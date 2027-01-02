@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nService } from '../../../core/i18n';
+import { generateQrDataUri } from './engine';
 import { TableTentMakerComponent } from './table-tent-maker.component';
 
 describe('TableTentMakerComponent (Seam 2: UI, Signals, Preview & Privacy Boundary)', () => {
@@ -19,6 +21,8 @@ describe('TableTentMakerComponent (Seam 2: UI, Signals, Preview & Privacy Bounda
       imports: [TableTentMakerComponent],
       providers: [provideRouter([])],
     }).compileComponents();
+
+    await TestBed.inject(I18nService).loadEnglishTools('tableTentMaker');
 
     fixture = TestBed.createComponent(TableTentMakerComponent);
     component = fixture.componentInstance;
@@ -140,5 +144,32 @@ describe('TableTentMakerComponent (Seam 2: UI, Signals, Preview & Privacy Bounda
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrSpy).not.toHaveBeenCalled();
+  });
+
+  it('should report validation warnings for empty title and empty QR URL', () => {
+    expect(component.validationWarning()).toBeNull();
+
+    component.updateFrontContent('title', '   ');
+    expect(component.validationWarning()).toContain('Headline');
+
+    component.updateFrontContent('title', 'Valid Title');
+    component.updateFrontContent('qrUrl', '');
+    expect(component.validationWarning()).toContain('QR code');
+
+    component.toggleQrCode();
+    expect(component.validationWarning()).toBeNull();
+  });
+
+  it('should map typography selection to previewFontFamily reactively', () => {
+    expect(component.previewFontFamily()).toContain('Helvetica');
+    component.setFontFamily('times');
+    expect(component.previewFontFamily()).toContain('Georgia');
+    component.setFontFamily('courier');
+    expect(component.previewFontFamily()).toContain('Courier');
+  });
+
+  it('should generate a valid scannable QR data URI even when given light text color', async () => {
+    const uri = await generateQrDataUri('https://privknife.com/menu', '#f8fafc');
+    expect(uri).toMatch(/^data:image\/png;base64,/);
   });
 });

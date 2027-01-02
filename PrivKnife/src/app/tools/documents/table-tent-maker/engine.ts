@@ -131,19 +131,27 @@ export function calculateTentGeometry(config: TableTentConfig): TentGeometry {
 }
 
 /**
+ * Returns true if the given RGB color is dark enough to scan against white.
+ */
+function isDarkColor([r, g, b]: [number, number, number]): boolean {
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
+
+/**
  * Generate high-res QR code PNG data URI.
  */
 export async function generateQrDataUri(
   url: string,
-  color = '#000000'
+  color = '#0f172a'
 ): Promise<string> {
   const safeUrl = url && url.trim() ? url.trim() : 'https://privknife.com';
+  const qrDarkColor = isDarkColor(hexToRgb(color)) ? color : '#0f172a';
   return await QRCode.toDataURL(safeUrl, {
     margin: 1,
     width: 240,
     errorCorrectionLevel: 'M',
     color: {
-      dark: color,
+      dark: qrDarkColor,
       light: '#ffffff',
     },
   });
@@ -187,7 +195,17 @@ function drawVectorQr(
     const startX = centerX - sizeMm / 2;
     const startY = centerY - sizeMm / 2;
 
-    pdf.setFillColor(colorRgb[0], colorRgb[1], colorRgb[2]);
+    const moduleRgb: [number, number, number] = isDarkColor(colorRgb)
+      ? colorRgb
+      : [15, 23, 42];
+
+    if (!isDarkColor(colorRgb)) {
+      const pad = 1.5;
+      pdf.setFillColor(255, 255, 255);
+      pdf.rect(startX - pad, startY - pad, sizeMm + pad * 2, sizeMm + pad * 2, 'F');
+    }
+
+    pdf.setFillColor(moduleRgb[0], moduleRgb[1], moduleRgb[2]);
 
     for (let row = 0; row < moduleCount; row++) {
       for (let col = 0; col < moduleCount; col++) {
@@ -275,7 +293,8 @@ function renderPanelContent(
     pdf.setFont(config.fontFamily, 'bold');
     pdf.setFontSize(8.5);
     pdf.setTextColor(255, 255, 255);
-    pdf.text(badgeText, cx, badgeY + 1.2, { align: 'center', angle });
+    const badgeTextY = isInverted ? badgeY - 1.2 : badgeY + 1.2;
+    pdf.text(badgeText, cx, badgeTextY, { align: 'center', angle });
   }
 
   // Title
@@ -284,7 +303,8 @@ function renderPanelContent(
     pdf.setFont(config.fontFamily, 'bold');
     pdf.setFontSize(Math.min(22, Math.max(14, 18 * scale)));
     pdf.setTextColor(textRgb[0], textRgb[1], textRgb[2]);
-    pdf.text(content.title, cx, titleY, { align: 'center', angle });
+    const titleLines = pdf.splitTextToSize(content.title, panel.widthMm * 0.85);
+    pdf.text(titleLines, cx, titleY, { align: 'center', angle });
   }
 
   // Subtitle
@@ -293,7 +313,8 @@ function renderPanelContent(
     pdf.setFont(config.fontFamily, 'normal');
     pdf.setFontSize(Math.min(12, Math.max(9, 11 * scale)));
     pdf.setTextColor(accentRgb[0], accentRgb[1], accentRgb[2]);
-    pdf.text(content.subtitle, cx, subY, { align: 'center', angle });
+    const subLines = pdf.splitTextToSize(content.subtitle, panel.widthMm * 0.85);
+    pdf.text(subLines, cx, subY, { align: 'center', angle });
   }
 
   // Body
