@@ -760,14 +760,17 @@ async function renderPageWithBrowserCanvas(
     pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
   }
 
+  const pdfWorker = new pdfjsLib.PDFWorker();
   const loadingTask = pdfjsLib.getDocument({
     data: new Uint8Array(pdfBytes),
+    worker: pdfWorker,
     useWorkerFetch: false,
     useSystemFonts: true,
     verbosity: 0,
   });
 
   let docProxy: any = null;
+  let canvas: HTMLCanvasElement | null = null;
   try {
     docProxy = await loadingTask.promise;
     const page = await docProxy.getPage(pageNumber);
@@ -775,7 +778,7 @@ async function renderPageWithBrowserCanvas(
     const scale = dpi / 72;
     const vpScaled = page.getViewport({ scale });
 
-    const canvas = document.createElement('canvas');
+    canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(vpScaled.width));
     canvas.height = Math.max(1, Math.round(vpScaled.height));
     const ctx = canvas.getContext('2d');
@@ -788,15 +791,13 @@ async function renderPageWithBrowserCanvas(
 
     await page.render({ canvasContext: ctx, viewport: vpScaled, canvas }).promise;
     const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
+      canvas!.toBlob(
         (b) => (b ? resolve(b) : reject(new Error('Failed to encode archival JPEG.'))),
         'image/jpeg',
         0.92
       );
     });
     const imgBytes = new Uint8Array(await blob.arrayBuffer());
-    canvas.width = 0;
-    canvas.height = 0;
     if (typeof page.cleanup === 'function') page.cleanup();
 
     return {
@@ -806,8 +807,25 @@ async function renderPageWithBrowserCanvas(
       heightPt: vpPt.height,
     };
   } finally {
-    if (typeof docProxy?.destroy === 'function') await docProxy.destroy();
-    else if (typeof loadingTask?.destroy === 'function') await loadingTask.destroy();
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+    try {
+      if (typeof docProxy?.destroy === 'function') await docProxy.destroy();
+    } catch {
+      // Ignore teardown errors
+    }
+    try {
+      if (typeof loadingTask?.destroy === 'function') await loadingTask.destroy();
+    } catch {
+      // Ignore teardown errors
+    }
+    try {
+      if (typeof pdfWorker?.destroy === 'function') pdfWorker.destroy();
+    } catch {
+      // Ignore teardown errors
+    }
   }
 }
 

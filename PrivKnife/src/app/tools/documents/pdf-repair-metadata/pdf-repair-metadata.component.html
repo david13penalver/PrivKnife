@@ -16,37 +16,50 @@
   }
 
   @if (largeFileWarning()) {
-    <div class="c-pdf-repair__alert c-pdf-repair__alert--warn g--margin-bottom-4">
-      Large PDF (&gt;40 MB) loaded. QPDF recovery and archival packaging remain 100% offline.
+    <div class="c-pdf-repair__alert c-pdf-repair__alert--warn g--margin-bottom-4" role="status">
+      {{ 'tools.pdfRepairMetadata.largeFileWarning' | translate }}
     </div>
   }
 
   @if (healthReport(); as health) {
-    <section class="c-pdf-repair__health-strip g--margin-bottom-4" aria-label="Structural Health Diagnostic Strip">
+    <section
+      class="c-pdf-repair__health-strip g--margin-bottom-4"
+      [attr.aria-label]="'tools.pdfRepairMetadata.healthStripAria' | translate"
+    >
       <span
         [class]="'c-badge ' + (health.healthStatus === 'healthy' ? 'c-badge--success' : health.healthStatus === 'recoverable' ? 'c-badge--warning' : 'c-badge--danger')"
       >
         {{
           health.healthStatus === 'healthy'
-            ? 'Healthy'
+            ? ('tools.pdfRepairMetadata.statusHealthy' | translate)
             : health.healthStatus === 'recoverable'
-              ? 'Recoverable Issues Found'
-              : 'Corrupted'
+              ? ('tools.pdfRepairMetadata.statusRecoverable' | translate)
+              : ('tools.pdfRepairMetadata.statusCorrupted' | translate)
         }}
       </span>
       <span class="c-badge">PDF v{{ health.pdfVersion }}</span>
-      <span class="c-badge">{{ health.pageCount }} page(s)</span>
-      <span class="c-badge">{{ health.isLinearized ? 'Linearized (Fast Web View)' : 'Not Linearized' }}</span>
+      <span class="c-badge">{{ 'tools.pdfRepairMetadata.pageCount' | translate : { count: health.pageCount } }}</span>
+      <span class="c-badge">
+        {{
+          health.isLinearized
+            ? ('tools.pdfRepairMetadata.linearizedYes' | translate)
+            : ('tools.pdfRepairMetadata.linearizedNo' | translate)
+        }}
+      </span>
       <span [class]="'c-badge ' + (health.hasXrefWarnings || health.leadingGarbageBytes > 0 ? 'c-badge--warning' : 'c-badge--success')">
-        XRef: {{ health.hasXrefWarnings ? 'Warnings Found' : 'Clean' }}
+        {{
+          health.hasXrefWarnings
+            ? ('tools.pdfRepairMetadata.xrefWarnings' | translate)
+            : ('tools.pdfRepairMetadata.xrefClean' | translate)
+        }}
         @if (health.leadingGarbageBytes > 0) {
-          ({{ health.leadingGarbageBytes }} B Leading Junk)
+          {{ 'tools.pdfRepairMetadata.leadingJunk' | translate : { bytes: health.leadingGarbageBytes } }}
         }
       </span>
       @if (health.hasJavaScriptOrActions) {
-        <span class="c-badge c-badge--danger">⚠️ Active JavaScript / OpenAction Detected</span>
+        <span class="c-badge c-badge--danger">{{ 'tools.pdfRepairMetadata.activeJsDetected' | translate }}</span>
       } @else {
-        <span class="c-badge c-badge--success">🛡️ Zero Active Scripts</span>
+        <span class="c-badge c-badge--success">{{ 'tools.pdfRepairMetadata.zeroActiveScripts' | translate }}</span>
       }
       @if (health.rawXmpBytes > 0) {
         <span class="c-badge">XMP: {{ health.rawXmpBytes }} B</span>
@@ -59,7 +72,7 @@
       <app-card [title]="'tools.pdfRepairMetadata.uploadTitle' | translate" class="g--margin-bottom-4">
         <app-dropzone
           [title]="'tools.pdfRepairMetadata.uploadTitle' | translate"
-          subtitle="Repair broken XRefs, scrub metadata, or archive to PDF/A-2b (max 150 MB)"
+          [subtitle]="'tools.pdfRepairMetadata.dropzoneSubtitle' | translate"
           accept=".pdf,application/pdf"
           [multiple]="false"
           [maxSizeMb]="150"
@@ -112,21 +125,23 @@
         @switch (activeMode()) {
           @case ('repair') {
             <div class="c-pdf-repair__checks g--margin-bottom-3">
-              <label class="c-pdf-repair__check">
+              <label class="c-pdf-repair__check" for="repair-linearize">
                 <input
+                  id="repair-linearize"
                   type="checkbox"
                   [ngModel]="linearizeFastWebView()"
                   (ngModelChange)="linearizeFastWebView.set($event)"
                 />
-                Linearize for Fast Web View (--linearize)
+                {{ 'tools.pdfRepairMetadata.linearizeCheck' | translate }}
               </label>
-              <label class="c-pdf-repair__check">
+              <label class="c-pdf-repair__check" for="repair-strip-js">
                 <input
+                  id="repair-strip-js"
                   type="checkbox"
                   [ngModel]="stripJavaScriptAndActions()"
                   (ngModelChange)="stripJavaScriptAndActions.set($event)"
                 />
-                Strip Embedded JavaScript, OpenAction &amp; Launch Triggers
+                {{ 'tools.pdfRepairMetadata.stripJsCheck' | translate }}
               </label>
             </div>
             <div class="c-pdf-repair__row">
@@ -156,61 +171,61 @@
 
             <div class="c-pdf-repair__form-grid g--margin-bottom-3">
               <div class="c-input__group">
-                <label class="c-input__label" for="meta-title">Title</label>
+                <label class="c-input__label" for="meta-title">{{ 'tools.pdfRepairMetadata.metaTitleLabel' | translate }}</label>
                 <input
                   id="meta-title"
                   type="text"
-                  class="c-input"
+                  class="c-input__control"
                   [ngModel]="metadataTitle()"
                   (ngModelChange)="metadataTitle.set($event); scrubAllMetadata.set(false)"
                 />
               </div>
               <div class="c-input__group">
-                <label class="c-input__label" for="meta-author">Author</label>
+                <label class="c-input__label" for="meta-author">{{ 'tools.pdfRepairMetadata.metaAuthorLabel' | translate }}</label>
                 <input
                   id="meta-author"
                   type="text"
-                  class="c-input"
+                  class="c-input__control"
                   [ngModel]="metadataAuthor()"
                   (ngModelChange)="metadataAuthor.set($event); scrubAllMetadata.set(false)"
                 />
               </div>
               <div class="c-input__group">
-                <label class="c-input__label" for="meta-subject">Subject</label>
+                <label class="c-input__label" for="meta-subject">{{ 'tools.pdfRepairMetadata.metaSubjectLabel' | translate }}</label>
                 <input
                   id="meta-subject"
                   type="text"
-                  class="c-input"
+                  class="c-input__control"
                   [ngModel]="metadataSubject()"
                   (ngModelChange)="metadataSubject.set($event); scrubAllMetadata.set(false)"
                 />
               </div>
               <div class="c-input__group">
-                <label class="c-input__label" for="meta-keywords">Keywords</label>
+                <label class="c-input__label" for="meta-keywords">{{ 'tools.pdfRepairMetadata.metaKeywordsLabel' | translate }}</label>
                 <input
                   id="meta-keywords"
                   type="text"
-                  class="c-input"
+                  class="c-input__control"
                   [ngModel]="metadataKeywords()"
                   (ngModelChange)="metadataKeywords.set($event); scrubAllMetadata.set(false)"
                 />
               </div>
               <div class="c-input__group">
-                <label class="c-input__label" for="meta-creator">Creator App</label>
+                <label class="c-input__label" for="meta-creator">{{ 'tools.pdfRepairMetadata.metaCreatorLabel' | translate }}</label>
                 <input
                   id="meta-creator"
                   type="text"
-                  class="c-input"
+                  class="c-input__control"
                   [ngModel]="metadataCreator()"
                   (ngModelChange)="metadataCreator.set($event); scrubAllMetadata.set(false)"
                 />
               </div>
               <div class="c-input__group">
-                <label class="c-input__label" for="meta-producer">Producer Engine</label>
+                <label class="c-input__label" for="meta-producer">{{ 'tools.pdfRepairMetadata.metaProducerLabel' | translate }}</label>
                 <input
                   id="meta-producer"
                   type="text"
-                  class="c-input"
+                  class="c-input__control"
                   [ngModel]="metadataProducer()"
                   (ngModelChange)="metadataProducer.set($event); scrubAllMetadata.set(false)"
                 />
@@ -230,31 +245,31 @@
           }
 
           @case ('pdfa') {
-            <div class="c-pdf-repair__form-grid g--margin-bottom-3">
+            <div class="c-pdf-repair__form-grid c-pdf-repair__form-grid--pdfa g--margin-bottom-3">
               <div class="c-input__group">
-                <label class="c-input__label" for="pdfa-conformance">Archival Profile</label>
+                <label class="c-input__label" for="pdfa-conformance">{{ 'tools.pdfRepairMetadata.archivalProfileLabel' | translate }}</label>
                 <select
                   id="pdfa-conformance"
-                  class="c-input"
+                  class="c-input__control"
                   [ngModel]="pdfaConformance()"
                   (ngModelChange)="pdfaConformance.set($event)"
                 >
-                  <option value="2b_vector">PDF/A-2b Vector (Preserves Text)</option>
-                  <option value="2b_strict_flattened">PDF/A-2b Strict Flattened (Embeds Raster)</option>
+                  <option value="2b_vector">{{ 'tools.pdfRepairMetadata.profileVector' | translate }}</option>
+                  <option value="2b_strict_flattened">{{ 'tools.pdfRepairMetadata.profileFlattened' | translate }}</option>
                 </select>
               </div>
 
               @if (pdfaConformance() === '2b_strict_flattened') {
                 <div class="c-input__group">
-                  <label class="c-input__label" for="pdfa-dpi">Flatten Resolution</label>
+                  <label class="c-input__label" for="pdfa-dpi">{{ 'tools.pdfRepairMetadata.flattenDpiLabel' | translate }}</label>
                   <select
                     id="pdfa-dpi"
-                    class="c-input"
+                    class="c-input__control"
                     [ngModel]="pdfaFlattenDpi()"
                     (ngModelChange)="pdfaFlattenDpi.set($event)"
                   >
-                    <option [ngValue]="200">200 DPI (Compact)</option>
-                    <option [ngValue]="300">300 DPI (High Detail)</option>
+                    <option [ngValue]="200">{{ 'tools.pdfRepairMetadata.dpi200Option' | translate }}</option>
+                    <option [ngValue]="300">{{ 'tools.pdfRepairMetadata.dpi300Option' | translate }}</option>
                   </select>
                 </div>
               }
@@ -275,28 +290,35 @@
       </app-card>
     </div>
 
-    <div class="l-columns__area">
+    <div class="l-columns__area c-pdf-repair__output-col">
       <app-card [title]="'tools.pdfRepairMetadata.outputTitle' | translate" class="g--margin-bottom-4">
         @if (isInspecting()) {
           <p class="c-pdf-repair__meta g--margin-bottom-3">
-            Running QPDF structural diagnostic check in worker...
+            {{ 'tools.pdfRepairMetadata.inspectingMsg' | translate }}
           </p>
         }
 
         @if (isProcessing()) {
-          <div class="g--margin-bottom-4">
+          <div class="c-pdf-repair__progress g--margin-bottom-4">
             <app-progress-bar
               [value]="progressPercent()"
               [label]="progressStage()"
               [showPercentage]="true"
             />
+            <app-button variant="outline" size="small" (clicked)="cancelAction()">
+              {{ 'tools.pdfRepairMetadata.cancelBtn' | translate }}
+            </app-button>
           </div>
         }
 
         @if (result(); as res) {
           <div class="c-pdf-repair__stats g--margin-bottom-3">
-            <span class="c-badge c-badge--success">Ready: {{ formattedOutputSize() }}</span>
-            <span class="c-badge">{{ res.repairedWarningsCount }} fix(es) applied</span>
+            <span class="c-badge c-badge--success">
+              {{ 'tools.pdfRepairMetadata.readySize' | translate : { size: formattedOutputSize() } }}
+            </span>
+            <span class="c-badge">
+              {{ 'tools.pdfRepairMetadata.fixesApplied' | translate : { count: res.repairedWarningsCount } }}
+            </span>
           </div>
 
           <div class="c-pdf-repair__actions g--margin-bottom-4">
@@ -310,16 +332,20 @@
 
           @if (res.archivalChecklist && res.archivalChecklist.length > 0) {
             <div class="c-pdf-repair__checklist g--margin-bottom-4">
-              <h3 class="c-pdf-repair__subheading">PDF/A-2b Archival Compliance Checklist</h3>
+              <h3 class="c-pdf-repair__subheading">{{ 'tools.pdfRepairMetadata.checklistTitle' | translate }}</h3>
               @for (item of res.archivalChecklist; track item.id) {
                 <div class="c-pdf-repair__check-row">
                   <span [class]="'c-badge ' + (item.passed ? 'c-badge--success' : 'c-badge--warning')">
-                    {{ item.passed ? 'Passed' : 'Warning' }}
+                    {{
+                      item.passed
+                        ? ('tools.pdfRepairMetadata.checkPassed' | translate)
+                        : ('tools.pdfRepairMetadata.checkWarning' | translate)
+                    }}
                   </span>
                   <div class="c-pdf-repair__check-copy">
-                    <strong>{{ item.labelKey }}</strong>
-                    @if (item.detail) {
-                      <div class="c-pdf-repair__meta">{{ item.detail }}</div>
+                    <strong>{{ translateChecklistLabel(item) }}</strong>
+                    @if (translateChecklistDetail(item); as detail) {
+                      <div class="c-pdf-repair__meta">{{ detail }}</div>
                     }
                   </div>
                 </div>
@@ -329,10 +355,10 @@
 
           @if (res.actionLog && res.actionLog.length > 0) {
             <div class="c-pdf-repair__log">
-              <h3 class="c-pdf-repair__subheading">Transformation &amp; Repair Log</h3>
+              <h3 class="c-pdf-repair__subheading">{{ 'tools.pdfRepairMetadata.logTitle' | translate }}</h3>
               <ul class="c-pdf-repair__list">
                 @for (entry of res.actionLog; track $index) {
-                  <li>{{ entry }}</li>
+                  <li>{{ translateActionLogEntry(entry) }}</li>
                 }
               </ul>
             </div>
@@ -340,15 +366,15 @@
         } @else {
           @if (healthReport(); as health) {
             <div class="c-pdf-repair__diagnostics">
-              <h3 class="c-pdf-repair__subheading">Document Inspection Snapshot</h3>
+              <h3 class="c-pdf-repair__subheading">{{ 'tools.pdfRepairMetadata.snapshotTitle' | translate }}</h3>
               <dl class="c-pdf-repair__dl">
-                <dt>Title</dt>
+                <dt>{{ 'tools.pdfRepairMetadata.metaTitleLabel' | translate }}</dt>
                 <dd>{{ health.metadata.title || '—' }}</dd>
-                <dt>Author</dt>
+                <dt>{{ 'tools.pdfRepairMetadata.metaAuthorLabel' | translate }}</dt>
                 <dd>{{ health.metadata.author || '—' }}</dd>
-                <dt>Creator / Producer</dt>
+                <dt>{{ 'tools.pdfRepairMetadata.snapshotCreatorProducer' | translate }}</dt>
                 <dd>{{ health.metadata.creator || '—' }} / {{ health.metadata.producer || '—' }}</dd>
-                <dt>Unembedded Fonts</dt>
+                <dt>{{ 'tools.pdfRepairMetadata.snapshotUnembeddedFonts' | translate }}</dt>
                 <dd>{{ health.unembeddedFontsCount }}</dd>
               </dl>
               @if (health.qpdfDiagnostics.length > 0) {
@@ -357,7 +383,7 @@
             </div>
           } @else {
             <p class="c-pdf-repair__meta">
-              Drop a damaged, sensitive, or archival PDF to inspect its XRef structure, hidden XMP metadata, active JavaScript actions, and package PDF/A-2b offline.
+              {{ 'tools.pdfRepairMetadata.emptyOutputState' | translate }}
             </p>
           }
         }

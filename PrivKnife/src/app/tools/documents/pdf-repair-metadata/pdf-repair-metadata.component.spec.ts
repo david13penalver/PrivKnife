@@ -27,6 +27,7 @@ describe('PdfRepairMetadataComponent (Seam 3: Health Strip, Scrub, PDF/A Checkli
 
     i18nService = TestBed.inject(I18nService);
     await i18nService.setLanguage('en');
+    await i18nService.loadEnglishTools('pdfRepairMetadata');
 
     fixture = TestBed.createComponent(PdfRepairMetadataComponent);
     component = fixture.componentInstance;
@@ -164,6 +165,70 @@ describe('PdfRepairMetadataComponent (Seam 3: Health Strip, Scrub, PDF/A Checkli
     await component.onFilesDropped([huge]);
     fixture.detectChanges();
     expect(component.errorMessage()).toMatch(/150\s*MB/i);
+    expect(component.largeFileWarning()).toBe(false);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('cancels an active operation cleanly and clears largeFileWarning on invalid PDF inspection', async () => {
+    component.largeFileWarning.set(true);
+    await component.onFilesDropped([
+      new File([createFakePngBytes().buffer as ArrayBuffer], 'bad.pdf', {
+        type: 'application/pdf',
+      }),
+    ]);
+    expect(component.largeFileWarning()).toBe(false);
+    expect(component.errorMessage()).toMatch(/PNG/i);
+
+    const terminateMock = vi.fn();
+    (component as unknown as { activeWorker: Worker | null }).activeWorker = {
+      terminate: terminateMock,
+    } as unknown as Worker;
+    component.isProcessing.set(true);
+    component.progressPercent.set(45);
+    component.progressStage.set('Working');
+
+    component.cancelAction();
+    expect(terminateMock).toHaveBeenCalledTimes(1);
+    expect(component.isProcessing()).toBe(false);
+    expect(component.progressPercent()).toBe(0);
+    expect(component.progressStage()).toBe('');
+  });
+
+  it('translates dynamic checklist details and action log entries in Spanish', async () => {
+    await i18nService.setLanguage('es');
+
+    expect(
+      component.translateChecklistDetail({
+        id: 'xmp_pdfaid',
+        labelKey: 'ISO 19005-2 XMP Packet (pdfaid=2/B)',
+        passed: true,
+        detail: '1193 bytes uncompressed RDF/XML',
+      })
+    ).toBe('1193 bytes RDF/XML sin comprimir');
+
+    expect(
+      component.translateChecklistDetail({
+        id: 'fonts_embedded',
+        labelKey: 'All Fonts Embedded or Raster Flattened',
+        passed: false,
+        detail: '1 unembedded Standard-14/system font(s) detected; use Strict Flattened mode for strict validators',
+      })
+    ).toContain('1 fuente(s)');
+
+    expect(
+      component.translateActionLogEntry(
+        'Stripped 32 leading non-PDF garbage byte(s)'
+      )
+    ).toBe('Se eliminaron 32 byte(s) basura iniciales no PDF');
+    expect(
+      component.translateActionLogEntry(
+        'Flattened 2 page(s) at 200 DPI for font-independent PDF/A-2b'
+      )
+    ).toBe('Se aplanaron 2 página(s) a 200 DPI para PDF/A-2b independiente de fuentes');
+    expect(
+      component.translateActionLogEntry(
+        'Linearized PDF object graph for Fast Web View'
+      )
+    ).toBe('Grafo de objetos PDF linealizado para Vista Web Rápida');
   });
 });

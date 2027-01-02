@@ -4,6 +4,7 @@ import {
   Component,
   OnDestroy,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,10 +15,11 @@ import {
   Dropzone,
   ProgressBar,
 } from '../../../components';
-import { TranslatePipe } from '../../../core/i18n';
+import { I18nService, TranslatePipe } from '../../../core/i18n';
 import { inspectPdfHealth, processPdfRepairMetadata } from './engine';
 import { createCombinedDiagnosticSamplePdf } from './test-fixtures';
 import {
+  ArchivalCheckItem,
   DEFAULT_PDF_REPAIR_OPTIONS,
   PdfHealthReport,
   PdfRepairMetadataOptions,
@@ -55,6 +57,7 @@ function formatBytes(bytes: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PdfRepairMetadataComponent implements OnDestroy {
+  private readonly i18n = inject(I18nService);
   readonly activeMode = signal<RepairToolMode>(DEFAULT_PDF_REPAIR_OPTIONS.mode);
 
   readonly pdfBytes = signal<Uint8Array | null>(null);
@@ -99,6 +102,7 @@ export class PdfRepairMetadataComponent implements OnDestroy {
   readonly result = signal<PdfRepairMetadataResult | null>(null);
 
   private activeWorker: Worker | null = null;
+  private actionAborted = false;
   private readonly createdObjectUrls = new Set<string>();
 
   readonly formattedInputSize = computed(() => formatBytes(this.fileSizeBytes()));
@@ -127,8 +131,9 @@ export class PdfRepairMetadataComponent implements OnDestroy {
     this.result.set(null);
 
     if (file.size > MAX_PDF_FILE_BYTES) {
+      this.largeFileWarning.set(false);
       this.errorMessage.set(
-        'PDF exceeds the 150 MB in-browser limit. Split large documents before repairing or packaging.'
+        this.i18n.t('tools.pdfRepairMetadata.errFileTooLarge')
       );
       return;
     }
@@ -140,7 +145,9 @@ export class PdfRepairMetadataComponent implements OnDestroy {
   }
 
   onDropzoneRejected(reason: string): void {
-    this.errorMessage.set(reason || 'Unsupported or oversized PDF file.');
+    this.errorMessage.set(
+      reason || this.i18n.t('tools.pdfRepairMetadata.errUnsupportedFile')
+    );
   }
 
   async loadCorruptedSample(): Promise<void> {
@@ -163,24 +170,155 @@ export class PdfRepairMetadataComponent implements OnDestroy {
     await this.runAction();
   }
 
+  cancelAction(): void {
+    this.actionAborted = true;
+    this.terminateWorker();
+    this.isProcessing.set(false);
+    this.progressPercent.set(0);
+    this.progressStage.set('');
+  }
+
+  translateChecklistLabel(item: ArchivalCheckItem): string {
+    switch (item.id) {
+      case 'output_intent':
+        return this.i18n.t('tools.pdfRepairMetadata.chkOutputIntentLabel');
+      case 'xmp_pdfaid':
+        return this.i18n.t('tools.pdfRepairMetadata.chkXmpLabel');
+      case 'active_content_removed':
+        return this.i18n.t('tools.pdfRepairMetadata.chkActiveContentLabel');
+      case 'xref_repaired':
+        return this.i18n.t('tools.pdfRepairMetadata.chkXrefLabel');
+      case 'fonts_embedded':
+        return this.i18n.t('tools.pdfRepairMetadata.chkFontsLabel');
+      default:
+        return item.labelKey;
+    }
+  }
+
+  translateChecklistDetail(item: ArchivalCheckItem): string {
+    switch (item.id) {
+      case 'output_intent':
+        return this.i18n.t(
+          item.passed
+            ? 'tools.pdfRepairMetadata.chkOutputIntentPass'
+            : 'tools.pdfRepairMetadata.chkOutputIntentFail'
+        );
+      case 'xmp_pdfaid': {
+        const match = /^(\d+)\s+bytes\b/i.exec(item.detail || '');
+        if (match) {
+          return this.i18n.t('tools.pdfRepairMetadata.chkXmpDetail', {
+            bytes: match[1],
+          });
+        }
+        return item.detail || '';
+      }
+      case 'active_content_removed':
+        return this.i18n.t(
+          item.passed
+            ? 'tools.pdfRepairMetadata.chkActiveContentPass'
+            : 'tools.pdfRepairMetadata.chkActiveContentFail'
+        );
+      case 'xref_repaired':
+        return this.i18n.t(
+          item.passed
+            ? 'tools.pdfRepairMetadata.chkXrefPass'
+            : 'tools.pdfRepairMetadata.chkXrefFail'
+        );
+      case 'fonts_embedded': {
+        if (item.passed) {
+          return this.i18n.t('tools.pdfRepairMetadata.chkFontsPass');
+        }
+        const match = /^(\d+)\s+unembedded\b/i.exec(item.detail || '');
+        if (match) {
+          return this.i18n.t('tools.pdfRepairMetadata.chkFontsWarn', {
+            count: match[1],
+          });
+        }
+        return item.detail || '';
+      }
+      default:
+        return item.detail || '';
+    }
+  }
+
+  translateActionLogEntry(entry: string): string {
+    let m: RegExpExecArray | null;
+    if ((m = /^Stripped (\d+) leading non-PDF garbage byte\(s\)$/.exec(entry))) {
+      return this.i18n.t('tools.pdfRepairMetadata.logStrippedGarbage', { bytes: m[1] });
+    }
+    if (entry === 'Rebuilt XRef table and repaired stream lengths via QPDF WASM') {
+      return this.i18n.t('tools.pdfRepairMetadata.logRebuiltXref');
+    }
+    if ((m = /^Salvaged (\d+) page\(s\) via Tier-2 container rebuild$/.exec(entry))) {
+      return this.i18n.t('tools.pdfRepairMetadata.logSalvagedPages', { count: m[1] });
+    }
+    if (entry === 'Removed catalog /Names/JavaScript tree') {
+      return this.i18n.t('tools.pdfRepairMetadata.logRemovedJsTree');
+    }
+    if (entry === 'Removed /Names/EmbeddedFiles for PDF/A compliance') {
+      return this.i18n.t('tools.pdfRepairMetadata.logRemovedEmbeddedFiles');
+    }
+    if ((m = /^Removed catalog \/(.+)$/.exec(entry))) {
+      return this.i18n.t('tools.pdfRepairMetadata.logRemovedCatalogKey', { key: m[1] });
+    }
+    if ((m = /^Removed page (\d+) \/AA additional actions$/.exec(entry))) {
+      return this.i18n.t('tools.pdfRepairMetadata.logRemovedPageAa', { page: m[1] });
+    }
+    if ((m = /^Stripped active annotation action on page (\d+)$/.exec(entry))) {
+      return this.i18n.t('tools.pdfRepairMetadata.logStrippedAnnotAction', { page: m[1] });
+    }
+    if ((m = /^Removed multimedia \/(.+) annotation$/.exec(entry))) {
+      return this.i18n.t('tools.pdfRepairMetadata.logRemovedMultimedia', { subtype: m[1] });
+    }
+    if (entry === 'Scrubbed all /Info keys, /PieceInfo dictionaries, and XMP /Metadata') {
+      return this.i18n.t('tools.pdfRepairMetadata.logScrubbedAll');
+    }
+    if (entry === 'Updated Document Info and synchronized XMP metadata packet') {
+      return this.i18n.t('tools.pdfRepairMetadata.logUpdatedMeta');
+    }
+    if (entry === 'Scrubbed hidden metadata during repair') {
+      return this.i18n.t('tools.pdfRepairMetadata.logScrubbedRepair');
+    }
+    if ((m = /^Flattened (\d+) page\(s\) at (\d+) DPI for font-independent PDF\/A-2b$/.exec(entry))) {
+      return this.i18n.t('tools.pdfRepairMetadata.logFlattenedPages', { count: m[1], dpi: m[2] });
+    }
+    if (entry === 'Embedded /GTS_PDFA1 sRGB IEC61966-2.1 OutputIntent profile') {
+      return this.i18n.t('tools.pdfRepairMetadata.logEmbeddedIcc');
+    }
+    if (entry === 'Injected uncompressed ISO 19005-2 pdfaid:part=2 conformance=B XMP packet') {
+      return this.i18n.t('tools.pdfRepairMetadata.logInjectedXmp');
+    }
+    if (entry === 'Linearized PDF object graph for Fast Web View') {
+      return this.i18n.t('tools.pdfRepairMetadata.logLinearized');
+    }
+    return entry;
+  }
+
   async runAction(): Promise<void> {
     const bytes = this.pdfBytes();
     if (!bytes) {
-      this.errorMessage.set('Please upload a PDF or load the diagnostic sample first.');
+      this.errorMessage.set(this.i18n.t('tools.pdfRepairMetadata.errNoInput'));
       return;
     }
 
+    this.actionAborted = false;
     this.errorMessage.set(null);
     this.isProcessing.set(true);
     this.progressPercent.set(10);
-    this.progressStage.set('Initializing QPDF WASM & archival pipeline');
+    this.progressStage.set(
+      this.i18n.t('tools.pdfRepairMetadata.stageInitializing')
+    );
 
     const options = this.buildOptions();
     try {
       const res = await this.executeProcess(bytes, this.fileName(), options);
+      if (this.actionAborted) return;
+
       if (!res.success) {
         this.result.set(null);
-        this.errorMessage.set(res.error || 'PDF operation failed.');
+        this.errorMessage.set(
+          res.error || this.i18n.t('tools.pdfRepairMetadata.errProcessFailed')
+        );
         return;
       }
 
@@ -190,12 +328,17 @@ export class PdfRepairMetadataComponent implements OnDestroy {
         this.syncMetadataSignals(res.reportAfter);
       }
     } catch (err: unknown) {
+      if (this.actionAborted) return;
       this.result.set(null);
       this.errorMessage.set(
-        err instanceof Error ? err.message : 'Unexpected PDF processing error.'
+        err instanceof Error
+          ? err.message
+          : this.i18n.t('tools.pdfRepairMetadata.errUnexpected')
       );
     } finally {
-      this.isProcessing.set(false);
+      if (!this.actionAborted) {
+        this.isProcessing.set(false);
+      }
     }
   }
 
@@ -267,8 +410,11 @@ export class PdfRepairMetadataComponent implements OnDestroy {
     } catch (err: unknown) {
       this.pdfBytes.set(null);
       this.healthReport.set(null);
+      this.largeFileWarning.set(false);
       this.errorMessage.set(
-        err instanceof Error ? err.message : 'Unable to inspect file as PDF.'
+        err instanceof Error
+          ? err.message
+          : this.i18n.t('tools.pdfRepairMetadata.errInspectFailed')
       );
     } finally {
       this.isInspecting.set(false);
